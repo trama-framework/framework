@@ -8,6 +8,12 @@ name: Release
 # It needs the secret PACKAGE_REPOSITORY_KEY: the private half of a deploy key
 # of trama-framework/trama that has write access. The key opens that one
 # repository and nothing else.
+#
+# With the secrets PACKAGIST_USERNAME and PACKAGIST_TOKEN it also tells the
+# Composer registry that a version exists, so the registry shows it at once.
+# The token is the SAFE API token of the profile on packagist.org: the one the
+# registry itself recommends for CI. Without the two secrets the version is
+# still written, and the registry finds it later by itself.
 
 on:
   push:
@@ -87,3 +93,27 @@ jobs:
           git commit --allow-empty -m "Release ${GITHUB_REF_NAME}" -m "Written from trama-framework/framework@${GITHUB_SHA}."
           git tag "${GITHUB_REF_NAME}"
           git push origin HEAD:main "refs/tags/${GITHUB_REF_NAME}"
+
+      - name: Tell the Composer registry
+        env:
+          PACKAGIST_USERNAME: ${{ secrets.PACKAGIST_USERNAME }}
+          PACKAGIST_TOKEN: ${{ secrets.PACKAGIST_TOKEN }}
+        run: |
+          if [ -z "$PACKAGIST_USERNAME" ] || [ -z "$PACKAGIST_TOKEN" ]; then
+            echo "::warning::PACKAGIST_USERNAME and PACKAGIST_TOKEN are not set. The registry will find ${GITHUB_REF_NAME} by itself, later."
+            exit 0
+          fi
+
+          status=$(curl --silent --show-error --output response.json --write-out '%{http_code}' \
+            --request POST https://packagist.org/api/update-package \
+            --header 'Content-Type: application/json' \
+            --header "Authorization: Bearer ${PACKAGIST_USERNAME}:${PACKAGIST_TOKEN}" \
+            --data '{"repository":"https://github.com/trama-framework/trama"}')
+
+          cat response.json
+          echo
+
+          # The version is already written. A registry that does not answer is reported, not fatal.
+          if [ "$status" != "200" ] && [ "$status" != "202" ]; then
+            echo "::warning::The Composer registry answered ${status}. It will find ${GITHUB_REF_NAME} by itself, later."
+          fi

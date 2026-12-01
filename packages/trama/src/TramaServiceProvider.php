@@ -10,7 +10,7 @@ use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Trama\Inherited\Support\SupportServiceProvider;
 use Trama\Screen\Assets\AssetFiles;
-use Trama\Screen\Gallery\FieldGallery;
+use Trama\Screen\Gallery\GalleryStory;
 use Trama\Screen\Http\AssetController;
 
 final class TramaServiceProvider extends ServiceProvider
@@ -30,7 +30,7 @@ final class TramaServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'trama');
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'trama');
 
-        Livewire::component('trama-field-gallery', FieldGallery::class);
+        Livewire::component('trama-gallery-story', GalleryStory::class);
 
         $router
             ->get('trama/assets/{file}', AssetController::class)

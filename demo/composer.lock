@@ -6135,11 +6135,11 @@
         },
         {
             "name": "trama/trama",
-            "version": "dev-slice-0-foundation",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "../packages/trama",
-                "reference": "e68dfae8e496732ca80a7c0ed7431ecd5df28c1e"
+                "reference": "90e3e952c05a3821cdd4d380f400ba0bfdc475cc"
             },
             "require": {
                 "blade-ui-kit/blade-heroicons": "^2.5",
@@ -6201,7 +6201,7 @@
                 ]
             },
             "license": [
-                "proprietary"
+                "MIT"
             ],
             "description": "Business logic first framework for admin panels.",
             "transport-options": {

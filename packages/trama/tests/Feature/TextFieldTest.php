@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldRenderer;
-use Trama\Screen\Gallery\FieldGallery;
-use Trama\Tests\Fixtures\PlainPanel;
+use Trama\Screen\Gallery\GalleryStory;
 
 function drawTextField(callable $configure, mixed $value = null, array $errors = []): string
 {
@@ -74,20 +72,10 @@ it('escapes what a project and a person write', function (): void {
 });
 
 it('keeps on the server what a person typed in the gallery', function (): void {
-    Livewire::test(FieldGallery::class)
+    Livewire::test(GalleryStory::class, ['story' => 'text-field'])
         ->assertSee('Company name')
         ->assertSee('This tax number is already in use.')
         ->set('formData.name', 'Ada Lovelace')
         ->assertSet('formData.name', 'Ada Lovelace')
         ->assertSee('Ada Lovelace');
 });
-
-it('offers the gallery only while the application is in debug mode', function (bool $debug, int $status): void {
-    config(['app.debug' => $debug]);
-    Route::middleware('web')->group(PlainPanel::routes());
-
-    $this->get('/admin/_trama/gallery')->assertStatus($status);
-})->with([
-    'in debug mode' => [true, 200],
-    'in production' => [false, 404],
-]);

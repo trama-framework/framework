@@ -1,22 +1,21 @@
 {{--
-    The gallery of components, inside the shell of the panel.
-
-    $data  Trama\Screen\Panel\PanelShellData
+    The gallery of components, inside the shell of the panel: its stories in the
+    sidebar, by section, and one story in the page.
 --}}
-<x-trama::panel.shell :data="$data">
-    <div class="fi-page">
-        <div class="fi-page-header-main-ctn">
-            <header class="fi-header">
-                <div>
-                    <h1 class="fi-header-heading">{{ $data->pageTitle }}</h1>
-                </div>
-            </header>
+@php /** @var \Trama\Screen\Gallery\GalleryPageData $data */ @endphp
 
-            <div class="fi-page-main">
-                <div class="fi-page-content">
-                    <livewire:trama-field-gallery />
-                </div>
-            </div>
-        </div>
+<x-trama::panel.shell :data="$data->shell">
+    <x-slot:navigation>
+        @foreach ($data->sections as $title => $links)
+            <x-trama::panel.navigation-group :label="$title">
+                @foreach ($links as $link)
+                    <x-trama::panel.navigation-item :label="$link->title" :url="$link->url" :active="$link->current" />
+                @endforeach
+            </x-trama::panel.navigation-group>
+        @endforeach
+    </x-slot:navigation>
+
+    <div class="fi-page">
+        <livewire:trama-gallery-story :story="$data->story" :key="$data->story" />
     </div>
 </x-trama::panel.shell>

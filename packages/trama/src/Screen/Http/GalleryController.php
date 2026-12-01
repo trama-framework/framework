@@ -4,27 +4,35 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Http;
 
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Trama\Instantiator;
+use Trama\Screen\Gallery\GalleryIndex;
+use Trama\Screen\Gallery\GalleryLinkViewData;
+use Trama\Screen\Gallery\GalleryPageData;
 use Trama\Screen\Panel\Panel;
+use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
 
 /**
- * The gallery: every component of Trama in its states, in the look of the panel.
- * It exists to be looked at and compared while the framework is built.
+ * The gallery: every component of Trama working, in its states, in the look
+ * of the panel. It exists only while the application is in debug mode.
  */
 final readonly class GalleryController
 {
     public function __construct(
         private Instantiator $instantiator,
         private Factory $view,
+        private UrlGenerator $url,
         private PanelShell $shell,
+        private GalleryIndex $index,
     ) {}
 
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): View|RedirectResponse
     {
         $panelClass = $request->route('panelClass');
 
@@ -32,11 +40,47 @@ final readonly class GalleryController
             throw new NotFoundHttpException;
         }
 
+        $panel = $this->instantiator->make($panelClass);
+        $route = 'trama.'.PanelRoutes::key($panel).'.gallery';
+        $slug = $request->route('story');
+
+        if (! is_string($slug)) {
+            $first = $this->index->first();
+
+            if ($first === null) {
+                throw new NotFoundHttpException;
+            }
+
+            return new RedirectResponse($this->url->route($route, ['story' => $this->index->slug($first)]));
+        }
+
+        $story = $this->index->find($slug);
+
+        if ($story === null) {
+            throw new NotFoundHttpException("The gallery has no story named [{$slug}].");
+        }
+
+        $sections = [];
+
+        foreach ($this->index->sections() as $title => $stories) {
+            foreach ($stories as $class) {
+                $sections[$title][] = new GalleryLinkViewData(
+                    title: $this->instantiator->make($class)->title(),
+                    url: $this->url->route($route, ['story' => $this->index->slug($class)]),
+                    current: $class === $story,
+                );
+            }
+        }
+
         /** @var view-string $view The analyser does not see the views of a package. */
         $view = 'trama::gallery.index';
 
         return $this->view->make($view, [
-            'data' => $this->shell->data($this->instantiator->make($panelClass), 'Component gallery'),
+            'data' => new GalleryPageData(
+                shell: $this->shell->data($panel, $this->instantiator->make($story)->title().' · Gallery'),
+                sections: $sections,
+                story: $slug,
+            ),
         ]);
     }
 }

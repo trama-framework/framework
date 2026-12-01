@@ -2,12 +2,16 @@
     The shell of a panel: the document, the top bar, the sidebar and the place of the page.
     Ported from the layout views of Filament's panels package (inherited/README.md).
 
-    $data  Trama\Screen\Panel\PanelShellData
+    $data        Trama\Screen\Panel\PanelShellData
+    $navigation  optional slot: the groups of the sidebar. Without it the panel has no sidebar,
+                 and the page takes the whole width.
 --}}
-@props(['data'])
+@props(['data', 'navigation' => null])
 
 @php
     use Trama\Screen\Theme\DarkMode;
+
+    $hasNavigation = $navigation !== null;
 @endphp
 
 <!DOCTYPE html>
@@ -94,7 +98,7 @@
         @livewireStyles
     </head>
 
-    <body class="fi-body fi-body-has-navigation fi-body-has-topbar fi-panel-{{ $data->panelKey }}">
+    <body @class(['fi-body', 'fi-body-has-navigation' => $hasNavigation, 'fi-body-has-topbar', "fi-panel-{$data->panelKey}"])>
         <a
             x-data="{}"
             x-bind:inert="$store.sidebar.isOpenMobile"
@@ -104,19 +108,21 @@
             {{ __('trama::layout.skip_to_content') }}
         </a>
 
-        <x-trama::panel.topbar :data="$data" />
+        <x-trama::panel.topbar :data="$data" :has-navigation="$hasNavigation" />
 
         <div class="fi-layout">
-            <div
-                x-cloak
-                x-data="{}"
-                x-on:click="$store.sidebar.close()"
-                x-show="$store.sidebar.isOpen"
-                x-transition.opacity.300ms
-                class="fi-sidebar-close-overlay"
-            ></div>
+            @if ($hasNavigation)
+                <div
+                    x-cloak
+                    x-data="{}"
+                    x-on:click="$store.sidebar.close()"
+                    x-show="$store.sidebar.isOpen"
+                    x-transition.opacity.300ms
+                    class="fi-sidebar-close-overlay"
+                ></div>
 
-            <x-trama::panel.sidebar :data="$data" />
+                <x-trama::panel.sidebar :data="$data">{{ $navigation }}</x-trama::panel.sidebar>
+            @endif
 
             <div
                 x-data="filamentSidebarBackground"

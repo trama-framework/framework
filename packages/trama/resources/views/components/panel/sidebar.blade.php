@@ -1,8 +1,7 @@
 {{--
     The sidebar of a panel. Ported from Filament's panels package (inherited/README.md).
-    The menu arrives with the first pages.
-
     $data  Trama\Screen\Panel\PanelShellData
+    $slot  the groups of the navigation (x-trama::panel.navigation-group)
 --}}
 @props(['data'])
 
@@ -30,6 +29,6 @@
     </div>
 
     <nav aria-label="{{ __('trama::layout.navigation') }}" class="fi-sidebar-nav">
-        <ul class="fi-sidebar-nav-groups"></ul>
+        <ul class="fi-sidebar-nav-groups">{{ $slot }}</ul>
     </nav>
 </div>

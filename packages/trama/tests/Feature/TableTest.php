@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Livewire\Livewire;
-use Trama\Screen\Gallery\FieldGallery;
+use Trama\Screen\Gallery\GalleryStory;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Table\ServerCall;
@@ -116,7 +116,7 @@ it('writes a call to the server that cannot be broken out of', function (): void
 });
 
 it('sorts the table of the gallery, and turns the direction on a second click', function (): void {
-    Livewire::test(FieldGallery::class)
+    Livewire::test(GalleryStory::class, ['story' => 'table'])
         ->assertSeeInOrder(['Ada Lovelace', 'Grace Hopper', 'Alan Turing'])
         ->call('sortBy', 'name')
         ->assertSet('sortedBy', 'name')

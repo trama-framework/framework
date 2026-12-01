@@ -1,9 +1,10 @@
 {{--
     The top bar of a panel. Ported from Filament's panels package (inherited/README.md).
 
-    $data  Trama\Screen\Panel\PanelShellData
+    $data           Trama\Screen\Panel\PanelShellData
+    $hasNavigation  whether the panel has a sidebar to open and close
 --}}
-@props(['data'])
+@props(['data', 'hasNavigation' => false])
 
 @php
     use Trama\Inherited\Support\Icons\Heroicon;
@@ -15,6 +16,7 @@
     class="fi-topbar-ctn"
 >
     <nav aria-label="{{ __('trama::layout.topbar') }}" class="fi-topbar">
+        @if ($hasNavigation)
         <x-trama-inherited::icon-button
             color="gray"
             :icon="Heroicon::OutlinedBars3"
@@ -42,6 +44,7 @@
             x-show="$store.sidebar.isOpen"
             class="fi-topbar-close-sidebar-btn"
         />
+        @endif
 
         <div class="fi-topbar-start">
             <x-trama::panel.logo :data="$data" />

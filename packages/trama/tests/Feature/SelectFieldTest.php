@@ -9,7 +9,7 @@ use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Form\FieldViewData;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\SelectFieldViewData;
-use Trama\Screen\Gallery\FieldGallery;
+use Trama\Screen\Gallery\GalleryStory;
 
 function selectField(): SelectField
 {
@@ -111,7 +111,7 @@ it('cannot be broken out of by what a project writes in an option', function ():
 });
 
 it('keeps on the server what a person chose in the gallery', function (): void {
-    Livewire::test(FieldGallery::class)
+    Livewire::test(GalleryStory::class, ['story' => 'select'])
         ->assertSee('Choose the country of the customer.')
         ->set('formData.status', 'active')
         ->assertSet('formData.status', 'active');

@@ -45,7 +45,8 @@ final readonly class PanelRoutes
                 // Every component in its states, for whoever builds a panel. Not for production.
                 if ($this->config->get('app.debug') === true) {
                     $this->router
-                        ->get('_trama/gallery', GalleryController::class)
+                        ->get('_trama/gallery/{story?}', GalleryController::class)
+                        ->where('story', '[a-z0-9-]+')
                         ->defaults('panelClass', $panelClass)
                         ->name("trama.{$key}.gallery");
                 }

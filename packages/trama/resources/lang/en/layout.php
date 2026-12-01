@@ -17,6 +17,16 @@ return [
         'dark' => 'Dark theme',
         'system' => 'Same theme as the system',
     ],
+    'welcome' => [
+        'heading' => 'The loom is set.',
+        'text' => 'Weave your first page, and this screen steps aside.',
+        'documentation' => 'Documentation',
+        'gallery' => 'Component gallery',
+        'panel' => 'Panel',
+        'at' => 'at',
+        'theme' => 'Theme',
+        'note' => 'You see this page because the panel has no pages yet and the application is in debug mode.',
+    ],
     'empty' => [
         'heading' => 'This panel has no pages yet',
         'description' => 'Pages appear here once the panel declares its resources and its menu.',

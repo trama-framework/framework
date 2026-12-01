@@ -1,0 +1,12 @@
+{
+    "preset": "laravel",
+    "exclude": [
+        "inherited",
+        "node_modules",
+        "dist"
+    ],
+    "rules": {
+        "declare_strict_types": true,
+        "final_class": false
+    }
+}

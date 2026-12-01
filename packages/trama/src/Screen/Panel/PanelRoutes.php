@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Screen\Panel;
+
+use Illuminate\Routing\Router;
+use LogicException;
+use Trama\Instantiator;
+use Trama\Screen\Http\PanelHomeController;
+use Trama\Screen\Http\ThemeFontController;
+use Trama\Screen\Http\ThemeLogoController;
+
+/**
+ * Turns a panel into routes. Internal: a project hands Panel::routes() to the router.
+ */
+final readonly class PanelRoutes
+{
+    public function __construct(
+        private Router $router,
+        private Instantiator $instantiator,
+    ) {}
+
+    /**
+     * @param  class-string<Panel>  $panelClass
+     */
+    public function register(string $panelClass): void
+    {
+        $panel = $this->instantiator->make($panelClass);
+        $key = self::key($panel);
+
+        $this->refuseTakenAddress($panelClass, $panel, $key);
+
+        $this->router
+            ->prefix(trim($panel->path(), '/'))
+            ->group(function () use ($panelClass, $panel, $key): void {
+                $this->router
+                    ->get('/', PanelHomeController::class)
+                    ->defaults('panelClass', $panelClass)
+                    ->name("trama.{$key}.home");
+
+                $this->router
+                    ->get('_trama/fonts/{index}', ThemeFontController::class)
+                    ->whereNumber('index')
+                    ->defaults('themeClass', $panel->theme())
+                    ->name("trama.{$key}.font");
+
+                $this->router
+                    ->get('_trama/logo/{version}', ThemeLogoController::class)
+                    ->whereIn('version', ['light', 'dark'])
+                    ->defaults('themeClass', $panel->theme())
+                    ->name("trama.{$key}.logo");
+            });
+    }
+
+    /**
+     * Two panels at one address would overwrite each other without a word.
+     *
+     * @param  class-string<Panel>  $panelClass
+     */
+    private function refuseTakenAddress(string $panelClass, Panel $panel, string $key): void
+    {
+        // The router indexes names late, so the routes are read one by one.
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            if ($route->getName() !== "trama.{$key}.home") {
+                continue;
+            }
+
+            $other = $route->defaults['panelClass'] ?? null;
+
+            throw new LogicException(sprintf(
+                'The panels [%s] and [%s] have the same address [%s]. Every panel needs its own path().',
+                is_string($other) ? $other : 'unknown',
+                $panelClass,
+                $panel->path(),
+            ));
+        }
+    }
+
+    /**
+     * The name of a panel in route names and CSS classes, taken from its address.
+     */
+    public static function key(Panel $panel): string
+    {
+        $key = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($panel->path())), '-');
+
+        return $key === '' ? 'root' : $key;
+    }
+}

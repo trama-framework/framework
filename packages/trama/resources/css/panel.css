@@ -1,0 +1,54 @@
+/*
+ * Every style of a Trama panel, in one file.
+ *
+ * The styles are the ones inherited from Filament (inherited/README.md). They
+ * are written against semantic classes (fi-...), so no source is scanned for
+ * utility classes.
+ */
+@import 'tailwindcss' source(none);
+
+@import '../../inherited/support/resources/css/index.css';
+
+@import '../../inherited/panels/resources/css/base.css' layer(base);
+
+@import '../../inherited/panels/resources/css/components/header.css' layer(components);
+@import '../../inherited/panels/resources/css/components/layout.css' layer(components);
+@import '../../inherited/panels/resources/css/components/logo.css' layer(components);
+@import '../../inherited/panels/resources/css/components/page.css' layer(components);
+@import '../../inherited/panels/resources/css/components/sidebar.css' layer(components);
+@import '../../inherited/panels/resources/css/components/theme-switcher.css' layer(components);
+@import '../../inherited/panels/resources/css/components/topbar.css' layer(components);
+@import '../../inherited/panels/resources/css/components/user-menu.css' layer(components);
+
+@import '../../inherited/panels/resources/css/utilities.css' layer(utilities);
+
+@variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+    --font-mono:
+        var(--font-family-mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
+        Consolas, 'Liberation Mono', 'Courier New', monospace;
+    --font-sans:
+        var(--font-family), ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+    --font-serif:
+        var(--font-family-serif), ui-serif, Georgia, Cambria, 'Times New Roman',
+        Times, serif;
+}
+
+/*
+ * What Trama adds to the inherited styles: a typeface for titles
+ * (TramaTheme::headingFont).
+ */
+@layer components {
+    .fi-logo,
+    .fi-header-heading,
+    .fi-section-header-heading,
+    .fi-modal-heading,
+    .fi-empty-state-heading {
+        font-family:
+            var(--font-family-heading), var(--font-family), ui-sans-serif,
+            system-ui, sans-serif;
+    }
+}

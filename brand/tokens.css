@@ -1,0 +1,51 @@
+/* Trama brand tokens, for the brand surfaces: website, documentation, presentations.
+   Dark is the default theme. See brand/README.md.
+   The look of a panel is set by its own theme. */
+:root {
+  --trama-black: #0A0A0A;
+  --trama-charcoal: #171717;
+  --trama-line-dark: #2E2E2E;
+  --trama-lime: #C8F03C;
+  --trama-lime-hover: #DDF77F;
+  --trama-grey: #A3A3A3;
+  --trama-bone: #F2F2F0;
+  --trama-white: #FFFFFF;
+  --trama-line-light: #D9D9D4;
+  --trama-grey-dark: #5C5C5C;
+  /* signal red: only the path that breaks the rules, in a diagram */
+  --trama-red-on-dark: #FF4D4D;
+  --trama-red-on-light: #D93025;
+
+  --trama-font-display: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --trama-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --trama-font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --trama-radius: 0;
+
+  /* semantic, dark theme */
+  --trama-bg: var(--trama-black);
+  --trama-surface: var(--trama-charcoal);
+  --trama-line: var(--trama-line-dark);
+  --trama-text: var(--trama-bone);
+  --trama-text-muted: var(--trama-grey);
+  --trama-accent: var(--trama-lime);
+  --trama-on-accent: var(--trama-black);
+  --trama-link: var(--trama-lime);
+  --trama-signal: var(--trama-red-on-dark);
+  --trama-code-bg: var(--trama-charcoal);
+  --trama-code-text: var(--trama-bone);
+}
+
+[data-theme='light'] {
+  --trama-bg: var(--trama-bone);
+  --trama-surface: var(--trama-white);
+  --trama-line: var(--trama-line-light);
+  --trama-text: var(--trama-black);
+  --trama-text-muted: var(--trama-grey-dark);
+  /* lime is never text on a light background: links are black with a lime underline */
+  --trama-link: var(--trama-black);
+  --trama-signal: var(--trama-red-on-light);
+  /* code blocks stay dark in both themes */
+  --trama-code-bg: var(--trama-black);
+  --trama-code-text: var(--trama-bone);
+}

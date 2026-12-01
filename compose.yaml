@@ -1,0 +1,32 @@
+# Local environment. Every port of the project starts with 43.
+name: trama
+
+services:
+  php:
+    build:
+      context: docker/php
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+    working_dir: /app
+    volumes:
+      - .:/app
+      - composer-cache:/tmp/composer
+
+  demo:
+    extends: php
+    working_dir: /app/demo
+    command: php artisan serve --host=0.0.0.0 --port=4320
+    ports:
+      - "127.0.0.1:4320:4320"
+
+  # Builds the front-end files of the framework into packages/trama/dist.
+  node:
+    image: node:24-alpine
+    working_dir: /app/packages/trama
+    volumes:
+      - .:/app
+      - npm-cache:/root/.npm
+
+volumes:
+  composer-cache:
+  npm-cache:

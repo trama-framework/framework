@@ -1,5 +1,5 @@
 # One command per task. Everything runs inside the development image (PHP 8.5).
-.PHONY: build install assets check format demo down
+.PHONY: build install assets check format demo down package
 
 PHP = docker compose run --rm
 PACKAGE = $(PHP) -w /app/packages/trama php
@@ -32,3 +32,8 @@ demo:
 
 down:
 	docker compose down
+
+# The package as it is installed with Composer, written into a copy of the
+# trama-framework/trama repository: make package TO=../trama
+package: assets
+	docker compose run --rm -v $(abspath $(TO)):/package php sh bin/package.sh /package

@@ -116,3 +116,22 @@ it('shows the logo of the theme, in its light and its dark version', function ()
 
     unlink(base_path('brand/acme.svg'));
 });
+
+it('gives a file of the theme an address that changes with the file', function (): void {
+    @mkdir(base_path('brand'));
+    $address = fn (): string => (string) str((string) $this->get('/back-office/acme')->getContent())
+        ->match('#/back-office/acme/_trama/logo/light\\?v=[0-9a-z]+#');
+
+    file_put_contents(base_path('brand/acme.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    $first = $address();
+
+    file_put_contents(base_path('brand/acme.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="1"/>');
+    $second = $address();
+
+    expect($first)->not->toBe('')->and($second)->not->toBe('')->and($second)->not->toBe($first);
+
+    $response = $this->get($second)->assertOk();
+    expect($response->headers->get('Cache-Control'))->toContain('immutable');
+
+    unlink(base_path('brand/acme.svg'));
+});

@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Screen\Form;
+
+/**
+ * One option of a select field, as its view receives it.
+ */
+final readonly class SelectOption
+{
+    public function __construct(
+        public string $value,
+        public string $label,
+    ) {}
+}

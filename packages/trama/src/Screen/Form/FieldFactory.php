@@ -13,4 +13,9 @@ final readonly class FieldFactory
     {
         return new TextField($name);
     }
+
+    public function select(string $name): SelectField
+    {
+        return new SelectField($name);
+    }
 }

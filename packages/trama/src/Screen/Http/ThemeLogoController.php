@@ -48,7 +48,7 @@ final readonly class ThemeLogoController
         }
 
         return new BinaryFileResponse($path, 200, [
-            'Cache-Control' => 'public, max-age=86400',
+            'Cache-Control' => 'public, max-age=31536000, immutable',
         ]);
     }
 }

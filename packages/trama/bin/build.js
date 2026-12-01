@@ -3,6 +3,7 @@
 //   dist/support.js   the inherited Alpine components (dropdown, modal, tooltip)
 //   dist/support.css  the styles those scripts bring with them
 //   dist/panel.js     the inherited scripts of the panel shell (sidebar, dark mode)
+//   dist/trama.js     the scripts Trama adds: what connects its fields to the inherited ones
 //   dist/panel.css    every style of a panel
 //   dist/fonts/       the fonts of the default theme
 import * as esbuild from 'esbuild'
@@ -14,6 +15,7 @@ const isDev = process.argv.includes('--dev')
 const scripts = {
     support: './inherited/support/resources/js/index.js',
     panel: './inherited/panels/resources/js/index.js',
+    trama: './resources/js/index.js',
 }
 
 const fonts = {

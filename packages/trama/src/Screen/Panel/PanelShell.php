@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Panel;
 
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Trama\Instantiator;
 use Trama\Screen\Assets\AssetFiles;
@@ -19,6 +20,7 @@ final readonly class PanelShell
         private UrlGenerator $url,
         private AssetFiles $assets,
         private ThemeStylesheet $stylesheet,
+        private Application $application,
     ) {}
 
     public function data(Panel $panel, string $pageTitle): PanelShellData
@@ -28,8 +30,8 @@ final readonly class PanelShell
 
         $fontUrls = [];
 
-        foreach (array_keys($theme->fontFiles()) as $index) {
-            $fontUrls[] = $this->url->route("trama.{$key}.font", ['index' => $index]);
+        foreach ($theme->fontFiles() as $index => $fontFile) {
+            $fontUrls[] = $this->url->route("trama.{$key}.font", ['index' => $index, 'v' => $this->version($fontFile->path)]);
         }
 
         $logo = $theme->logo();
@@ -39,8 +41,12 @@ final readonly class PanelShell
             panelName: $panel->name(),
             homeUrl: $this->url->route("trama.{$key}.home"),
             pageTitle: $pageTitle,
-            logoUrl: $logo === null ? null : $this->url->route("trama.{$key}.logo", ['version' => 'light']),
-            darkLogoUrl: $logo?->dark === null ? null : $this->url->route("trama.{$key}.logo", ['version' => 'dark']),
+            logoUrl: $logo === null
+                ? null
+                : $this->url->route("trama.{$key}.logo", ['version' => 'light', 'v' => $this->version($logo->light)]),
+            darkLogoUrl: $logo?->dark === null
+                ? null
+                : $this->url->route("trama.{$key}.logo", ['version' => 'dark', 'v' => $this->version($logo->dark)]),
             logoHeight: $logo->height ?? '1.5rem',
             themeCss: $this->stylesheet->css($theme, $fontUrls),
             darkMode: $theme->darkMode(),
@@ -48,7 +54,19 @@ final readonly class PanelShell
             scriptUrls: [
                 $this->assets->url('support.js'),
                 $this->assets->url('panel.js'),
+                $this->assets->url('trama.js'),
             ],
         );
+    }
+
+    /**
+     * A file of the theme is kept by the browser for a long time, so its address
+     * carries a version that changes when the file changes.
+     */
+    private function version(string $path): string
+    {
+        $file = $this->application->basePath($path);
+
+        return is_file($file) ? substr((string) hash_file('xxh3', $file), 0, 12) : 'missing';
     }
 }

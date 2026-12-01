@@ -26,6 +26,10 @@ final class FieldGallery extends Component
         'company' => '',
         'taxId' => '12.345',
         'reference' => 'ORD-2026-0042',
+        'status' => null,
+        'personType' => 'company',
+        'country' => null,
+        'plan' => 'team',
     ];
 
     private FieldFactory $field;
@@ -46,16 +50,47 @@ final class FieldGallery extends Component
         /** @var view-string $view */
         $view = 'trama::gallery.fields';
 
+        $this->addError('formData.country', 'Choose the country of the customer.');
+
         return view($view, [
-            'cases' => array_map($this->draw(...), $this->cases()),
+            'sections' => array_map(
+                fn (array $cases): array => array_map($this->draw(...), $cases),
+                $this->sections(),
+            ),
             'formData' => $this->formData,
         ]);
     }
 
     /**
+     * The fields of the gallery: a title for each kind, a description for each state.
+     *
+     * @return array<string, array<string, Field<object>>>
+     */
+    private function sections(): array
+    {
+        $plans = ['solo' => 'Solo', 'team' => 'Team', 'company' => 'Company'];
+
+        return [
+            'Text field' => $this->textFields(),
+            'Select' => [
+                'Nothing chosen' => $this->field->select('status')
+                    ->options(['draft' => 'Draft', 'active' => 'Active', 'archived' => 'Archived']),
+                'With a value' => $this->field->select('personType')
+                    ->options(['person' => 'Person', 'company' => 'Company'])
+                    ->required(),
+                'With an error and its own placeholder' => $this->field->select('country')
+                    ->options(['br' => 'Brazil', 'pt' => 'Portugal', 'us' => 'United States'])
+                    ->placeholder('Choose a country')
+                    ->required(),
+                'Disabled' => $this->field->select('plan')->options($plans)->disabled(),
+            ],
+        ];
+    }
+
+    /**
      * @return array<string, Field<object>>
      */
-    private function cases(): array
+    private function textFields(): array
     {
         return [
             'Empty, with a label made from the name' => $this->field->text('name'),

@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Panels;
+
+use App\Themes\AcmeTheme;
+use Trama\Screen\Panel\Panel;
+
+/**
+ * A second panel in the same application, with a look of its own.
+ */
+final class AcmePanel extends Panel
+{
+    public function path(): string
+    {
+        return '/acme';
+    }
+
+    public function name(): string
+    {
+        return 'Acme';
+    }
+
+    public function theme(): string
+    {
+        return AcmeTheme::class;
+    }
+}

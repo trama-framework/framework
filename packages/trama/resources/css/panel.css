@@ -23,6 +23,7 @@
 /* Form fields. A file enters here when its field is built. */
 @import '../../inherited/forms/resources/css/components/field.css' layer(components);
 @import '../../inherited/forms/resources/css/components/text-input.css' layer(components);
+@import '../../inherited/forms/resources/css/components/select.css' layer(components);
 
 @import '../../inherited/panels/resources/css/utilities.css' layer(utilities);
 

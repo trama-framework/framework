@@ -27,7 +27,7 @@ Trama removes the door. The panel is a client of the API like any other. The rul
 
 A screen is a class, and a page is a list of blocks. Any block fits in any page, in any order: a display, a form, a table, tabs, columns, an action. Below, a detail page and the call that builds each piece of it.
 
-![A detail page and the calls that build each of its blocks](docs/assets/page-blocks.svg)
+![A detail page and the calls that build each of its blocks](brand/preview/page-blocks.svg)
 
 ```php
 final class OrderDetailPage extends Page
@@ -95,7 +95,8 @@ Trama is being built. Today it shows an empty panel with its own look: the shell
 
 | Read | When |
 |---|---|
-| [docs/installation.md](docs/installation.md) | To put an empty panel on the screen |
+| [The documentation](https://trama-framework.github.io/docs/) | To put an empty panel on the screen, and for everything a panel can do |
+| [The website](https://trama-framework.github.io) | To know what Trama is and how it compares with Filament |
 | [brand/README.md](brand/README.md) | Before designing anything that carries the name |
 | [packages/trama/inherited/README.md](packages/trama/inherited/README.md) | To know what came from Filament and how it was changed |
 
@@ -113,7 +114,6 @@ Everything runs in Docker.
 |---|---|
 | `packages/trama` | The framework, the package installed as `trama/trama` |
 | `demo` | The demo application. Every example of the documentation is one of its files |
-| `docs` | The documentation |
 | `brand` | The logo, the colours and the rules of the brand |
 
 ## Licence

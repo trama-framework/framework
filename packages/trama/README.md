@@ -10,7 +10,7 @@ composer require trama/trama
 
 The styles, scripts and fonts in `dist/` are already built. An application publishes nothing and needs no Node.
 
-How to put the first panel on the screen: [installation](https://github.com/trama-framework/framework/blob/main/docs/installation.md).
+How to put the first panel on the screen: [installation](https://trama-framework.github.io/docs/tasks/installation/).
 
 ## Licence
 

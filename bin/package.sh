@@ -3,7 +3,10 @@
 # packages/trama without what only development needs, with the front-end
 # files built. The trama-framework/trama repository is this folder.
 #
-#   bin/package.sh ../trama
+# It is run by the Release workflow when a version is tagged. Running it by
+# hand is for looking at the result, not for sending it:
+#
+#   make package TO=/tmp/trama-package
 set -eu
 
 target=${1:?"Usage: bin/package.sh <folder of the trama repository>"}

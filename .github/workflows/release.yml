@@ -1,0 +1,89 @@
+name: Release
+
+# A version of Trama is a tag like v0.1.0 on the main branch of this repository.
+# This workflow checks that commit, writes the installable package and sends it,
+# with the same tag, to trama-framework/trama. Nobody writes to that repository
+# by hand.
+#
+# It needs the secret PACKAGE_REPOSITORY_KEY: the private half of a deploy key
+# of trama-framework/trama that has write access. The key opens that one
+# repository and nothing else.
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Write the package of ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: The tag is on the main branch
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::The tag ${GITHUB_REF_NAME} is not on the main branch. A version is tagged on main."
+            exit 1
+          }
+
+      - name: The key of the package repository is set
+        env:
+          PACKAGE_REPOSITORY_KEY: ${{ secrets.PACKAGE_REPOSITORY_KEY }}
+        run: |
+          test -n "$PACKAGE_REPOSITORY_KEY" || {
+            echo "::error::The secret PACKAGE_REPOSITORY_KEY is not set. It is the private half of a deploy key of trama-framework/trama with write access."
+            exit 1
+          }
+
+      - name: Build the image
+        run: docker compose build php
+
+      - name: Build the front-end files
+        run: docker compose run --rm node sh -c "npm ci --no-audit --no-fund && npm run build"
+
+      - name: Install
+        run: docker compose run --rm -w /app/packages/trama php composer install --no-interaction --no-progress
+
+      # A version that does not pass the check never reaches the package.
+      - name: Formatting, static analysis and tests
+        run: docker compose run --rm -w /app/packages/trama php composer check
+
+      - name: Get the package repository
+        uses: actions/checkout@v4
+        with:
+          repository: trama-framework/trama
+          ssh-key: ${{ secrets.PACKAGE_REPOSITORY_KEY }}
+          path: package-repository
+
+      - name: The version does not exist yet
+        working-directory: package-repository
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/${GITHUB_REF_NAME}" >/dev/null; then
+            echo "::error::The package already has the version ${GITHUB_REF_NAME}. A version is never written twice."
+            exit 1
+          fi
+
+      - name: Write the package
+        run: |
+          docker compose run --rm php sh bin/package.sh package-repository
+          sudo chown -R "$(id -u):$(id -g)" package-repository
+
+      - name: Send the version
+        working-directory: package-repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --allow-empty -m "Release ${GITHUB_REF_NAME}" -m "Written from trama-framework/framework@${GITHUB_SHA}."
+          git tag "${GITHUB_REF_NAME}"
+          git push origin HEAD:main "refs/tags/${GITHUB_REF_NAME}"

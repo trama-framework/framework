@@ -2,7 +2,7 @@
 
 **Business logic first framework.** Admin panels built on your API, never around it.
 
-This is the package installed with Composer. It is written from [trama-framework/framework](https://github.com/trama-framework/framework), where Trama is developed: issues and pull requests belong there.
+This is the package installed with Composer. It is written from [trama-framework/framework](https://github.com/trama-framework/framework) each time a version is tagged there, and never edited by hand. Trama is developed in that repository: issues and pull requests belong there.
 
 ```
 composer require trama/trama

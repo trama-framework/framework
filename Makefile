@@ -33,7 +33,8 @@ demo:
 down:
 	docker compose down
 
-# The package as it is installed with Composer, written into a copy of the
-# trama-framework/trama repository: make package TO=../trama
+# The package as it is installed with Composer, written into a folder to be
+# looked at: make package TO=/tmp/trama-package
+# A version is sent to trama-framework/trama by the Release workflow, never by hand.
 package: assets
 	docker compose run --rm -v $(abspath $(TO)):/package php sh bin/package.sh /package

@@ -116,6 +116,10 @@ Everything runs in Docker.
 | `demo` | The demo application. Every example of the documentation is one of its files |
 | `brand` | The logo, the colours and the rules of the brand |
 
+### Versions
+
+A version is a tag like `v0.1.0` on `main`. Pushing the tag runs the check and, when it passes, writes the installable package to [trama-framework/trama](https://github.com/trama-framework/trama) with the same tag. That repository is never edited by hand. While Trama is being built its versions are `0.x`, and any of them may change the public surface.
+
 ## Licence
 
 Trama is open source software under the [MIT licence](LICENSE.md). The code inherited from Filament keeps its own notice, in `packages/trama/inherited/LICENSE.md`.

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Panel;
 
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Routing\Router;
 use LogicException;
 use Trama\Instantiator;
+use Trama\Screen\Http\GalleryController;
 use Trama\Screen\Http\PanelHomeController;
 use Trama\Screen\Http\ThemeFontController;
 use Trama\Screen\Http\ThemeLogoController;
@@ -19,6 +21,7 @@ final readonly class PanelRoutes
     public function __construct(
         private Router $router,
         private Instantiator $instantiator,
+        private Repository $config,
     ) {}
 
     /**
@@ -38,6 +41,14 @@ final readonly class PanelRoutes
                     ->get('/', PanelHomeController::class)
                     ->defaults('panelClass', $panelClass)
                     ->name("trama.{$key}.home");
+
+                // Every component in its states, for whoever builds a panel. Not for production.
+                if ($this->config->get('app.debug') === true) {
+                    $this->router
+                        ->get('_trama/gallery', GalleryController::class)
+                        ->defaults('panelClass', $panelClass)
+                        ->name("trama.{$key}.gallery");
+                }
 
                 $this->router
                     ->get('_trama/fonts/{index}', ThemeFontController::class)

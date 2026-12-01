@@ -20,6 +20,10 @@
 @import '../../inherited/panels/resources/css/components/topbar.css' layer(components);
 @import '../../inherited/panels/resources/css/components/user-menu.css' layer(components);
 
+/* Form fields. A file enters here when its field is built. */
+@import '../../inherited/forms/resources/css/components/field.css' layer(components);
+@import '../../inherited/forms/resources/css/components/text-input.css' layer(components);
+
 @import '../../inherited/panels/resources/css/utilities.css' layer(utilities);
 
 @variant dark (&:where(.dark, .dark *));
@@ -50,5 +54,41 @@
         font-family:
             var(--font-family-heading), var(--font-family), ui-sans-serif,
             system-ui, sans-serif;
+    }
+}
+
+/* The gallery of components (a screen for whoever builds Trama). */
+@layer components {
+    .trama-gallery {
+        display: grid;
+        gap: calc(var(--spacing) * 6);
+    }
+
+    .trama-gallery-cases {
+        display: grid;
+        gap: calc(var(--spacing) * 6);
+        grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    }
+
+    .trama-gallery-case {
+        display: grid;
+        align-content: start;
+        gap: calc(var(--spacing) * 3);
+    }
+
+    .trama-gallery-description {
+        font-size: var(--text-xs);
+        color: var(--gray-500);
+    }
+
+    .trama-gallery-values {
+        margin-bottom: calc(var(--spacing) * 4);
+        font-family: var(--font-mono);
+        font-size: var(--text-sm);
+        color: var(--gray-600);
+    }
+
+    :where(.dark) .trama-gallery-values {
+        color: var(--gray-400);
     }
 }

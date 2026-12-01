@@ -12,6 +12,7 @@ This code is inherited: it works, it is not public surface, and a project never 
 | `support/resources/views` | The basic Blade components: button, badge, dropdown, modal, section, tabs, input wrapper, pagination and the others |
 | `support/resources/css`, `js`, `svg`, `lang` | Their styles, their Alpine components, their icons and their texts (`en`, `pt`, `pt_BR`) |
 | `panels/resources/css`, `js` | The styles and the scripts of the panel shell: layout, sidebar, top bar, theme switcher |
+| `forms/resources/css` | The styles of the fields built so far: the field wrapper and the text input |
 
 The Blade views of the shell are not here. They were ported into `../resources/views`, because the originals call the panel object of Filament on almost every line.
 

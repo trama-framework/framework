@@ -1,5 +1,5 @@
 # One command per task. Everything runs inside the development image (PHP 8.5).
-.PHONY: build install assets check format demo down package
+.PHONY: build install assets check format browser screenshots demo down package
 
 PHP = docker compose run --rm
 PACKAGE = $(PHP) -w /app/packages/trama php
@@ -25,6 +25,16 @@ check:
 
 format:
 	$(PACKAGE) composer format
+
+# Opens every story of the gallery in a browser and compares it with its kept
+# picture, in light and in dark. It runs in an image of its own, with the browser.
+browser:
+	docker compose run --rm browser composer test:browser
+
+# Takes the pictures again, after a look was changed on purpose. The new
+# pictures show in the commit, next to the change that caused them.
+screenshots:
+	docker compose run --rm -e TAKE_PICTURES=1 browser composer test:browser
 
 # The demo application, on http://127.0.0.1:4320
 demo:

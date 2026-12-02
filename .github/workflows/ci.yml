@@ -30,6 +30,27 @@ jobs:
       - name: Tests
         run: docker compose run --rm -w /app/packages/trama php composer test
 
+  gallery:
+    name: The gallery looks the same
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image with the browser
+        run: docker compose build browser
+      - name: Install
+        run: docker compose run --rm browser composer install --no-interaction --no-progress
+      - name: Build the front-end files
+        run: docker compose run --rm node sh -c "npm ci --no-audit --no-fund && npm run build"
+      - name: Every story against its kept picture
+        run: docker compose run --rm browser composer test:browser
+      - name: Keep the pictures that changed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: changed-pictures
+          path: packages/trama/tests/Browser/Screenshots/changed
+          if-no-files-found: ignore
+
   demo:
     name: Demo boots
     runs-on: ubuntu-latest

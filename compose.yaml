@@ -5,6 +5,7 @@ services:
   php:
     build:
       context: docker/php
+      target: php
       args:
         PHP_VERSION: ${PHP_VERSION:-8.5}
     working_dir: /app
@@ -18,6 +19,18 @@ services:
     command: php artisan serve --host=0.0.0.0 --port=4320
     ports:
       - "127.0.0.1:4320:4320"
+
+  # PHP with a browser, for the tests that compare the gallery with its pictures.
+  browser:
+    build:
+      context: docker/php
+      target: browser
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+    working_dir: /app/packages/trama
+    volumes:
+      - .:/app
+      - composer-cache:/tmp/composer
 
   # Builds the front-end files of the framework into packages/trama/dist.
   node:

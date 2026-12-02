@@ -19,7 +19,8 @@
         "laravel/pint": "^1.25",
         "orchestra/testbench": "^11.0",
         "pestphp/pest": "^5.3",
-        "pestphp/pest-plugin-arch": "^5.0"
+        "pestphp/pest-plugin-arch": "^5.0",
+        "pestphp/pest-plugin-browser": "^5.2"
     },
     "autoload": {
         "files": [
@@ -46,7 +47,8 @@
         "format": "pint",
         "format:check": "pint --test",
         "analyse": "phpstan analyse --memory-limit=1G",
-        "test": "pest",
+        "test": "pest --exclude-testsuite=Browser",
+        "test:browser": "pest --testsuite=Browser",
         "check": [
             "@format:check",
             "@analyse",

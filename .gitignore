@@ -3,3 +3,4 @@
 node_modules/
 vendor/
 packages/trama/dist/
+packages/trama/tests/Browser/Screenshots/

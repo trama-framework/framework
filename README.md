@@ -108,6 +108,8 @@ Everything runs in Docker.
 |---|---|
 | `make install` | Builds the image, the front-end files and installs the dependencies |
 | `make check` | Formatting, static analysis and tests of the framework |
+| `make browser` | Opens every story of the gallery in a browser and compares it with its kept picture, in light and in dark |
+| `make screenshots` | Takes those pictures again, after a look was changed on purpose |
 | `make demo` | The demo application, on http://127.0.0.1:4320 |
 
 | Folder | Content |

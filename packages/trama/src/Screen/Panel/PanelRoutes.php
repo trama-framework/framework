@@ -15,6 +15,8 @@ use Trama\Screen\Http\ThemeLogoController;
 
 /**
  * Turns a panel into routes. Internal: a project hands Panel::routes() to the router.
+ *
+ * @internal
  */
 final readonly class PanelRoutes
 {

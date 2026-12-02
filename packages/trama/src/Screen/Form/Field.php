@@ -45,6 +45,7 @@ abstract class Field
      */
     abstract public function viewData(FieldViewData $field): object;
 
+    /** The label of the field. Without it, the label is written from the name of the field. */
     public function label(string $label): static
     {
         $this->label = $label;
@@ -62,6 +63,7 @@ abstract class Field
         return $this;
     }
 
+    /** Shows the field with its value and does not let the person change it. */
     public function disabled(): static
     {
         $this->disabled = true;
@@ -93,11 +95,13 @@ abstract class Field
         return $this->replacedView ?? $this->view();
     }
 
+    /** Whether the field was marked as required. */
     final public function isRequired(): bool
     {
         return $this->required;
     }
 
+    /** Whether the field was marked as disabled. */
     final public function isDisabled(): bool
     {
         return $this->disabled;

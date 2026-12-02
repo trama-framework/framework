@@ -30,6 +30,7 @@ abstract class Column
      */
     abstract public function viewData(mixed $value): object;
 
+    /** The label of the header. Without it, the label is written from the name of the column. */
     public function label(string $label): static
     {
         $this->label = $label;
@@ -63,6 +64,7 @@ abstract class Column
         return ucfirst(trim($words));
     }
 
+    /** Whether the column was marked as sortable. */
     final public function isSortable(): bool
     {
         return $this->sortable;

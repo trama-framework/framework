@@ -13,6 +13,7 @@ class TextField extends Field
 {
     private ?string $placeholder = null;
 
+    /** The text shown inside the field while it is empty. */
     public function placeholder(string $placeholder): static
     {
         $this->placeholder = $placeholder;

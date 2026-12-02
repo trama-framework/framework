@@ -13,6 +13,8 @@ use Trama\Screen\Theme\TramaTheme;
 
 /**
  * Serves the logo that a theme brings, in its light or its dark version.
+ *
+ * @internal
  */
 final readonly class ThemeLogoController
 {

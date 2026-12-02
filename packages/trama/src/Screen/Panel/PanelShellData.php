@@ -8,6 +8,8 @@ use Trama\Screen\Theme\DarkMode;
 
 /**
  * What the view of the panel shell receives.
+ *
+ * @internal
  */
 final readonly class PanelShellData
 {

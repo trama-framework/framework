@@ -9,11 +9,11 @@ use Illuminate\Support\MessageBag;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use LogicException;
+use Trama\Data\SortDirection;
 use Trama\Instantiator;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Table\EmptyStateViewData;
-use Trama\Screen\Table\SortDirection;
 use Trama\Screen\Table\TableRenderer;
 
 /**
@@ -22,6 +22,8 @@ use Trama\Screen\Table\TableRenderer;
  *
  * Internal. It stands where a form block and a table block will be, and the
  * components it draws are the real ones.
+ *
+ * @internal
  */
 final class GalleryStory extends Component
 {

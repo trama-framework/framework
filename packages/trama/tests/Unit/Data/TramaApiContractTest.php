@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+use Trama\Data\Api\TramaApiContract;
+use Trama\Data\Criteria;
+use Trama\Data\Environment;
+use Trama\Data\Pagination;
+use Trama\Data\Session;
+use Trama\Data\SortDirection;
+use Trama\Data\User;
+
+function contract(): TramaApiContract
+{
+    return new TramaApiContract(new Environment);
+}
+
+it('sends the token of the session in the token header', function (): void {
+    $session = new Session('abc', new DateTimeImmutable, new User('1', 'Ana', 'ana@example.com'), []);
+
+    expect(contract()->headers($session))->toBe(['token' => 'abc'])
+        ->and(contract()->timeoutInSeconds())->toBe(10);
+});
+
+it('writes a list request with each filter under its own name', function (): void {
+    $query = contract()->listQuery(new Criteria(
+        filters: ['name' => 'mar', 'blocked' => false, 'group' => null, 'vip' => true],
+        orderBy: 'name',
+        orderDir: SortDirection::Descending,
+        page: 2,
+        pageSize: 25,
+    ));
+
+    expect($query)->toBe([
+        'name' => 'mar',
+        'blocked' => 'false',
+        'vip' => 'true',
+        'order_by' => 'name',
+        'order_dir' => 'desc',
+        'page' => 2,
+        'page_size' => 25,
+    ]);
+});
+
+it('leaves the order and the size of the page to the API when they are not asked for', function (): void {
+    expect(contract()->listQuery(new Criteria))->toBe(['page' => 1]);
+});
+
+it('reads a list with pages', function (): void {
+    $list = contract()->readList([
+        'items' => [['id' => '15', 'name' => 'Maria Souza'], ['id' => '22', 'name' => 'Marcos Lima', '_meta' => ['version' => '2']]],
+        '_meta' => [
+            'pagination' => ['total' => 1340, 'page' => 2, 'page_size' => 25, 'total_pages' => 54],
+            'can' => ['create' => true],
+        ],
+    ]);
+
+    expect($list->items)->toHaveCount(2)
+        ->and($list->items[1]->attributes)->toBe(['id' => '22', 'name' => 'Marcos Lima'])
+        ->and($list->items[1]->version)->toBe('2')
+        ->and($list->pagination)->toEqual(new Pagination(total: 1340, page: 2, pageSize: 25, totalPages: 54))
+        ->and($list->can)->toBe(['create' => true]);
+});
+
+it('reads a list without pages as one without pagination', function (): void {
+    $list = contract()->readList(['items' => [['id' => '1', 'label' => 'Retail']]]);
+
+    expect($list->pagination)->toBeNull()->and($list->can)->toBe([]);
+});
+
+it('reads a record apart from what the API says about it', function (): void {
+    $record = contract()->readRecord([
+        'id' => '15',
+        'name' => 'Maria Souza',
+        'billing_address' => ['zip_code' => '1310-100'],
+        '_meta' => ['version' => '7', 'can' => ['update' => true, 'delete' => false]],
+    ]);
+
+    expect($record->attributes)->toBe(['id' => '15', 'name' => 'Maria Souza', 'billing_address' => ['zip_code' => '1310-100']])
+        ->and($record->version)->toBe('7')
+        ->and($record->can)->toBe(['update' => true, 'delete' => false]);
+});
+
+it('reads a record that has no meta', function (): void {
+    $record = contract()->readRecord(['id' => '1', 'product' => 'Thread']);
+
+    expect($record->version)->toBeNull()->and($record->can)->toBe([]);
+});
+
+it('reads an error with the messages of each field', function (): void {
+    $error = contract()->readError(422, [
+        'error' => 'The submitted data is invalid.',
+        'fields' => ['email' => ['Enter a valid email address.'], 'billing_address.zip_code' => ['Zip code not found.']],
+    ]);
+
+    expect($error->message)->toBe('The submitted data is invalid.')
+        ->and($error->fields)->toBe([
+            'email' => ['Enter a valid email address.'],
+            'billing_address.zip_code' => ['Zip code not found.'],
+        ]);
+});
+
+it('reads an error that has no body as one without a message', function (): void {
+    $error = contract()->readError(500, []);
+
+    expect($error->message)->toBe('')->and($error->fields)->toBe([]);
+});

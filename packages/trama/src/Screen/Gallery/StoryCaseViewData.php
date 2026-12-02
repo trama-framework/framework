@@ -10,6 +10,8 @@ use Illuminate\Support\HtmlString;
 /**
  * One state of a component, as the view of a story receives it: its name,
  * the component drawn, and the code that draws it, already coloured.
+ *
+ * @internal
  */
 final readonly class StoryCaseViewData
 {

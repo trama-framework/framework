@@ -9,6 +9,8 @@ use Trama\Screen\Panel\PanelShellData;
 /**
  * What the page of the gallery receives: the shell of the panel, the
  * navigation of the gallery and the story to show.
+ *
+ * @internal
  */
 final readonly class GalleryPageData
 {

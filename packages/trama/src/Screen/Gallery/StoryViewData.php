@@ -6,6 +6,8 @@ namespace Trama\Screen\Gallery;
 
 /**
  * What the view of a story receives.
+ *
+ * @internal
  */
 final readonly class StoryViewData
 {

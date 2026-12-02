@@ -6,9 +6,12 @@ namespace Trama\Screen\Table;
 
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Trama\Data\SortDirection;
 
 /**
  * Draws a table: builds what its view receives and hands it over as $data.
+ *
+ * @internal
  */
 final readonly class TableRenderer
 {

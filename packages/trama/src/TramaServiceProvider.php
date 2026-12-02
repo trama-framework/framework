@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace Trama;
 
+use Dotenv\Dotenv;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Foundation\Application;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Env;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Trama\Data\Environment;
 use Trama\Inherited\Support\SupportServiceProvider;
 use Trama\Screen\Assets\AssetFiles;
 use Trama\Screen\Gallery\GalleryStory;
 use Trama\Screen\Http\AssetController;
 
+/**
+ * @internal
+ */
 final class TramaServiceProvider extends ServiceProvider
 {
     public function register(): void
@@ -23,6 +30,27 @@ final class TramaServiceProvider extends ServiceProvider
             url: $this->app->make(UrlGenerator::class),
             directory: __DIR__.'/../dist',
         ));
+
+        $this->app->singleton(Environment::class, function (): Environment {
+            $this->loadTheEnvironmentFile();
+
+            return new Environment;
+        });
+    }
+
+    /**
+     * Laravel stops reading the .env file once the configuration is cached,
+     * and Trama reads environment variables directly, not through a
+     * configuration file. So the file is read here in that case, the same way
+     * Laravel reads it. Variables already set in the real environment win.
+     */
+    private function loadTheEnvironmentFile(): void
+    {
+        if (! $this->app instanceof Application || ! $this->app->configurationIsCached()) {
+            return;
+        }
+
+        Dotenv::create(Env::getRepository(), $this->app->environmentPath(), $this->app->environmentFile())->safeLoad();
     }
 
     public function boot(Router $router): void

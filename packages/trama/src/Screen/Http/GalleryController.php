@@ -21,6 +21,8 @@ use Trama\Screen\Panel\PanelShell;
 /**
  * The gallery: every component of Trama working, in its states, in the look
  * of the panel. It exists only while the application is in debug mode.
+ *
+ * @internal
  */
 final readonly class GalleryController
 {

@@ -14,6 +14,8 @@ use Trama\Screen\Table\EmptyStateViewData;
  *
  * What is drawn is what the closure builds, and the code shown under it is
  * read from that same closure, so the two cannot drift apart.
+ *
+ * @internal
  */
 final readonly class StoryCase
 {

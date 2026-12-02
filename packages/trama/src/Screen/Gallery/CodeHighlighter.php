@@ -12,6 +12,8 @@ use PhpToken;
  *
  * Each kind of token gets a class (trama-code-variable, trama-code-string and
  * so on), and the styles of the panel give the class its colour.
+ *
+ * @internal
  */
 final readonly class CodeHighlighter
 {

@@ -12,6 +12,8 @@ use Trama\Screen\Theme\ThemeStylesheet;
 
 /**
  * Builds what the shell view needs for one panel and one page title.
+ *
+ * @internal
  */
 final readonly class PanelShell
 {

@@ -9,6 +9,8 @@ use Illuminate\Contracts\View\View;
 
 /**
  * Draws a field: builds what its view receives and hands it over as $data.
+ *
+ * @internal
  */
 final readonly class FieldRenderer
 {

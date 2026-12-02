@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Livewire\Livewire;
+use Trama\Data\SortDirection;
 use Trama\Screen\Gallery\GalleryStory;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Table\ServerCall;
-use Trama\Screen\Table\SortDirection;
 use Trama\Screen\Table\TableRenderer;
 use Trama\Screen\Table\TextCellViewData;
 

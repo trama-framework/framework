@@ -12,6 +12,8 @@ use ReflectionFunction;
  *
  * The closure `fn () => $this->field->text('name')` is shown as
  * `$field->text('name')`: the way a project writes it.
+ *
+ * @internal
  */
 final readonly class StoryCode
 {

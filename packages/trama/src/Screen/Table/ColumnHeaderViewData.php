@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
+use Trama\Data\SortDirection;
+
 /**
  * The header of one column, as the view of a table receives it.
  */

@@ -12,6 +12,7 @@ namespace Trama\Screen\Theme;
  */
 class TramaTheme
 {
+    /** The colour of what stands out: buttons, links, the selected item. */
     public function primaryColor(): ColorScale
     {
         return new ColorScale(
@@ -29,6 +30,7 @@ class TramaTheme
         );
     }
 
+    /** The colour of surfaces, lines and text. */
     public function grayColor(): ColorScale
     {
         return new ColorScale(
@@ -46,16 +48,19 @@ class TramaTheme
         );
     }
 
+    /** The family of the font of the text. */
     public function bodyFont(): string
     {
         return 'Inter';
     }
 
+    /** The family of the font of titles. */
     public function headingFont(): string
     {
         return 'JetBrains Mono';
     }
 
+    /** The family of the font of code. */
     public function codeFont(): string
     {
         return 'JetBrains Mono';
@@ -79,16 +84,19 @@ class TramaTheme
         return null;
     }
 
+    /** How round the corners of fields, buttons and containers are. */
     public function cornerRadius(): CornerRadius
     {
         return CornerRadius::Medium;
     }
 
+    /** Whether containers and buttons cast a shadow. */
     public function hasShadows(): bool
     {
         return true;
     }
 
+    /** Whether the panel follows the system, or is always light or always dark. */
     public function darkMode(): DarkMode
     {
         return DarkMode::FollowsTheSystem;

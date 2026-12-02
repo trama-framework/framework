@@ -11,6 +11,8 @@ use Trama\Screen\Gallery\Stories\TextFieldStory;
 /**
  * The stories of the gallery, in sections. This is the one place that says
  * which sections exist, in which order, and what is in each.
+ *
+ * @internal
  */
 final readonly class GalleryIndex
 {

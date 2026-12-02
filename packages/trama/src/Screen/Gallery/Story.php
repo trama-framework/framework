@@ -9,6 +9,8 @@ namespace Trama\Screen\Gallery;
  *
  * The gallery is for whoever builds Trama or a panel. A story does not
  * replace the documentation: it shows the component working.
+ *
+ * @internal
  */
 abstract class Story
 {

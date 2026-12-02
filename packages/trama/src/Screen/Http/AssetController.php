@@ -10,6 +10,8 @@ use Trama\Screen\Assets\AssetFiles;
 
 /**
  * Serves one built front-end file of the framework.
+ *
+ * @internal
  */
 final readonly class AssetController
 {

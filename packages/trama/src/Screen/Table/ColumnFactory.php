@@ -9,6 +9,7 @@ namespace Trama\Screen\Table;
  */
 final readonly class ColumnFactory
 {
+    /** A column that shows a value as text. */
     public function text(string $name): TextColumn
     {
         return new TextColumn($name);

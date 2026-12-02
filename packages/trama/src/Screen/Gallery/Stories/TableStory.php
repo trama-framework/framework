@@ -9,6 +9,9 @@ use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 
+/**
+ * @internal
+ */
 final class TableStory extends Story
 {
     public function __construct(private ColumnFactory $column) {}

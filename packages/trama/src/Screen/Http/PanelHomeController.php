@@ -21,6 +21,8 @@ use Trama\Screen\Panel\WelcomeData;
 /**
  * The address of the panel itself. Until pages exist, it welcomes whoever
  * just installed Trama (in debug mode) or says the panel is empty (otherwise).
+ *
+ * @internal
  */
 final readonly class PanelHomeController
 {

@@ -11,6 +11,8 @@ use Trama\Inherited\Support\Colors\ColorManager;
  * Turns a theme into the CSS variables that the inherited styles read.
  *
  * It is the only place that knows the variable names of the inherited CSS.
+ *
+ * @internal
  */
 final readonly class ThemeStylesheet
 {

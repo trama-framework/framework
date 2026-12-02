@@ -8,6 +8,9 @@ use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 
+/**
+ * @internal
+ */
 final class TextFieldStory extends Story
 {
     public function __construct(private FieldFactory $field) {}

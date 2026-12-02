@@ -36,6 +36,8 @@ final readonly class ColorScale
     }
 
     /**
+     * The eleven shades of the scale, from 50 to 950, each one a colour like #C8F03C.
+     *
      * @return array<int, string>
      */
     public function shades(): array

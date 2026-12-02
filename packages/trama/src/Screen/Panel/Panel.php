@@ -26,6 +26,8 @@ abstract class Panel
     }
 
     /**
+     * The class that gives the panel its look. The default is the theme of Trama.
+     *
      * @return class-string<TramaTheme>
      */
     public function theme(): string

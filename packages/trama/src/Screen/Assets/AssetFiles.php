@@ -12,6 +12,8 @@ use RuntimeException;
  *
  * They are served by a route of the framework. An application does not
  * publish or copy them.
+ *
+ * @internal
  */
 final readonly class AssetFiles
 {

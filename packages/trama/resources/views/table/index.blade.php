@@ -7,7 +7,7 @@
 
     use Trama\Inherited\Support\Enums\IconSize;
     use Trama\Inherited\Support\Icons\Heroicon;
-    use Trama\Screen\Table\SortDirection;
+    use Trama\Data\SortDirection;
 
     use function Trama\Inherited\Support\generate_icon_html;
 @endphp

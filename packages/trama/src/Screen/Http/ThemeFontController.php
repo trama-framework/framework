@@ -13,6 +13,8 @@ use Trama\Screen\Theme\TramaTheme;
 
 /**
  * Serves one font file that a theme brings.
+ *
+ * @internal
  */
 final readonly class ThemeFontController
 {

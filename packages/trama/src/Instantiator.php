@@ -10,6 +10,8 @@ use LogicException;
 /**
  * Builds an object of a class named by a project (a panel, a theme), with its
  * services injected through the constructor.
+ *
+ * @internal
  */
 final readonly class Instantiator
 {

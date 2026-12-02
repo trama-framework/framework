@@ -7,6 +7,8 @@ namespace Trama\Screen\Panel;
 /**
  * What the welcome page of a panel receives: the page a panel shows while it
  * has no pages and the application is in debug mode.
+ *
+ * @internal
  */
 final readonly class WelcomeData
 {

@@ -7,10 +7,12 @@
         "php": "^8.5",
         "ext-intl": "*",
         "blade-ui-kit/blade-heroicons": "^2.5",
+        "guzzlehttp/guzzle": "^7.8",
         "illuminate/contracts": "^13.0",
         "illuminate/http": "^13.0",
         "illuminate/routing": "^13.0",
         "illuminate/support": "^13.0",
+        "illuminate/translation": "^13.0",
         "illuminate/view": "^13.0",
         "livewire/livewire": "^4.4.9"
     },

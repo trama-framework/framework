@@ -110,7 +110,7 @@ Everything runs in Docker.
 | `make check` | Formatting, static analysis and tests of the framework |
 | `make browser` | Opens every story of the gallery in a browser and compares it with its kept picture, in light and in dark |
 | `make screenshots` | Takes those pictures again, after a look was changed on purpose |
-| `make demo` | The demo application, on http://127.0.0.1:4320 |
+| `make demo` | The demo application, on http://127.0.0.1:4320, and the [demo API](https://github.com/trama-framework/demo-api) it talks to, on http://127.0.0.1:4324 |
 
 | Folder | Content |
 |---|---|

@@ -19,6 +19,16 @@ services:
     command: php artisan serve --host=0.0.0.0 --port=4320
     ports:
       - "127.0.0.1:4320:4320"
+    depends_on:
+      - api
+
+  # The API the demo application talks to: github.com/trama-framework/demo-api.
+  # From the demo it is http://api:4324, from this machine http://127.0.0.1:4324.
+  # A new version of the API is a new number here.
+  api:
+    image: ghcr.io/trama-framework/demo-api:0.1.0
+    ports:
+      - "127.0.0.1:4324:4324"
 
   # PHP with a browser, for the tests that compare the gallery with its pictures.
   browser:

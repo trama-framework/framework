@@ -36,7 +36,7 @@ browser:
 screenshots:
 	docker compose run --rm -e TAKE_PICTURES=1 browser composer test:browser
 
-# The demo application, on http://127.0.0.1:4320
+# The demo application, on http://127.0.0.1:4320, and the API it talks to, on http://127.0.0.1:4324
 demo:
 	docker compose up demo
 

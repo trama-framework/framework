@@ -51,15 +51,10 @@
                         </thead>
 
                         <tbody>
-                            @foreach ($data->rows as $row)
-                                <tr class="fi-ta-row" wire:key="row-{{ $row->key }}">
-                                    @foreach ($row->cells as $cell)
-                                        <td class="fi-ta-cell">
-                                            <div class="fi-ta-col">{{ $cell }}</div>
-                                        </td>
-                                    @endforeach
-                                </tr>
-                            @endforeach
+                            {{-- Written without indentation: this is repeated for every cell, and the spaces were most of what a table weighed. --}}
+@foreach ($data->rows as $row)
+<tr class="fi-ta-row" wire:key="row-{{ $row->key }}">@foreach ($row->cells as $cell)<td class="fi-ta-cell"><div class="fi-ta-col">{{ $cell }}</div></td>@endforeach</tr>
+@endforeach
                         </tbody>
                     </table>
                 @endif

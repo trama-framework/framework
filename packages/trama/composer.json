@@ -49,7 +49,8 @@
         "format": "pint",
         "format:check": "pint --test",
         "analyse": "phpstan analyse --memory-limit=1G",
-        "test": "pest --exclude-testsuite=Browser",
+        "test": "pest --exclude-testsuite=Browser,Bench",
+        "bench": "@php -d opcache.enable_cli=1 vendor/bin/pest --testsuite=Bench",
         "test:browser": "pest --testsuite=Browser",
         "check": [
             "@format:check",

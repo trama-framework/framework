@@ -1,5 +1,5 @@
 # One command per task. Everything runs inside the development image (PHP 8.5).
-.PHONY: build install assets check format browser screenshots demo down package
+.PHONY: build install assets check format bench browser screenshots demo down package
 
 PHP = docker compose run --rm
 PACKAGE = $(PHP) -w /app/packages/trama php
@@ -25,6 +25,11 @@ check:
 
 format:
 	$(PACKAGE) composer format
+
+# Measures how long a table and a form take to draw and how much HTML they
+# are, against a budget, and writes packages/trama/tests/Bench/results.md.
+bench:
+	$(PACKAGE) composer bench
 
 # Opens every story of the gallery in a browser and compares it with its kept
 # picture, in light and in dark. It runs in an image of its own, with the browser.

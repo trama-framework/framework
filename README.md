@@ -9,7 +9,7 @@
 
 ---
 
-Trama is a business logic first framework for building admin panels in PHP. Your rules live in your API. Trama builds the panel on top of them: every read and every write goes through that API, and a panel never touches a database.
+Trama is a business logic first framework for building admin panels in PHP. Your rules live in your API. Trama builds the panel on top of them: every read and every write goes through a source, and the source Trama gives you talks to your API. Trama itself never touches a database.
 
 It starts from [Filament](https://filamentphp.com), for projects that are corporate, long-lived and worked on by several teams.
 
@@ -73,7 +73,7 @@ final class OrderDetailPage extends Page
 }
 ```
 
-The data comes from a source that talks to the API. The page never asks a database for anything.
+The data comes from a source. The page asks the source and never knows what is behind it: nearly always, your API.
 
 ## What guides the design
 

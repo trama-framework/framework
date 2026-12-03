@@ -6,6 +6,7 @@ namespace Trama\Data\Api;
 
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
+use Psr\Log\LoggerInterface;
 use Trama\Data\Session;
 use Trama\Instantiator;
 
@@ -24,6 +25,7 @@ final class Apis
         private readonly Factory $http,
         private readonly Translator $translator,
         public readonly Session $session,
+        private readonly LoggerInterface $logger,
     ) {}
 
     /**
@@ -38,6 +40,7 @@ final class Apis
             $this->translator,
             $this->instantiator->make($contract),
             $this->session,
+            $this->logger,
         );
     }
 }

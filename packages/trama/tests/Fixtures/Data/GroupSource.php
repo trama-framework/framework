@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Trama\Tests\Fixtures\Data;
 
+use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\ModelCollection;
 use Trama\Data\Payload;
-use Trama\Data\Source;
 
 /**
  * A list that is never cut in pages, so list() is written here.
  *
- * @extends Source<Group>
+ * @extends ApiSource<Group>
  */
-final class GroupSource extends Source
+final class GroupSource extends ApiSource
 {
     public function list(Criteria $criteria): ModelCollection
     {

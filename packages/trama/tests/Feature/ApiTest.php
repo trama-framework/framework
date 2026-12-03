@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Contracts\Translation\Translator;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
+use Psr\Log\LoggerInterface;
 use Trama\Data\Api\Api;
 use Trama\Data\Api\ApiContract;
 use Trama\Data\Api\ApiException;
@@ -33,6 +36,7 @@ function api(?Session $session = null, ?ApiContract $contract = null): Api
         app(Translator::class),
         $contract ?? app(TramaApiContract::class),
         $session ?? DemoApi::signIn(DemoApi::EVERYTHING),
+        app(LoggerInterface::class),
     );
 }
 
@@ -156,16 +160,105 @@ it('throws when the API does not answer at all', function (): void {
     $this->fail('Nothing was thrown.');
 });
 
-it('never repeats a call that failed', function (): void {
+it('tries a read again when the failure may pass', function (int $status): void {
+    Sleep::fake();
+    Http::fake(['*' => Http::sequence()
+        ->push(['detail' => 'Down.'], $status)
+        ->push(['id' => 1, 'name' => 'Ada Lovelace'])]);
+
+    $record = api(nobody())->getOne('/customers/1');
+
+    expect($record->attributes['name'])->toBe('Ada Lovelace');
+    Http::assertSentCount(2);
+    Sleep::assertSleptTimes(1);
+})->with([502, 503, 504]);
+
+it('tries a read again only as many times as the contract says', function (): void {
+    Sleep::fake();
     Http::fake(['*' => Http::response(['detail' => 'Down.'], 503)]);
+
+    expect(fn () => api(nobody())->getOne('/customers/1'))->toThrow(ApiException::class, 'Down.');
+
+    Http::assertSentCount(2);
+});
+
+it('does not try again when the contract turns it off', function (): void {
+    Sleep::fake();
+    Http::fake(['*' => Http::response(['detail' => 'Down.'], 503)]);
+
+    $once = new class(new Environment) extends TramaApiContract
+    {
+        public function baseUrl(): string
+        {
+            return 'http://api.test';
+        }
+
+        public function readRetries(): int
+        {
+            return 0;
+        }
+    };
+
+    expect(fn () => api(nobody(), $once)->getOne('/customers/1'))->toThrow(ApiException::class);
+
+    Http::assertSentCount(1);
+    Sleep::assertNeverSlept();
+});
+
+it('never tries again a failure that trying again does not change', function (int $status): void {
+    Sleep::fake();
+    Http::fake(['*' => Http::response(['detail' => 'No.'], $status)]);
+
+    expect(fn () => api(nobody())->getOne('/customers/1'))->toThrow(ApiException::class);
+
+    Http::assertSentCount(1);
+})->with([400, 401, 403, 404, 409, 422, 500]);
+
+it('waits what the API asks for when there are too many requests', function (): void {
+    Sleep::fake();
+    Http::fake(['*' => Http::sequence()
+        ->push(['detail' => 'Slow down.'], 429, ['Retry-After' => '1'])
+        ->push(['id' => 1, 'name' => 'Ada Lovelace'])]);
+
+    api(nobody())->getOne('/customers/1');
+
+    Http::assertSentCount(2);
+    Sleep::assertSequence([Sleep::for(1000)->milliseconds()]);
+});
+
+it('shows the error when the API asks for a long wait, or for none', function (array $headers): void {
+    Sleep::fake();
+    Http::fake(['*' => Http::response(['detail' => 'Slow down.'], 429, $headers)]);
+
+    expect(fn () => api(nobody())->getOne('/customers/1'))->toThrow(ApiException::class, 'Slow down.');
+
+    Http::assertSentCount(1);
+})->with([
+    'a long wait' => [['Retry-After' => '30']],
+    'no wait said' => [[]],
+    'a date' => [['Retry-After' => 'Wed, 21 Oct 2026 07:28:00 GMT']],
+]);
+
+it('tries again an API that did not answer, and then gives up', function (): void {
+    Sleep::fake();
+    $tries = 0;
+
+    Http::fake(function () use (&$tries): never {
+        $tries++;
+
+        throw new ConnectionException('Nobody there.');
+    });
 
     try {
         api(nobody())->getOne('/customers/1');
-    } catch (ApiException) {
-        // Expected.
+    } catch (ApiException $thrown) {
+        expect($thrown->status)->toBe(0)
+            ->and($tries)->toBe(2);
+
+        return;
     }
 
-    Http::assertSentCount(1);
+    $this->fail('Nothing was thrown.');
 });
 
 it('names the variable that says where the API is, when it is not set', function (): void {

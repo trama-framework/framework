@@ -22,6 +22,13 @@ interface ApiContract
     public function timeoutInSeconds(): int;
 
     /**
+     * How many times a read is tried again after a failure that may pass: no
+     * answer, 502, 503, 504, or 429 with a short wait asked for. 0 turns it
+     * off. A write is never tried again.
+     */
+    public function readRetries(): int;
+
+    /**
      * The headers of every call, such as the one that carries the token.
      *
      * @return array<string, string>

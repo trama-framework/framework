@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Trama\Tests\Fixtures\Data;
 
+use Trama\Data\ApiSource;
 use Trama\Data\DataContext;
 use Trama\Data\Payload;
-use Trama\Data\Source;
 
-/** @extends Source<Customer> */
-final class CustomerSource extends Source
+/** @extends ApiSource<Customer> */
+final class CustomerSource extends ApiSource
 {
     protected function path(DataContext $context): ?string
     {

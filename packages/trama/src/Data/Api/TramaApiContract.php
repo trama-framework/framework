@@ -29,6 +29,11 @@ class TramaApiContract implements ApiContract
         return 10;
     }
 
+    public function readRetries(): int
+    {
+        return 1;
+    }
+
     public function headers(Session $session): array
     {
         return ['Authorization' => "Bearer {$session->token}"];

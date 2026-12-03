@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Psr\Log\LoggerInterface;
 use Trama\Data\Api\Apis;
 use Trama\Data\Api\NotFoundException;
+use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\DataContext;
 use Trama\Data\Meta;
+use Trama\Data\ModelCollection;
 use Trama\Data\Payload;
 use Trama\Data\PayloadException;
 use Trama\Data\Ref;
@@ -30,7 +35,7 @@ use Trama\Tests\Fixtures\Data\OrderItemSource;
 
 function apis(string $email = DemoApi::EVERYTHING): Apis
 {
-    return new Apis(app(Instantiator::class), app(Factory::class), app(Translator::class), DemoApi::signIn($email));
+    return new Apis(app(Instantiator::class), app(Factory::class), app(Translator::class), DemoApi::signIn($email), app(LoggerInterface::class));
 }
 
 it('finds one record as a model', function (): void {
@@ -106,7 +111,7 @@ it('throws what the API answered when a record does not exist', function (): voi
 });
 
 it('says what to write when a source has no path', function (): void {
-    $source = new class(apis()) extends Source
+    $source = new class(apis()) extends ApiSource
     {
         protected function toModel(Payload $payload): Group
         {
@@ -121,7 +126,7 @@ it('says what to write when a source has no path', function (): void {
 });
 
 it('names the attribute when the API does not answer what the model needs', function (): void {
-    $source = new class(apis()) extends Source
+    $source = new class(apis()) extends ApiSource
     {
         protected function path(DataContext $context): ?string
         {
@@ -139,7 +144,7 @@ it('names the attribute when the API does not answer what the model needs', func
 });
 
 it('leaves the names alone when a source says so', function (): void {
-    $source = new class(apis()) extends Source
+    $source = new class(apis()) extends ApiSource
     {
         protected function path(DataContext $context): ?string
         {
@@ -158,4 +163,34 @@ it('leaves the names alone when a source says so', function (): void {
     };
 
     expect($source->find('1', new Criteria)->label)->toBe('1000-100');
+});
+
+it('sends the cursor on, with the names of the API', function (): void {
+    $apis = apis();
+
+    Http::fake(['*' => Http::response(['items' => [], '_meta' => ['pagination' => ['next_cursor' => null, 'page_size' => 10]]])]);
+
+    (new CustomerSource($apis))->list(new Criteria(orderBy: 'createdAt', cursor: 'after-10'));
+
+    Http::assertSent(fn (Request $request): bool => $request['cursor'] === 'after-10'
+        && $request['order_by'] === 'created_at'
+        && ! isset($request['page']));
+});
+
+it('can be a source of records that come from no API', function (): void {
+    /** @extends Source<Group> */
+    $source = new class extends Source
+    {
+        public function list(Criteria $criteria): ModelCollection
+        {
+            return new ModelCollection([$this->find('1', $criteria)], null, []);
+        }
+
+        public function find(string $id, Criteria $criteria): Group
+        {
+            return new Group($id, 'Wholesale', new Meta(null, []));
+        }
+    };
+
+    expect($source->list(new Criteria)->items[0]->label)->toBe('Wholesale');
 });

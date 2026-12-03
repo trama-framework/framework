@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Trama\Data\Api\TramaApiContract;
 use Trama\Data\Criteria;
+use Trama\Data\CursorPagination;
 use Trama\Data\Environment;
 use Trama\Data\Pagination;
 use Trama\Data\Session;
@@ -15,10 +16,10 @@ function contract(): TramaApiContract
     return new TramaApiContract(new Environment);
 }
 
-it('sends the token of the session in the token header', function (): void {
+it('sends the token of the session as a bearer token', function (): void {
     $session = new Session('abc', new DateTimeImmutable, new User('1', 'Ana', 'ana@example.com'), []);
 
-    expect(contract()->headers($session))->toBe(['token' => 'abc'])
+    expect(contract()->headers($session))->toBe(['Authorization' => 'Bearer abc'])
         ->and(contract()->timeoutInSeconds())->toBe(10);
 });
 
@@ -89,8 +90,11 @@ it('reads a record that has no meta', function (): void {
 
 it('reads an error with the messages of each field', function (): void {
     $error = contract()->readError(422, [
-        'error' => 'The submitted data is invalid.',
-        'fields' => ['email' => ['Enter a valid email address.'], 'billing_address.zip_code' => ['Zip code not found.']],
+        'type' => 'about:blank',
+        'title' => 'Unprocessable Content',
+        'status' => 422,
+        'detail' => 'The submitted data is invalid.',
+        'errors' => ['email' => ['Enter a valid email address.'], 'billing_address.zip_code' => ['Zip code not found.']],
     ]);
 
     expect($error->message)->toBe('The submitted data is invalid.')
@@ -104,4 +108,40 @@ it('reads an error that has no body as one without a message', function (): void
     $error = contract()->readError(500, []);
 
     expect($error->message)->toBe('')->and($error->fields)->toBe([]);
+});
+
+it('reads the title as the message when a problem has no detail', function (): void {
+    expect(contract()->readError(403, ['title' => 'Not allowed'])->message)->toBe('Not allowed')
+        ->and(contract()->readError(403, ['title' => 'Not allowed', 'detail' => ''])->message)->toBe('Not allowed')
+        ->and(contract()->readError(500, [])->message)->toBe('');
+});
+
+it('asks for a page by its cursor, without a page number', function (): void {
+    expect(contract()->listQuery(new Criteria(cursor: 'abc', pageSize: 20)))->toBe(['cursor' => 'abc', 'page_size' => 20])
+        ->and(contract()->listQuery(new Criteria))->toBe(['page' => 1]);
+});
+
+it('reads a list paginated by cursor', function (): void {
+    $list = contract()->readList([
+        'items' => [],
+        '_meta' => ['pagination' => ['next_cursor' => 'abc', 'previous_cursor' => null, 'page_size' => 20]],
+    ]);
+
+    expect($list->pagination)->toBeInstanceOf(CursorPagination::class)
+        ->and($list->pagination)->toEqual(new CursorPagination(next: 'abc', previous: null, pageSize: 20));
+});
+
+it('reads the last page of a list paginated by cursor', function (): void {
+    $list = contract()->readList(['items' => [], '_meta' => ['pagination' => ['next_cursor' => null]]]);
+
+    expect($list->pagination)->toEqual(new CursorPagination(next: null));
+});
+
+it('reads numbered pages when the pagination has a page', function (): void {
+    $list = contract()->readList([
+        'items' => [],
+        '_meta' => ['pagination' => ['total' => 64, 'page' => 2, 'page_size' => 20, 'total_pages' => 4, 'next_cursor' => 'ignored']],
+    ]);
+
+    expect($list->pagination)->toEqual(new Pagination(total: 64, page: 2, pageSize: 20, totalPages: 4));
 });

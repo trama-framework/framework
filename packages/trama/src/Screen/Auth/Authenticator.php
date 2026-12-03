@@ -133,7 +133,7 @@ abstract class Authenticator
             $response = $this->http
                 ->baseUrl($this->baseUrl())
                 ->timeout($this->timeoutInSeconds())
-                ->withHeaders($token === null ? [] : ['token' => $token])
+                ->withHeaders($token === null ? [] : $this->headers($token))
                 // A redirect would carry the token, or the password, to wherever the answer points.
                 ->withoutRedirecting()
                 ->acceptJson()
@@ -150,12 +150,37 @@ abstract class Authenticator
             return $answer;
         }
 
-        $message = $answer['error'] ?? null;
-
         throw ApiException::ofStatus(
             $response->status(),
-            new ApiError(is_string($message) && $message !== '' ? $message : $this->message('failed')),
+            new ApiError($this->readError($answer) ?? $this->message('failed')),
         );
+    }
+
+    /**
+     * The headers that carry the token on the calls made with a session.
+     *
+     * @return array<string, string>
+     */
+    protected function headers(#[SensitiveParameter] string $token): array
+    {
+        return ['Authorization' => "Bearer {$token}"];
+    }
+
+    /**
+     * The message of an error the API answered, or null when it wrote none.
+     * A problem of RFC 9457: "detail", and "title" when there is no "detail".
+     *
+     * @param  array<array-key, mixed>  $body
+     */
+    protected function readError(array $body): ?string
+    {
+        foreach (['detail', 'title'] as $member) {
+            if (is_string($body[$member] ?? null) && $body[$member] !== '') {
+                return $body[$member];
+            }
+        }
+
+        return null;
     }
 
     private function message(string $name): string

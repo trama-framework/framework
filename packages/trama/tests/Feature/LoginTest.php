@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request as SentRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
+use Trama\Data\Api\ApiException;
 use Trama\Data\Session;
 use Trama\Data\User;
 use Trama\Screen\Auth\Authenticator;
@@ -16,6 +18,7 @@ use Trama\Screen\Http\RequireSession;
 use Trama\Screen\Panel\Panel;
 use Trama\Tests\Fixtures\Auth\ClosedPanel;
 use Trama\Tests\Fixtures\Auth\DemoAuthenticator;
+use Trama\Tests\Fixtures\Auth\OtherFormatAuthenticator;
 use Trama\Tests\Fixtures\Data\DemoApi;
 use Trama\Tests\Fixtures\PlainPanel;
 
@@ -161,7 +164,7 @@ it('signs a person out of the panel and of the API', function (): void {
     $this->post('/closed/logout')->assertRedirect('/closed/login');
 
     expect(keptSession())->toBeNull()
-        ->and(Http::withHeaders(['token' => $token])->get(DemoApi::url().'/auth/me')->status())->toBe(401);
+        ->and(Http::withToken($token)->get(DemoApi::url().'/auth/me')->status())->toBe(401);
 
     $this->get('/closed')->assertRedirect('/closed/login');
 });
@@ -199,7 +202,7 @@ it('exchanges the token when it is close to its end', function (): void {
 
     expect($new?->token)->not->toBe($old?->token)
         ->and($new?->expiresAt->getTimestamp())->toBeGreaterThan(time() + 3000)
-        ->and(Http::withHeaders(['token' => (string) $new?->token])->get(DemoApi::url().'/auth/me')->status())->toBe(200);
+        ->and(Http::withToken((string) $new?->token)->get(DemoApi::url().'/auth/me')->status())->toBe(200);
 });
 
 it('leaves the token alone while it has time left', function (): void {
@@ -243,7 +246,7 @@ it('refuses a cache that is not shared between requests', function (): void {
 });
 
 it('counts an attempt whatever the API answers a wrong password with', function (): void {
-    Http::fake(['*' => Http::response(['error' => 'No.'], 422)]);
+    Http::fake(['*' => Http::response(['detail' => 'No.'], 422)]);
 
     foreach (range(1, 5) as $attempt) {
         $this->post('/closed/login', ['email' => 'ana@example.com', 'password' => 'wrong']);
@@ -256,7 +259,7 @@ it('counts an attempt whatever the API answers a wrong password with', function 
 });
 
 it('makes an address wait after trying a password on many people', function (): void {
-    Http::fake(['*' => Http::response(['error' => 'No.'], 401)]);
+    Http::fake(['*' => Http::response(['detail' => 'No.'], 401)]);
 
     foreach (range(1, 21) as $person) {
         $this->post('/closed/login', ['email' => "person{$person}@example.com", 'password' => 'Spring2026']);
@@ -358,4 +361,26 @@ it('gives a message, not an error, when the API answers something that is not a 
     signIn()->assertRedirect('/closed/login');
 
     $this->get('/closed/login')->assertSee('Something went wrong on the service.');
+});
+
+it('sends the token as a bearer token, and reads the detail of a problem', function (): void {
+    Http::fake(['*' => Http::response(['title' => 'Unauthorized', 'detail' => 'Sign in again.'], 401)]);
+
+    expect(fn () => app(DemoAuthenticator::class)->current('abc'))->toThrow(ApiException::class, 'Sign in again.');
+
+    Http::assertSent(fn (SentRequest $request): bool => $request->header('Authorization') === ['Bearer abc']);
+});
+
+it('reads the title of a problem that has no detail', function (): void {
+    Http::fake(['*' => Http::response(['title' => 'Unauthorized'], 401)]);
+
+    expect(fn () => app(DemoAuthenticator::class)->current('abc'))->toThrow(ApiException::class, 'Unauthorized');
+});
+
+it('lets an authenticator carry the token and read an error in the way of its API', function (): void {
+    Http::fake(['*' => Http::response(['message' => 'Not you.'], 401)]);
+
+    expect(fn () => app(OtherFormatAuthenticator::class)->current('abc'))->toThrow(ApiException::class, 'Not you.');
+
+    Http::assertSent(fn (SentRequest $request): bool => $request->header('X-Token') === ['abc'] && ! $request->hasHeader('Authorization'));
 });

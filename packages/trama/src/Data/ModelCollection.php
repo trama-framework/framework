@@ -14,12 +14,12 @@ final readonly class ModelCollection
 {
     /**
      * @param  list<T>  $items
-     * @param  ?Pagination  $pagination  Null when the list is not cut in pages. There is no fake single page.
+     * @param  Pagination|CursorPagination|null  $pagination  Numbered pages, pages by cursor, or null when the list is not cut in pages. There is no fake single page.
      * @param  array<string, bool>  $permissions  What the API answered in "can" about the list.
      */
     public function __construct(
         public array $items,
-        public ?Pagination $pagination = null,
+        public Pagination|CursorPagination|null $pagination = null,
         private array $permissions = [],
     ) {}
 

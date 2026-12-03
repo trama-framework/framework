@@ -102,7 +102,7 @@ it('throws the exception of each status, with the message of the API', function 
 });
 
 it('throws the exception of a status the demo API does not answer on a read', function (int $status, string $exception): void {
-    Http::fake(['*' => Http::response(['error' => 'The API said no.', 'fields' => ['email' => ['Not this one.']]], $status)]);
+    Http::fake(['*' => Http::response(['detail' => 'The API said no.', 'errors' => ['email' => ['Not this one.']]], $status)]);
 
     try {
         api(nobody())->getOne('/customers/1');
@@ -157,7 +157,7 @@ it('throws when the API does not answer at all', function (): void {
 });
 
 it('never repeats a call that failed', function (): void {
-    Http::fake(['*' => Http::response(['error' => 'Down.'], 503)]);
+    Http::fake(['*' => Http::response(['detail' => 'Down.'], 503)]);
 
     try {
         api(nobody())->getOne('/customers/1');

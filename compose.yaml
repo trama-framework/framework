@@ -29,7 +29,7 @@ services:
   # From the demo it is http://api:4324, from this machine http://127.0.0.1:4324.
   # A new version of the API is a new number here.
   api:
-    image: ghcr.io/trama-framework/demo-api:0.1.0
+    image: ghcr.io/trama-framework/demo-api:0.2.0
     ports:
       - "127.0.0.1:4324:4324"
 

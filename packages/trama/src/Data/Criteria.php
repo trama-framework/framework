@@ -12,7 +12,8 @@ final readonly class Criteria
     /**
      * @param  array<string, scalar|null>  $filters  A name and a value. A search in free text is a filter like any other.
      * @param  ?string  $orderBy  The attribute to sort by, or null for the order of the API.
-     * @param  int  $page  Starts at 1.
+     * @param  int  $page  Starts at 1. For a list in numbered pages.
+     * @param  ?string  $cursor  The cursor of the page to read, as a CursorPagination gave it. Null for the first page. For a list paginated by cursor.
      * @param  ?int  $pageSize  How many records in a page, or null for what the API gives.
      * @param  ?Model  $parentModel  The parent, when the records are nested in another one.
      */
@@ -23,5 +24,6 @@ final readonly class Criteria
         public int $page = 1,
         public ?int $pageSize = null,
         public ?Model $parentModel = null,
+        public ?string $cursor = null,
     ) {}
 }

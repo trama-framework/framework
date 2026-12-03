@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Data\Api;
 
+use Trama\Data\CursorPagination;
 use Trama\Data\Pagination;
 
 /**
@@ -14,12 +15,12 @@ final readonly class ApiList
 {
     /**
      * @param  list<ApiRecord>  $items
-     * @param  ?Pagination  $pagination  Null when the list is not cut in pages.
+     * @param  Pagination|CursorPagination|null  $pagination  Null when the list is not cut in pages.
      * @param  array<string, bool>  $can
      */
     public function __construct(
         public array $items,
-        public ?Pagination $pagination = null,
+        public Pagination|CursorPagination|null $pagination = null,
         public array $can = [],
     ) {}
 }

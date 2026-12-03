@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Trama\Data;
 
 /**
- * The pagination of one listing, as the API reported it.
+ * The pagination of a listing in numbered pages, as the API reported it:
+ * it knows how many records and pages there are, so any page can be asked for.
  *
- * A collection that was not paginated has no Pagination at all.
+ * A list whose API only says where the next page is has a CursorPagination.
+ * A collection that was not paginated has no pagination at all.
  */
 final readonly class Pagination
 {

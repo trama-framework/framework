@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Trama\Data\Api\ApiResponse;
 use Trama\Data\Api\TramaApiContract;
 use Trama\Data\Criteria;
 use Trama\Data\CursorPagination;
@@ -14,6 +15,15 @@ use Trama\Data\User;
 function contract(): TramaApiContract
 {
     return new TramaApiContract(new Environment);
+}
+
+/**
+ * @param  array<array-key, mixed>  $body
+ * @param  array<string, string>  $headers
+ */
+function answered(array $body, int $status = 200, array $headers = []): ApiResponse
+{
+    return new ApiResponse($status, $body, $headers);
 }
 
 it('sends the token of the session as a bearer token', function (): void {
@@ -48,13 +58,13 @@ it('leaves the order and the size of the page to the API when they are not asked
 });
 
 it('reads a list with pages', function (): void {
-    $list = contract()->readList([
+    $list = contract()->readList(answered([
         'items' => [['id' => '15', 'name' => 'Maria Souza'], ['id' => '22', 'name' => 'Marcos Lima', '_meta' => ['version' => '2']]],
         '_meta' => [
             'pagination' => ['total' => 1340, 'page' => 2, 'page_size' => 25, 'total_pages' => 54],
             'can' => ['create' => true],
         ],
-    ]);
+    ]));
 
     expect($list->items)->toHaveCount(2)
         ->and($list->items[1]->attributes)->toBe(['id' => '22', 'name' => 'Marcos Lima'])
@@ -64,18 +74,18 @@ it('reads a list with pages', function (): void {
 });
 
 it('reads a list without pages as one without pagination', function (): void {
-    $list = contract()->readList(['items' => [['id' => '1', 'label' => 'Retail']]]);
+    $list = contract()->readList(answered(['items' => [['id' => '1', 'label' => 'Retail']]]));
 
     expect($list->pagination)->toBeNull()->and($list->can)->toBe([]);
 });
 
 it('reads a record apart from what the API says about it', function (): void {
-    $record = contract()->readRecord([
+    $record = contract()->readRecord(answered([
         'id' => '15',
         'name' => 'Maria Souza',
         'billing_address' => ['zip_code' => '1310-100'],
         '_meta' => ['version' => '7', 'can' => ['update' => true, 'delete' => false]],
-    ]);
+    ]));
 
     expect($record->attributes)->toBe(['id' => '15', 'name' => 'Maria Souza', 'billing_address' => ['zip_code' => '1310-100']])
         ->and($record->version)->toBe('7')
@@ -83,19 +93,19 @@ it('reads a record apart from what the API says about it', function (): void {
 });
 
 it('reads a record that has no meta', function (): void {
-    $record = contract()->readRecord(['id' => '1', 'product' => 'Thread']);
+    $record = contract()->readRecord(answered(['id' => '1', 'product' => 'Thread']));
 
     expect($record->version)->toBeNull()->and($record->can)->toBe([]);
 });
 
 it('reads an error with the messages of each field', function (): void {
-    $error = contract()->readError(422, [
+    $error = contract()->readError(answered([
         'type' => 'about:blank',
         'title' => 'Unprocessable Content',
         'status' => 422,
         'detail' => 'The submitted data is invalid.',
         'errors' => ['email' => ['Enter a valid email address.'], 'billing_address.zip_code' => ['Zip code not found.']],
-    ]);
+    ], 422));
 
     expect($error->message)->toBe('The submitted data is invalid.')
         ->and($error->fields)->toBe([
@@ -105,15 +115,15 @@ it('reads an error with the messages of each field', function (): void {
 });
 
 it('reads an error that has no body as one without a message', function (): void {
-    $error = contract()->readError(500, []);
+    $error = contract()->readError(answered([], 500));
 
     expect($error->message)->toBe('')->and($error->fields)->toBe([]);
 });
 
 it('reads the title as the message when a problem has no detail', function (): void {
-    expect(contract()->readError(403, ['title' => 'Not allowed'])->message)->toBe('Not allowed')
-        ->and(contract()->readError(403, ['title' => 'Not allowed', 'detail' => ''])->message)->toBe('Not allowed')
-        ->and(contract()->readError(500, [])->message)->toBe('');
+    expect(contract()->readError(answered(['title' => 'Not allowed'], 403))->message)->toBe('Not allowed')
+        ->and(contract()->readError(answered(['title' => 'Not allowed', 'detail' => ''], 403))->message)->toBe('Not allowed')
+        ->and(contract()->readError(answered([], 500))->message)->toBe('');
 });
 
 it('asks for a page by its cursor, without a page number', function (): void {
@@ -122,26 +132,55 @@ it('asks for a page by its cursor, without a page number', function (): void {
 });
 
 it('reads a list paginated by cursor', function (): void {
-    $list = contract()->readList([
+    $list = contract()->readList(answered([
         'items' => [],
         '_meta' => ['pagination' => ['next_cursor' => 'abc', 'previous_cursor' => null, 'page_size' => 20]],
-    ]);
+    ]));
 
     expect($list->pagination)->toBeInstanceOf(CursorPagination::class)
         ->and($list->pagination)->toEqual(new CursorPagination(next: 'abc', previous: null, pageSize: 20));
 });
 
 it('reads the last page of a list paginated by cursor', function (): void {
-    $list = contract()->readList(['items' => [], '_meta' => ['pagination' => ['next_cursor' => null]]]);
+    $list = contract()->readList(answered(['items' => [], '_meta' => ['pagination' => ['next_cursor' => null]]]));
 
     expect($list->pagination)->toEqual(new CursorPagination(next: null));
 });
 
 it('reads numbered pages when the pagination has a page', function (): void {
-    $list = contract()->readList([
+    $list = contract()->readList(answered([
         'items' => [],
         '_meta' => ['pagination' => ['total' => 64, 'page' => 2, 'page_size' => 20, 'total_pages' => 4, 'next_cursor' => 'ignored']],
-    ]);
+    ]));
 
     expect($list->pagination)->toEqual(new Pagination(total: 64, page: 2, pageSize: 20, totalPages: 4));
+});
+
+it('finds a header whatever the case it is asked in', function (): void {
+    $response = answered([], headers: ['Retry-After' => '2']);
+
+    expect($response->header('retry-after'))->toBe('2')
+        ->and($response->header('RETRY-AFTER'))->toBe('2')
+        ->and($response->header('Link'))->toBeNull();
+});
+
+it('lets a contract read the pagination from a header', function (): void {
+    $contract = new class(new Environment) extends TramaApiContract
+    {
+        protected function readPagination(ApiResponse $response): CursorPagination
+        {
+            preg_match('/<[^>]*[?&]page=(\d+)[^>]*>; rel="next"/', (string) $response->header('Link'), $next);
+
+            return new CursorPagination($next[1] ?? null);
+        }
+    };
+
+    $list = $contract->readList(answered(
+        ['items' => [['id' => '1']]],
+        headers: ['link' => '<https://api.example.com/things?page=3>; rel="next", <https://api.example.com/things?page=9>; rel="last"'],
+    ));
+
+    expect($list->pagination)->toBeInstanceOf(CursorPagination::class)
+        ->and($list->pagination->next)->toBe('3')
+        ->and($list->items)->toHaveCount(1);
 });

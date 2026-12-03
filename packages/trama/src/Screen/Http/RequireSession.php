@@ -109,6 +109,11 @@ final readonly class RequireSession
 
             try {
                 $new = $authenticator->refresh($current);
+
+                // This login has no exchange: the token is used until its end.
+                if ($new === null) {
+                    return $current;
+                }
             } catch (UnauthenticatedException) {
                 $this->sessions->forget($request, $key);
 
@@ -190,6 +195,9 @@ final readonly class RequireSession
 
     private function secondsLeft(Session $session): int
     {
-        return $session->expiresAt->getTimestamp() - Authenticator::now()->getTimestamp();
+        // A session with no end known is never close to it, and is over when the API says so.
+        return $session->expiresAt === null
+            ? PHP_INT_MAX
+            : $session->expiresAt->getTimestamp() - Authenticator::now()->getTimestamp();
     }
 }

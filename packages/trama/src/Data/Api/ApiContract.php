@@ -42,24 +42,12 @@ interface ApiContract
      */
     public function listQuery(Criteria $criteria): array;
 
-    /**
-     * The answer of a list, split into its records, its pagination and what the person may do.
-     *
-     * @param  array<array-key, mixed>  $body
-     */
-    public function readList(array $body): ApiList;
+    /** The answer of a list, split into its records, its pagination and what the person may do. */
+    public function readList(ApiResponse $response): ApiList;
 
-    /**
-     * The answer of one record, split into its attributes, its version and what the person may do.
-     *
-     * @param  array<array-key, mixed>  $body
-     */
-    public function readRecord(array $body): ApiRecord;
+    /** The answer of one record, split into its attributes, its version and what the person may do. */
+    public function readRecord(ApiResponse $response): ApiRecord;
 
-    /**
-     * The answer of a failed call, as a message to show and the messages of each field.
-     *
-     * @param  array<array-key, mixed>  $body
-     */
-    public function readError(int $status, array $body): ApiError;
+    /** The answer of a failed call, as a message to show and the messages of each field. */
+    public function readError(ApiResponse $response): ApiError;
 }

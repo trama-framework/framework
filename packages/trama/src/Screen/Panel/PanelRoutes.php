@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Routing\Router;
 use LogicException;
 use Trama\Instantiator;
+use Trama\Screen\Auth\RedirectAuthenticator;
 use Trama\Screen\Http\GalleryController;
 use Trama\Screen\Http\LoginController;
 use Trama\Screen\Http\LogoutController;
@@ -56,10 +57,24 @@ final readonly class PanelRoutes
                         ->defaults('panelClass', $panelClass)
                         ->name("trama.{$key}.login");
 
-                    $this->router
-                        ->post('login', [LoginController::class, 'send'])
-                        ->defaults('panelClass', $panelClass)
-                        ->name("trama.{$key}.login.send");
+                    // How the person signs in decides the routes: a form is sent,
+                    // or the person leaves and comes back.
+                    if (is_a($panel->authenticator(), RedirectAuthenticator::class, true)) {
+                        $this->router
+                            ->get('login/redirect', [LoginController::class, 'leave'])
+                            ->defaults('panelClass', $panelClass)
+                            ->name("trama.{$key}.login.leave");
+
+                        $this->router
+                            ->get('login/callback', [LoginController::class, 'callback'])
+                            ->defaults('panelClass', $panelClass)
+                            ->name("trama.{$key}.login.callback");
+                    } else {
+                        $this->router
+                            ->post('login', [LoginController::class, 'send'])
+                            ->defaults('panelClass', $panelClass)
+                            ->name("trama.{$key}.login.send");
+                    }
 
                     $this->router
                         ->post('logout', LogoutController::class)

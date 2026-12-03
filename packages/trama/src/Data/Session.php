@@ -16,11 +16,12 @@ use SensitiveParameter;
 final readonly class Session
 {
     /**
+     * @param  ?DateTimeImmutable  $expiresAt  When the token stops working, or null when the API does not say.
      * @param  list<string>  $scopes  Each one written as "resource.action".
      */
     public function __construct(
         #[SensitiveParameter] public string $token,
-        public DateTimeImmutable $expiresAt,
+        public ?DateTimeImmutable $expiresAt,
         public User $user,
         public array $scopes,
     ) {}

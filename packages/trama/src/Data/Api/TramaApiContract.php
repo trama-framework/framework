@@ -76,26 +76,35 @@ class TramaApiContract implements ApiContract
      * {"items": [...], "_meta": {"pagination": {...}, "can": {...}}}
      * Each item has the format of a record.
      */
-    public function readList(array $body): ApiList
+    public function readList(ApiResponse $response): ApiList
     {
+        $body = $response->body;
         $meta = is_array($body['_meta'] ?? null) ? $body['_meta'] : [];
-        $pagination = is_array($meta['pagination'] ?? null) ? $meta['pagination'] : null;
 
         return new ApiList(
-            items: array_map($this->readRecord(...), array_values(array_filter(is_array($body['items'] ?? null) ? $body['items'] : [], is_array(...)))),
-            pagination: $pagination === null ? null : $this->readPagination($pagination),
+            items: array_map($this->readItem(...), array_values(array_filter(is_array($body['items'] ?? null) ? $body['items'] : [], is_array(...)))),
+            pagination: $this->readPagination($response),
             can: $this->permissions($meta['can'] ?? null),
         );
     }
 
     /**
+     * The pagination of a list, or null when the list is not cut in pages. It
+     * is in "_meta.pagination" of the body. An API that says it somewhere
+     * else, such as a header, has this method written again.
+     *
      * Numbered pages: {"total", "page", "page_size", "total_pages"}.
      * By cursor, when there is no "page": {"next_cursor", "previous_cursor", "page_size"}.
-     *
-     * @param  array<array-key, mixed>  $pagination
      */
-    protected function readPagination(array $pagination): Pagination|CursorPagination
+    protected function readPagination(ApiResponse $response): Pagination|CursorPagination|null
     {
+        $meta = is_array($response->body['_meta'] ?? null) ? $response->body['_meta'] : [];
+        $pagination = $meta['pagination'] ?? null;
+
+        if (! is_array($pagination)) {
+            return null;
+        }
+
         if (! array_key_exists('page', $pagination) && (array_key_exists('next_cursor', $pagination) || array_key_exists('previous_cursor', $pagination))) {
             return new CursorPagination(
                 next: $this->cursor($pagination['next_cursor'] ?? null),
@@ -117,10 +126,18 @@ class TramaApiContract implements ApiContract
         return (is_string($value) && $value !== '') || is_int($value) ? (string) $value : null;
     }
 
+    public function readRecord(ApiResponse $response): ApiRecord
+    {
+        return $this->readItem($response->body);
+    }
+
     /**
-     * A flat object. "_meta" is the only reserved key: everything else is data.
+     * One record, alone or as an item of a list: a flat object. "_meta" is the
+     * only reserved key, and everything else is data.
+     *
+     * @param  array<array-key, mixed>  $body
      */
-    public function readRecord(array $body): ApiRecord
+    protected function readItem(array $body): ApiRecord
     {
         $meta = is_array($body['_meta'] ?? null) ? $body['_meta'] : [];
         $version = $meta['version'] ?? null;
@@ -138,8 +155,9 @@ class TramaApiContract implements ApiContract
      * A problem of RFC 9457: {"detail": "...", "errors": {"email": ["..."]}}.
      * The message is "detail", and "title" when there is no "detail".
      */
-    public function readError(int $status, array $body): ApiError
+    public function readError(ApiResponse $response): ApiError
     {
+        $body = $response->body;
         $fields = [];
 
         foreach (is_array($body['errors'] ?? null) ? $body['errors'] : [] as $name => $messages) {

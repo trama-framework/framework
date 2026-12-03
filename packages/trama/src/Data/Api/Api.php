@@ -65,9 +65,8 @@ final readonly class Api
 
     /**
      * @param  array<string, scalar>  $query
-     * @return array<array-key, mixed>
      */
-    private function get(string $path, array $query): array
+    private function get(string $path, array $query): ApiResponse
     {
         $timeout = $this->contract->timeoutInSeconds();
         $retriesLeft = $this->contract->readRetries();
@@ -92,18 +91,39 @@ final readonly class Api
         }
 
         $body = $response->json();
-        $body = is_array($body) ? $body : [];
+
+        $answer = new ApiResponse(
+            $response->status(),
+            is_array($body) ? $body : [],
+            $this->headersOf($response),
+        );
 
         if ($response->successful()) {
-            return $body;
+            return $answer;
         }
 
-        $error = $this->contract->readError($response->status(), $body);
+        $error = $this->contract->readError($answer);
 
         throw ApiException::ofStatus(
-            $response->status(),
+            $answer->status,
             $error->message === '' ? new ApiError($this->message('failed'), $error->fields) : $error,
         );
+    }
+
+    /**
+     * The headers of an answer, each with its values joined as HTTP joins them.
+     *
+     * @return array<string, string>
+     */
+    private function headersOf(Response $response): array
+    {
+        $headers = [];
+
+        foreach ($response->headers() as $name => $values) {
+            $headers[(string) $name] = implode(', ', array_filter(is_array($values) ? $values : [$values], is_string(...)));
+        }
+
+        return $headers;
     }
 
     /**

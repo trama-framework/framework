@@ -68,7 +68,7 @@ final readonly class PanelSessions
     {
         return [
             'token' => $this->encrypter->encrypt($session->token),
-            'expires_at' => $session->expiresAt->format(DATE_ATOM),
+            'expires_at' => $session->expiresAt?->format(DATE_ATOM),
             'user' => ['id' => $session->user->id, 'name' => $session->user->name, 'email' => $session->user->email],
             'scopes' => $session->scopes,
         ];
@@ -77,13 +77,13 @@ final readonly class PanelSessions
     /** The session of what was kept, or null when it is not one. */
     public function opened(mixed $sealed): ?Session
     {
-        if (! is_array($sealed) || ! is_array($sealed['user'] ?? null) || ! is_string($sealed['expires_at'] ?? null) || ! is_string($sealed['token'] ?? null)) {
+        if (! is_array($sealed) || ! is_array($sealed['user'] ?? null) || ! (is_string($sealed['expires_at'] ?? null) || ($sealed['expires_at'] ?? null) === null) || ! is_string($sealed['token'] ?? null)) {
             return null;
         }
 
         try {
             $token = $this->encrypter->decrypt($sealed['token']);
-            $expiresAt = new DateTimeImmutable($sealed['expires_at']);
+            $expiresAt = is_string($sealed['expires_at'] ?? null) ? new DateTimeImmutable($sealed['expires_at']) : null;
         } catch (Exception) {
             // Encrypted with another key, or tampered with: there is no session.
             return null;

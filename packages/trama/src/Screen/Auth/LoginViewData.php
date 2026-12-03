@@ -12,7 +12,7 @@ use Trama\Screen\Panel\PanelShellData;
 final readonly class LoginViewData
 {
     /**
-     * @param  string  $action  Where the form is sent, by POST, with "email" and "password".
+     * @param  string  $action  Where the form is sent, by POST, with "email" and "password". For a login made somewhere else, the address that takes the person there, by GET.
      * @param  string  $email  What the person typed, after an attempt that failed.
      * @param  ?string  $error  Why the last attempt failed, in the words of the API, or null.
      * @param  PanelShellData  $shell  The name, the logo and the theme of the panel.

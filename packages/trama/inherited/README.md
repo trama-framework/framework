@@ -1,6 +1,6 @@
 # Inherited from Filament
 
-Everything in this folder was copied from [Filament](https://github.com/filamentphp/filament) `v5.12.0` (commit `a961cf3`), which is under the MIT licence. The licence notice is in [LICENSE.md](LICENSE.md) and stays with these files.
+Everything in this folder was copied from [Filament](https://github.com/filamentphp/filament) `v5.12.0` (commit `a961cf3`), which is under the MIT licence. What Filament changed in these files afterwards was brought in up to the tag written in [reviewed-up-to](reviewed-up-to). The licence notice is in [LICENSE.md](LICENSE.md) and stays with these files.
 
 This code is inherited: it works, it is not public surface, and a project never writes against it. The code of Trama (`../src`) uses it. The folders mirror the packages of Filament, so a file here can be compared with the same path at that tag.
 
@@ -30,6 +30,14 @@ The Blade views of the shell are not here. They were ported into `../resources/v
 | `panels/resources/js/index.js` lost global search, tenant menu, broadcasting, error notifications and the unsaved changes alert | Removed, or not ported yet |
 
 Class names, CSS classes (`fi-...`), Alpine component names (`filament...`) and browser storage keys (`filament:...`) were kept as they came. They are renamed when their component is revised, and `fi-` is not public surface.
+
+## Following Filament
+
+`make upstream` compares the tag in `reviewed-up-to` with the newest tag of the same major version of Filament. It lists the files of this folder that changed there, and the security advisories published since. A workflow runs it every week and fails when there is something to read.
+
+What it lists is read, and what matters is brought in by hand. Then the new tag is written to `reviewed-up-to`. A security advisory is read even when it is about a component that was not inherited: the component of Trama that does the same job may have the same fault.
+
+It does not see a file that is new upstream, nor the views that were ported into `../resources/views`.
 
 ## Rules
 

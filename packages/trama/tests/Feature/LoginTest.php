@@ -136,6 +136,18 @@ it('asks for both fields without calling the API', function (): void {
     Http::assertNothingSent();
 });
 
+it('answers a password that is not text the same way for anybody, without calling the API', function (string $email): void {
+    Http::fake();
+
+    $this->post('/closed/login', ['email' => $email, 'password' => ['not' => 'text']])->assertRedirect('/closed/login');
+    $this->get('/closed/login')->assertSee('Enter your email and your password.');
+
+    Http::assertNothingSent();
+})->with([
+    'somebody the API knows' => [DemoApi::EVERYTHING],
+    'nobody' => ['nobody@example.com'],
+]);
+
 it('makes a person wait after five wrong passwords', function (): void {
     foreach (range(1, 5) as $attempt) {
         $this->post('/closed/login', ['email' => 'ana@example.com', 'password' => 'wrong']);

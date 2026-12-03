@@ -1,5 +1,5 @@
 # One command per task. Everything runs inside the development image (PHP 8.5).
-.PHONY: build install assets check format bench browser screenshots demo down package
+.PHONY: build install assets check format bench upstream browser screenshots demo down package
 
 PHP = docker compose run --rm
 PACKAGE = $(PHP) -w /app/packages/trama php
@@ -30,6 +30,12 @@ format:
 # are, against a budget, and writes packages/trama/tests/Bench/results.md.
 bench:
 	$(PACKAGE) composer bench
+
+# Says which inherited files changed in Filament since they were last read,
+# and the security advisories published since. It fails when there is
+# something to read. The tag read up to is in packages/trama/inherited/reviewed-up-to.
+upstream:
+	$(PACKAGE) php bin/upstream.php
 
 # Opens every story of the gallery in a browser and compares it with its kept
 # picture, in light and in dark. It runs in an image of its own, with the browser.

@@ -1,0 +1,19 @@
+name: Upstream
+
+# What Filament changed in the inherited files since they were last read, and
+# the security advisories published since. Red means there is something to read.
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+jobs:
+  upstream:
+    name: Filament since the last reading
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker compose build php
+      - name: Compare
+        run: docker compose run --rm -w /app/packages/trama php php bin/upstream.php

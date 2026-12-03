@@ -67,6 +67,6 @@ jobs:
       - name: The panels answer
         run: |
           docker compose up -d demo
-          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fs http://127.0.0.1:4320/admin | grep -q 'fi-panel-admin' && curl -fs http://127.0.0.1:4320/acme | grep -q 'fi-panel-acme' && exit 0; sleep 2; done
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fs http://127.0.0.1:4320/admin/login | grep -q 'fi-panel-admin' && curl -fs http://127.0.0.1:4320/acme | grep -q 'fi-panel-acme' && exit 0; sleep 2; done
           docker compose logs demo
           exit 1

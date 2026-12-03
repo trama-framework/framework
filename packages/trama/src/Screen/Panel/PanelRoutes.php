@@ -9,7 +9,10 @@ use Illuminate\Routing\Router;
 use LogicException;
 use Trama\Instantiator;
 use Trama\Screen\Http\GalleryController;
+use Trama\Screen\Http\LoginController;
+use Trama\Screen\Http\LogoutController;
 use Trama\Screen\Http\PanelHomeController;
+use Trama\Screen\Http\RequireSession;
 use Trama\Screen\Http\ThemeFontController;
 use Trama\Screen\Http\ThemeLogoController;
 
@@ -39,10 +42,30 @@ final readonly class PanelRoutes
         $this->router
             ->prefix(trim($panel->path(), '/'))
             ->group(function () use ($panelClass, $panel, $key): void {
+                // A panel applies no middleware of its own, with one exception: a
+                // panel that has a login asks for a session on its pages.
                 $this->router
                     ->get('/', PanelHomeController::class)
+                    ->middleware($panel->authenticator() === null ? [] : [RequireSession::class])
                     ->defaults('panelClass', $panelClass)
                     ->name("trama.{$key}.home");
+
+                if ($panel->authenticator() !== null) {
+                    $this->router
+                        ->get('login', [LoginController::class, 'show'])
+                        ->defaults('panelClass', $panelClass)
+                        ->name("trama.{$key}.login");
+
+                    $this->router
+                        ->post('login', [LoginController::class, 'send'])
+                        ->defaults('panelClass', $panelClass)
+                        ->name("trama.{$key}.login.send");
+
+                    $this->router
+                        ->post('logout', LogoutController::class)
+                        ->defaults('panelClass', $panelClass)
+                        ->name("trama.{$key}.logout");
+                }
 
                 // Every component in its states, for whoever builds a panel. Not for production.
                 if ($this->config->get('app.debug') === true) {

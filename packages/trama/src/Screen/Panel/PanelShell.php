@@ -6,8 +6,11 @@ namespace Trama\Screen\Panel;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\Request;
+use Trama\Data\Session;
 use Trama\Instantiator;
 use Trama\Screen\Assets\AssetFiles;
+use Trama\Screen\Http\RequireSession;
 use Trama\Screen\Theme\ThemeStylesheet;
 
 /**
@@ -23,6 +26,7 @@ final readonly class PanelShell
         private AssetFiles $assets,
         private ThemeStylesheet $stylesheet,
         private Application $application,
+        private Request $request,
     ) {}
 
     public function data(Panel $panel, string $pageTitle): PanelShellData
@@ -37,6 +41,8 @@ final readonly class PanelShell
         }
 
         $logo = $theme->logo();
+        $session = $this->request->attributes->get(RequireSession::ATTRIBUTE);
+        $session = $session instanceof Session ? $session : null;
 
         return new PanelShellData(
             panelKey: $key,
@@ -58,6 +64,9 @@ final readonly class PanelShell
                 $this->assets->url('panel.js'),
                 $this->assets->url('trama.js'),
             ],
+            userName: $session?->user->name,
+            userEmail: $session?->user->email,
+            logoutUrl: $session === null ? null : $this->url->route("trama.{$key}.logout"),
         );
     }
 

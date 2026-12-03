@@ -63,6 +63,8 @@ final readonly class Api
                 ->baseUrl($this->contract->baseUrl())
                 ->timeout($this->contract->timeoutInSeconds())
                 ->withHeaders($this->contract->headers($this->session))
+                // A redirect would carry the token to wherever the answer points.
+                ->withoutRedirecting()
                 ->acceptJson()
                 ->get($path, $query);
         } catch (ConnectionException) {

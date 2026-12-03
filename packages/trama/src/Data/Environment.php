@@ -18,15 +18,31 @@ final readonly class Environment
     /** The value of a variable, as text. */
     public function string(string $name): string
     {
+        return $this->nullableString($name) ?? throw EnvironmentException::notSet($name);
+    }
+
+    /** The value of a variable, as text, or null when it is not set. */
+    public function nullableString(string $name): ?string
+    {
         $value = Env::get($name);
 
-        return is_string($value) && $value !== '' ? $value : throw EnvironmentException::notSet($name);
+        return is_string($value) && $value !== '' ? $value : null;
     }
 
     /** The value of a variable, as an integer. */
     public function int(string $name): int
     {
-        $value = $this->string($name);
+        return $this->nullableInt($name) ?? throw EnvironmentException::notSet($name);
+    }
+
+    /** The value of a variable, as an integer, or null when it is not set. */
+    public function nullableInt(string $name): ?int
+    {
+        $value = $this->nullableString($name);
+
+        if ($value === null) {
+            return null;
+        }
 
         return preg_match('/^-?\d+$/', $value) === 1 ? (int) $value : throw EnvironmentException::wrongType($name, 'an integer', $value);
     }

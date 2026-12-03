@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Data;
 
 use DateTimeImmutable;
+use SensitiveParameter;
 
 /**
  * Who is signed in, as the API answered it.
@@ -18,7 +19,7 @@ final readonly class Session
      * @param  list<string>  $scopes  Each one written as "resource.action".
      */
     public function __construct(
-        public string $token,
+        #[SensitiveParameter] public string $token,
         public DateTimeImmutable $expiresAt,
         public User $user,
         public array $scopes,

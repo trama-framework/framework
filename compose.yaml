@@ -44,6 +44,10 @@ services:
     volumes:
       - .:/app
       - composer-cache:/tmp/composer
+    environment:
+      TRAMA_API_URL: http://api:4324
+    depends_on:
+      - api
 
   # Builds the front-end files of the framework into packages/trama/dist.
   node:

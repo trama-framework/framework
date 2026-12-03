@@ -54,6 +54,10 @@
             @if ($data->hasThemeSwitcher())
                 <x-trama::panel.theme-switcher :data="$data" />
             @endif
+
+            @if ($data->logoutUrl !== null)
+                <x-trama::panel.user-menu :data="$data" />
+            @endif
         </div>
     </nav>
 </div>

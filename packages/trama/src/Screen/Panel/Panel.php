@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Panel;
 
 use Closure;
+use Trama\Screen\Auth\Authenticator;
 use Trama\Screen\Theme\TramaTheme;
 
 /**
@@ -33,6 +34,17 @@ abstract class Panel
     public function theme(): string
     {
         return TramaTheme::class;
+    }
+
+    /**
+     * The class that signs people in. A panel that names one is closed: every
+     * page of it asks for a session. The default is no login at all.
+     *
+     * @return ?class-string<Authenticator>
+     */
+    public function authenticator(): ?string
+    {
+        return null;
     }
 
     /**

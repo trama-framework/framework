@@ -7,15 +7,19 @@ namespace Trama;
 use Dotenv\Dotenv;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Env;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use LogicException;
 use Trama\Data\Environment;
+use Trama\Data\Session;
 use Trama\Inherited\Support\SupportServiceProvider;
 use Trama\Screen\Assets\AssetFiles;
 use Trama\Screen\Gallery\GalleryStory;
 use Trama\Screen\Http\AssetController;
+use Trama\Screen\Http\RequireSession;
 
 /**
  * @internal
@@ -30,6 +34,16 @@ final class TramaServiceProvider extends ServiceProvider
             url: $this->app->make(UrlGenerator::class),
             directory: __DIR__.'/../dist',
         ));
+
+        // Who is signed in, for whatever serves the request: a source, through its Api tool.
+        // The application handed to the function is the one serving the request, which matters when a server keeps several.
+        $this->app->bind(Session::class, function (Application $app): Session {
+            $session = $app->make(Request::class)->attributes->get(RequireSession::ATTRIBUTE);
+
+            return $session instanceof Session
+                ? $session
+                : throw new LogicException('Nobody is signed in. A source can only be used in a panel that has a login, on a page behind it.');
+        });
 
         $this->app->singleton(Environment::class, function (): Environment {
             $this->loadTheEnvironmentFile();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Panels;
 
+use App\Auth\AdminAuthenticator;
 use App\Themes\DemoTheme;
 use Trama\Screen\Panel\Panel;
 
@@ -22,5 +23,10 @@ final class AdminPanel extends Panel
     public function theme(): string
     {
         return DemoTheme::class;
+    }
+
+    public function authenticator(): string
+    {
+        return AdminAuthenticator::class;
     }
 }

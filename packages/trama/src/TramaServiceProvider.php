@@ -4,22 +4,26 @@ declare(strict_types=1);
 
 namespace Trama;
 
+use Closure;
 use Dotenv\Dotenv;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Foundation\Application;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Env;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
-use LogicException;
+use Livewire\Mechanisms\DataStore;
 use Trama\Data\Environment;
-use Trama\Data\Session;
 use Trama\Inherited\Support\SupportServiceProvider;
 use Trama\Screen\Assets\AssetFiles;
+use Trama\Screen\Block\BlockComponent;
+use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Gallery\GalleryStory;
 use Trama\Screen\Http\AssetController;
-use Trama\Screen\Http\RequireSession;
+use Trama\Screen\Http\FindsTheSession;
+
+use function Livewire\on;
 
 /**
  * @internal
@@ -35,15 +39,8 @@ final class TramaServiceProvider extends ServiceProvider
             directory: __DIR__.'/../dist',
         ));
 
-        // Who is signed in, for whatever serves the request: a source, through its Api tool.
-        // The application handed to the function is the one serving the request, which matters when a server keeps several.
-        $this->app->bind(Session::class, function (Application $app): Session {
-            $session = $app->make(Request::class)->attributes->get(RequireSession::ATTRIBUTE);
-
-            return $session instanceof Session
-                ? $session
-                : throw new LogicException('Nobody is signed in. A source can only be used in a panel that has a login, on a page behind it.');
-        });
+        // Who is signed in is not here, on purpose: the container does not know
+        // the session. It is handed to a source by whoever builds it (Sources).
 
         $this->app->singleton(Environment::class, function (): Environment {
             $this->loadTheEnvironmentFile();
@@ -72,11 +69,40 @@ final class TramaServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'trama');
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'trama');
 
+        $this->findTheSessionFirst($router);
+
         Livewire::component('trama-gallery-story', GalleryStory::class);
+        Livewire::component(TableBlockComponent::NAME, TableBlockComponent::class);
+
+        // A block that a middleware of its page sent elsewhere runs nothing the browser asked for.
+        // The store is asked for when a call arrives, from the application that serves that request.
+        on('call', static function (mixed $component, mixed $method, mixed $params, mixed $context, Closure $returnEarly): void {
+            if ($component instanceof BlockComponent && app(DataStore::class)->has($component, BlockComponent::STOPPED)) {
+                $returnEarly();
+            }
+        });
 
         $router
             ->get('trama/assets/{file}', AssetController::class)
             ->where('file', '[A-Za-z0-9/_.-]+')
             ->name('trama.asset');
+    }
+
+    /**
+     * The router sorts the middleware of a route by a list of priorities, and
+     * would move one of that list, such as a throttle, ahead of a step that is
+     * not in it. So the step that finds who is signed in is put in that list,
+     * right after the session of Laravel, which it reads: nothing that can
+     * know the session runs before it.
+     */
+    private function findTheSessionFirst(Router $router): void
+    {
+        if (in_array(FindsTheSession::class, $router->middlewarePriority, true)) {
+            return;
+        }
+
+        $after = array_search(StartSession::class, array_values($router->middlewarePriority), true);
+
+        array_splice($router->middlewarePriority, is_int($after) ? $after + 1 : count($router->middlewarePriority), 0, [FindsTheSession::class]);
     }
 }

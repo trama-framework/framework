@@ -2,11 +2,16 @@
 
 declare(strict_types=1);
 
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Http\Request;
 use Trama\Data\Api\Apis;
 use Trama\Data\Environment;
 use Trama\Data\Session;
 use Trama\Screen\Assets\AssetFiles;
+use Trama\Tests\Fixtures\Data\CustomerSource;
+use Trama\Tests\TestCase;
+
+uses(TestCase::class);
 
 /*
  * A panel can run on a server that keeps the application in memory and serves
@@ -132,3 +137,45 @@ it('builds what the container keeps without anything of one request', function (
         ->not->toHaveKey(Apis::class)
         ->not->toHaveKey(Request::class);
 })->with(array_keys(KEPT_BY_THE_CONTAINER));
+
+/*
+ * Who is signed in is never in the container. One request can carry blocks of
+ * several panels, each with its own session, so a session the container hands
+ * out would be the session of one of them, given to all. A source receives
+ * the session from whoever builds it.
+ */
+it('never binds the session in the container, and never asks the container for it', function (): void {
+    $found = [];
+
+    foreach (filesOfTrama() as $file) {
+        $code = (string) file_get_contents($file);
+
+        if (preg_match('/(?:bind|bindIf|singleton|scoped|instance|extend|make|makeWith|get|resolve|app)\(\s*\\\\?(?:[A-Za-z]+\\\\)*Session::class/', $code) === 1) {
+            $found[] = basename($file);
+        }
+    }
+
+    expect($found)->toBe([])
+        ->and(app()->bound(Session::class))->toBeFalse();
+});
+
+it('cannot build from the container what needs to know who is signed in', function (string $class): void {
+    expect(fn () => app()->make($class))->toThrow(BindingResolutionException::class);
+})->with([Session::class, Apis::class, CustomerSource::class]);
+
+/*
+ * A controller, and what it is built with, can be kept with its route and
+ * serve many requests. So nothing is built with the request: whatever needs
+ * it receives it in the method that serves one.
+ */
+it('builds nothing with the request', function (): void {
+    $found = [];
+
+    foreach (filesOfTrama() as $file) {
+        if (preg_match('/function __construct\([^{;]*\bRequest \$/s', (string) file_get_contents($file)) === 1) {
+            $found[] = basename($file);
+        }
+    }
+
+    expect($found)->toBe([]);
+});

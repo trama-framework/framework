@@ -23,6 +23,7 @@ use Trama\Screen\Auth\FormAuthenticator;
 use Trama\Screen\Auth\LoginViewData;
 use Trama\Screen\Auth\PanelSessions;
 use Trama\Screen\Auth\RedirectAuthenticator;
+use Trama\Screen\Auth\SessionGuard;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
@@ -51,6 +52,7 @@ final readonly class LoginController
         private PanelShell $shell,
         private PanelSessions $sessions,
         private RateLimiter $limiter,
+        private SessionGuard $guard,
     ) {}
 
     public function show(Request $request): View|RedirectResponse
@@ -60,7 +62,7 @@ final readonly class LoginController
         $session = $this->sessions->of($request, $key);
 
         if ($session !== null && ($session->expiresAt === null || $session->expiresAt > Authenticator::now())) {
-            return new RedirectResponse($this->url->route("trama.{$key}.home"));
+            return new RedirectResponse($this->guard->redirectTo($request->query(SessionGuard::REDIRECT_TO), $panel) ?? $this->afterLogin($key, $authenticator, $session));
         }
 
         $email = $request->session()->getOldInput('email');
@@ -70,7 +72,8 @@ final readonly class LoginController
         $view = $authenticator->loginView();
 
         return $this->view->make($view, ['data' => new LoginViewData(
-            action: $this->url->route($authenticator instanceof RedirectAuthenticator ? "trama.{$key}.login.leave" : "trama.{$key}.login.send"),
+            // Where the person was going travels with the form, in its address.
+            action: $this->withRedirectTo($this->url->route($authenticator instanceof RedirectAuthenticator ? "trama.{$key}.login.leave" : "trama.{$key}.login.send"), $request, $panel),
             email: is_string($email) ? $email : '',
             error: is_string($error) ? $error : null,
             shell: $this->shell->data($panel, $this->text('heading')),
@@ -79,11 +82,13 @@ final readonly class LoginController
 
     public function send(Request $request): RedirectResponse
     {
-        [, $key, $authenticator] = $this->panel($request);
+        [$panel, $key, $authenticator] = $this->panel($request);
 
         if (! $authenticator instanceof FormAuthenticator) {
             throw new NotFoundHttpException;
         }
+
+        $redirectTo = $this->guard->redirectTo($request->query(SessionGuard::REDIRECT_TO), $panel);
 
         $email = $request->input('email');
         $password = $request->input('password');
@@ -94,7 +99,7 @@ final readonly class LoginController
             $value = $request->input($field);
 
             if (! is_string($value) || trim($value) === '') {
-                return $this->back($request, $key, $email, $this->text($authenticator->requiredFields() === ['email', 'password'] ? 'required' : 'required_fields'));
+                return $this->back($request, $panel, $email, $this->text($authenticator->requiredFields() === ['email', 'password'] ? 'required' : 'required_fields'), $redirectTo);
             }
         }
 
@@ -103,7 +108,7 @@ final readonly class LoginController
 
         foreach ([[$attempts, self::ATTEMPTS], [$attemptsOfTheAddress, self::ATTEMPTS_OF_AN_ADDRESS]] as [$counter, $limit]) {
             if ($this->limiter->tooManyAttempts($counter, $limit)) {
-                return $this->back($request, $key, $email, $this->text('too_many', ['seconds' => (string) $this->limiter->availableIn($counter)]));
+                return $this->back($request, $panel, $email, $this->text('too_many', ['seconds' => (string) $this->limiter->availableIn($counter)]), $redirectTo);
             }
         }
 
@@ -114,20 +119,20 @@ final readonly class LoginController
         $this->limiter->hit($attemptsOfTheAddress, self::PAUSE_IN_SECONDS);
 
         try {
-            $session = $authenticator->login(new Credentials($email, $password, $request->except(['_token'])));
+            $session = $authenticator->login(new Credentials($email, $password, $request->except(['_token', SessionGuard::REDIRECT_TO])));
         } catch (ApiException $exception) {
-            return $this->back($request, $key, $email, $exception->getMessage());
+            return $this->back($request, $panel, $email, $exception->getMessage(), $redirectTo);
         }
 
         $this->limiter->clear($attempts);
 
-        return $this->signedIn($request, $key, $session);
+        return $this->signedIn($request, $panel, $authenticator, $session, $redirectTo);
     }
 
     /** Sends the person to sign in somewhere else, with a state that has to come back the same. */
     public function leave(Request $request): RedirectResponse
     {
-        [, $key, $authenticator] = $this->panel($request);
+        [$panel, $key, $authenticator] = $this->panel($request);
 
         if (! $authenticator instanceof RedirectAuthenticator) {
             throw new NotFoundHttpException;
@@ -135,7 +140,13 @@ final readonly class LoginController
 
         $state = Str::random(40);
 
-        $request->session()->put("trama.login.state.{$key}", $state);
+        // Where the person was going cannot travel through the other site, so
+        // it waits here, next to the state and under it: it is read only by
+        // the return that brings this same state back, and goes away with it.
+        $request->session()->put("trama.login.state.{$key}", [
+            'state' => $state,
+            'redirectTo' => $this->guard->redirectTo($request->query(SessionGuard::REDIRECT_TO), $panel),
+        ]);
 
         return new RedirectResponse($authenticator->redirectTo($state, $this->url->route("trama.{$key}.login.callback")));
     }
@@ -143,7 +154,7 @@ final readonly class LoginController
     /** The person came back from signing in somewhere else. */
     public function callback(Request $request): RedirectResponse
     {
-        [, $key, $authenticator] = $this->panel($request);
+        [$panel, $key, $authenticator] = $this->panel($request);
 
         if (! $authenticator instanceof RedirectAuthenticator) {
             throw new NotFoundHttpException;
@@ -151,17 +162,22 @@ final readonly class LoginController
 
         // The state is good for one return. Without it, anybody could finish
         // a login in the browser of a person with an answer of their own.
-        $sent = $request->session()->pull("trama.login.state.{$key}");
+        $left = $request->session()->pull("trama.login.state.{$key}");
+        $left = is_array($left) ? $left : [];
+        $sent = $left['state'] ?? null;
         $back = $request->query('state');
 
         if (! is_string($sent) || ! is_string($back) || ! hash_equals($sent, $back)) {
-            return $this->back($request, $key, '', $this->text('unconfirmed'));
+            return $this->back($request, $panel, '', $this->text('unconfirmed'), null);
         }
+
+        // Checked when the person left, and again now: what the session kept is not trusted more than a query.
+        $redirectTo = $this->guard->redirectTo($left['redirectTo'] ?? null, $panel);
 
         $attemptsOfTheAddress = $this->attemptsOfTheAddress($request, $key);
 
         if ($this->limiter->tooManyAttempts($attemptsOfTheAddress, self::ATTEMPTS_OF_AN_ADDRESS)) {
-            return $this->back($request, $key, '', $this->text('too_many', ['seconds' => (string) $this->limiter->availableIn($attemptsOfTheAddress)]));
+            return $this->back($request, $panel, '', $this->text('too_many', ['seconds' => (string) $this->limiter->availableIn($attemptsOfTheAddress)]), $redirectTo);
         }
 
         $this->limiter->hit($attemptsOfTheAddress, self::PAUSE_IN_SECONDS);
@@ -169,27 +185,32 @@ final readonly class LoginController
         try {
             $session = $authenticator->loginFromCallback(new CallbackData($request->query(), $this->url->route("trama.{$key}.login.callback")));
         } catch (ApiException $exception) {
-            return $this->back($request, $key, '', $exception->getMessage());
+            return $this->back($request, $panel, '', $exception->getMessage(), $redirectTo);
         }
 
-        return $this->signedIn($request, $key, $session);
+        return $this->signedIn($request, $panel, $authenticator, $session, $redirectTo);
     }
 
-    private function signedIn(Request $request, string $key, Session $session): RedirectResponse
+    /**
+     * @param  ?string  $redirectTo  where the person was going, already checked to be an address of this panel
+     */
+    private function signedIn(Request $request, Panel $panel, Authenticator $authenticator, Session $session, ?string $redirectTo): RedirectResponse
     {
+        $key = PanelRoutes::key($panel);
+
         // A new id and a new form token for the session of the visitor, so
         // whatever was planted before the login is worth nothing after it.
         $request->session()->regenerate();
         $request->session()->regenerateToken();
         $this->sessions->put($request, $key, $session);
 
-        $intended = $request->session()->pull("trama.intended.{$key}");
+        return new RedirectResponse($redirectTo ?? $this->afterLogin($key, $authenticator, $session));
+    }
 
-        return new RedirectResponse(
-            is_string($intended) && str_starts_with($intended, '/') && ! str_starts_with($intended, '//') && ! str_contains($intended, '\\')
-                ? $intended
-                : $this->url->route("trama.{$key}.home"),
-        );
+    /** Where the authenticator says a login leads, always under the address of the panel. */
+    private function afterLogin(string $key, Authenticator $authenticator, Session $session): string
+    {
+        return rtrim(rtrim($this->url->route("trama.{$key}.home"), '/').'/'.ltrim($authenticator->afterLoginPath($session), '/'), '/');
     }
 
     private function attemptsOfTheAddress(Request $request, string $key): string
@@ -197,13 +218,26 @@ final readonly class LoginController
         return 'trama.login.'.sha1($key.'|'.$request->ip());
     }
 
-    private function back(Request $request, string $key, string $email, string $error): RedirectResponse
+    /**
+     * Back to the login page, to try again. Where the person was going is kept for the next try.
+     */
+    private function back(Request $request, Panel $panel, string $email, string $error, ?string $redirectTo): RedirectResponse
     {
         // The email goes back to the page. The password never does.
         $request->session()->flashInput(['email' => $email]);
         $request->session()->flash('trama.login.error', $error);
 
-        return new RedirectResponse($this->url->route("trama.{$key}.login"));
+        $login = $this->url->route('trama.'.PanelRoutes::key($panel).'.login');
+
+        return new RedirectResponse($redirectTo === null ? $login : $login.'?'.SessionGuard::REDIRECT_TO.'='.rawurlencode($redirectTo));
+    }
+
+    /** An address of the login, carrying where the person was going when that is an address of the panel. */
+    private function withRedirectTo(string $url, Request $request, Panel $panel): string
+    {
+        $redirectTo = $this->guard->redirectTo($request->query(SessionGuard::REDIRECT_TO), $panel);
+
+        return $redirectTo === null ? $url : $url.'?'.SessionGuard::REDIRECT_TO.'='.rawurlencode($redirectTo);
     }
 
     /**

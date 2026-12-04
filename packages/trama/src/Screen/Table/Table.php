@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Screen\Table;
+
+use Trama\Data\Model;
+use Trama\Data\Source;
+
+/**
+ * One list of records, extended by a project: where the rows come from and
+ * what is shown of each.
+ *
+ * A table is placed in a page as a block, and does not depend on a resource.
+ */
+abstract class Table
+{
+    /**
+     * The source that gives the rows.
+     *
+     * @return class-string<Source<Model>>
+     */
+    abstract public function source(): string;
+
+    /**
+     * What is shown: the columns, in the order they are drawn.
+     *
+     * @return list<Column<object>>
+     */
+    abstract public function columns(ColumnFactory $column): array;
+}

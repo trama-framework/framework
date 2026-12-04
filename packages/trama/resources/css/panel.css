@@ -182,7 +182,7 @@
     }
 }
 
-/* The welcome page of a panel that has no pages yet. */
+/* The welcome page: what WelcomePage shows where a panel declares it. */
 @layer components {
     .trama-welcome {
         display: grid;
@@ -225,7 +225,7 @@
 
     .trama-welcome-facts > div {
         display: grid;
-        grid-template-columns: 4.5rem minmax(0, 1fr);
+        grid-template-columns: 7rem minmax(0, 1fr);
         gap: calc(var(--spacing) * 4);
     }
 
@@ -238,20 +238,7 @@
         color: var(--gray-600);
     }
 
-    .trama-welcome-facts code {
-        font-family: var(--font-family-mono), ui-monospace, monospace;
-        font-size: var(--text-xs);
-        color: var(--gray-950);
-    }
-
-    .trama-welcome-note {
-        max-width: 32rem;
-        font-size: var(--text-xs);
-        color: var(--gray-500);
-    }
-
-    :where(.dark) .trama-welcome-heading,
-    :where(.dark) .trama-welcome-facts code {
+    :where(.dark) .trama-welcome-heading {
         color: white;
     }
 
@@ -421,7 +408,9 @@
     }
 
     .trama-login-submit {
+        display: block;
         margin-top: calc(var(--spacing) * 2);
+        text-align: center;
         padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
         border-radius: var(--radius-lg);
         background-color: var(--primary-600);

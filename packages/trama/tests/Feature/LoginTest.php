@@ -14,12 +14,14 @@ use Trama\Data\User;
 use Trama\Screen\Auth\Authenticator;
 use Trama\Screen\Auth\Credentials;
 use Trama\Screen\Auth\PanelSessions;
-use Trama\Screen\Http\RequireSession;
+use Trama\Screen\Auth\RequireSession;
 use Trama\Screen\Panel\Panel;
+use Trama\Screen\Resource\RouteFactory;
 use Trama\Tests\Fixtures\Auth\ClosedPanel;
 use Trama\Tests\Fixtures\Auth\DemoAuthenticator;
 use Trama\Tests\Fixtures\Auth\OtherFormatAuthenticator;
 use Trama\Tests\Fixtures\Data\DemoApi;
+use Trama\Tests\Fixtures\Pages\EmptyPage;
 use Trama\Tests\Fixtures\PlainPanel;
 
 /*
@@ -49,11 +51,11 @@ function keptSession(string $panel = 'closed'): ?Session
 }
 
 it('sends whoever is not signed in to the login', function (): void {
-    $this->get('/closed')->assertRedirect('/closed/login');
+    $this->get('/closed')->assertRedirect('/closed/login?redirectTo=%2Fclosed');
 });
 
 it('leaves a panel without a login open, and gives it no login page', function (): void {
-    $this->get('/admin')->assertOk();
+    $this->get('/admin/_trama/gallery/text-field')->assertOk();
     $this->get('/admin/login')->assertNotFound();
     $this->post('/admin/logout')->assertNotFound();
 });
@@ -103,16 +105,6 @@ it('gives the session of the visitor a new id when a person signs in', function 
     signIn();
 
     expect(session()->getId())->not->toBe($before);
-});
-
-it('brings the person back to the address they asked for', function (): void {
-    Route::middleware('web')->get('/closed/somewhere', fn () => 'there')
-        ->middleware(RequireSession::class)
-        ->defaults('panelClass', ClosedPanel::class);
-
-    $this->get('/closed/somewhere?page=2')->assertRedirect('/closed/login');
-
-    signIn()->assertRedirect('/closed/somewhere?page=2');
 });
 
 it('says what the API said when the password is wrong, and keeps the email', function (): void {
@@ -178,7 +170,7 @@ it('signs a person out of the panel and of the API', function (): void {
     expect(keptSession())->toBeNull()
         ->and(Http::withToken($token)->get(DemoApi::url().'/auth/me')->status())->toBe(401);
 
-    $this->get('/closed')->assertRedirect('/closed/login');
+    $this->get('/closed')->assertRedirect('/closed/login?redirectTo=%2Fclosed');
 });
 
 it('only signs out with a POST, so a link cannot do it', function (): void {
@@ -197,7 +189,7 @@ it('sends the person to the login when the token is past its end', function (): 
         new Session((string) $session?->token, new DateTimeImmutable('-1 minute'), new User('1', 'Ana Souza', 'ana@example.com'), ['*']),
     ));
 
-    $this->get('/closed')->assertRedirect('/closed/login');
+    $this->get('/closed')->assertRedirect('/closed/login?redirectTo=%2Fclosed');
 });
 
 it('exchanges the token when it is close to its end', function (): void {
@@ -233,7 +225,7 @@ it('sends the person to the login when the API no longer knows the token', funct
         new Session('a-token-the-api-never-gave', new DateTimeImmutable('+2 minutes'), new User('1', 'Ana Souza', 'ana@example.com'), ['*']),
     ));
 
-    $this->get('/closed')->assertRedirect('/closed/login');
+    $this->get('/closed')->assertRedirect('/closed/login?redirectTo=%2Fclosed');
 
     expect(keptSession())->toBeNull();
 });
@@ -246,7 +238,7 @@ it('does not take a session that was tampered with', function (): void {
         'scopes' => ['*'],
     ]);
 
-    $this->get('/closed')->assertRedirect('/closed/login');
+    $this->get('/closed')->assertRedirect('/closed/login?redirectTo=%2Fclosed');
 });
 
 it('refuses a cache that is not shared between requests', function (): void {
@@ -299,7 +291,7 @@ it('does not let an exchange of token turn a person into another', function (): 
         new Session((string) $session?->token, new DateTimeImmutable('+2 minutes'), new User('999', 'Somebody Else', 'else@example.com'), ['*']),
     ));
 
-    $this->get('/closed')->assertRedirect('/closed/login');
+    $this->get('/closed')->assertRedirect('/closed/login?redirectTo=%2Fclosed');
 
     expect(keptSession())->toBeNull();
 });
@@ -332,6 +324,16 @@ it('says where the routes of a panel with a login belong', function (): void {
         public function authenticator(): string
         {
             return DemoAuthenticator::class;
+        }
+
+        public function middleware(): array
+        {
+            return [RequireSession::class];
+        }
+
+        public function pages(RouteFactory $route): array
+        {
+            return [$route->page('/', EmptyPage::class)];
         }
     })::routes());
 

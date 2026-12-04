@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Trama\Instantiator;
+use Trama\Screen\Auth\CurrentSession;
 use Trama\Screen\Gallery\GalleryIndex;
 use Trama\Screen\Gallery\GalleryLinkViewData;
 use Trama\Screen\Gallery\GalleryPageData;
@@ -79,7 +80,7 @@ final readonly class GalleryController
 
         return $this->view->make($view, [
             'data' => new GalleryPageData(
-                shell: $this->shell->data($panel, $this->instantiator->make($story)->title().' · Gallery'),
+                shell: $this->shell->data($panel, $this->instantiator->make($story)->title().' · Gallery', CurrentSession::from($request)),
                 sections: $sections,
                 story: $slug,
             ),

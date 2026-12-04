@@ -4,18 +4,27 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Panel;
 
+use Closure;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use LogicException;
 use Trama\Instantiator;
 use Trama\Screen\Auth\RedirectAuthenticator;
+use Trama\Screen\Auth\RequireSession;
+use Trama\Screen\Http\FindsTheSession;
 use Trama\Screen\Http\GalleryController;
 use Trama\Screen\Http\LoginController;
 use Trama\Screen\Http\LogoutController;
-use Trama\Screen\Http\PanelHomeController;
-use Trama\Screen\Http\RequireSession;
+use Trama\Screen\Http\PageController;
 use Trama\Screen\Http\ThemeFontController;
 use Trama\Screen\Http\ThemeLogoController;
+use Trama\Screen\Menu\MenuFactory;
+use Trama\Screen\Menu\MenuGroup;
+use Trama\Screen\Page\Page;
+use Trama\Screen\Resource\PageRoute;
+use Trama\Screen\Resource\Resource;
+use Trama\Screen\Resource\RouteFactory;
 
 /**
  * Turns a panel into routes. Internal: a project hands Panel::routes() to the router.
@@ -24,6 +33,15 @@ use Trama\Screen\Http\ThemeLogoController;
  */
 final readonly class PanelRoutes
 {
+    /** The name, in the defaults of a route, of the page it opens. */
+    public const string PAGE = 'pageClass';
+
+    /** The name, in the action of a route, of the middleware the panel, the resource and the route declared for it. */
+    public const string MIDDLEWARE = 'trama_middleware';
+
+    /** The addresses a panel uses for itself, under its own. */
+    private const array TAKEN = ['login', 'login/redirect', 'login/callback', 'logout'];
+
     public function __construct(
         private Router $router,
         private Instantiator $instantiator,
@@ -40,16 +58,33 @@ final readonly class PanelRoutes
 
         $this->refuseTakenAddress($panelClass, $panel, $key);
 
+        $pages = $this->pages($panelClass, $panel);
+
+        if (in_array(RequireSession::class, $panel->middleware(), true) && $panel->authenticator() === null) {
+            throw new LogicException("The panel [{$panelClass}] asks for a session with RequireSession in middleware(), and has no login. Name the class that signs people in, in authenticator(), or take RequireSession away to leave the panel open.");
+        }
+
+        $this->refuseAMenuThatLeadsNowhere($panelClass, $panel, $pages);
+
         $this->router
             ->prefix(trim($panel->path(), '/'))
-            ->group(function () use ($panelClass, $panel, $key): void {
-                // A panel applies no middleware of its own, with one exception: a
-                // panel that has a login asks for a session on its pages.
-                $this->router
-                    ->get('/', PanelHomeController::class)
-                    ->middleware($panel->authenticator() === null ? [] : [RequireSession::class])
+            ->group(function () use ($panelClass, $panel, $key, $pages): void {
+                // A page is guarded by what the panel, its resource and its route
+                // declared, and by what the application put around the panel: all of
+                // it middleware of the route, run by the router. See guard().
+                // The address of the panel is like any other: it answers only when a
+                // page was registered there, and is a 404 otherwise. Its route always
+                // exists, because the panel is named after it.
+                $home = $this->router
+                    ->get('/', PageController::class)
                     ->defaults('panelClass', $panelClass)
                     ->name("trama.{$key}.home");
+
+                foreach ($pages as $path => $page) {
+                    $route = $path === '' ? $home : $this->router->get((string) $path, PageController::class)->defaults('panelClass', $panelClass);
+
+                    $this->guard($route->defaults(self::PAGE, $page['page']), $page['middleware']);
+                }
 
                 if ($panel->authenticator() !== null) {
                     $this->router
@@ -84,11 +119,15 @@ final readonly class PanelRoutes
 
                 // Every component in its states, for whoever builds a panel. Not for production.
                 if ($this->config->get('app.debug') === true) {
-                    $this->router
-                        ->get('_trama/gallery/{story?}', GalleryController::class)
-                        ->where('story', '[a-z0-9-]+')
-                        ->defaults('panelClass', $panelClass)
-                        ->name("trama.{$key}.gallery");
+                    // What the panel says of every page holds for the screens Trama puts in it.
+                    $this->guard(
+                        $this->router
+                            ->get('_trama/gallery/{story?}', GalleryController::class)
+                            ->where('story', '[a-z0-9-]+')
+                            ->defaults('panelClass', $panelClass)
+                            ->name("trama.{$key}.gallery"),
+                        $panel->middleware(),
+                    );
                 }
 
                 $this->router
@@ -103,6 +142,130 @@ final readonly class PanelRoutes
                     ->defaults('themeClass', $panel->theme())
                     ->name("trama.{$key}.logo");
             });
+    }
+
+    /**
+     * Puts on a route what guards it: the step of Trama that finds who is
+     * signed in, and then what the panel, the resource and the route declared,
+     * as ordinary middleware of the route. What was declared is also written
+     * on the route apart from what surrounds the panel: it is what guards each
+     * update of the blocks of a page.
+     *
+     * @param  list<string|Closure>  $declared
+     */
+    private function guard(Route $route, array $declared): void
+    {
+        // Written where Route::middleware() writes it: that method is described as taking
+        // texts only, and the router takes a closure too.
+        $route->action['middleware'] = [...(array) ($route->action['middleware'] ?? []), FindsTheSession::class, ...$declared];
+        $route->action[self::MIDDLEWARE] = $declared;
+    }
+
+    /**
+     * The pages of the panel, by their address under the one of the panel:
+     * the ones of each resource, then the ones that belong to no resource.
+     *
+     * @param  class-string<Panel>  $panelClass
+     * @return array<string, array{page: class-string<Page>, middleware: list<string|Closure>}>
+     */
+    private function pages(string $panelClass, Panel $panel): array
+    {
+        $pages = [];
+
+        foreach ($panel->resources() as $resourceClass) {
+            if (! is_subclass_of($resourceClass, Resource::class)) {
+                throw new LogicException("The panel [{$panelClass}] lists [{$resourceClass}] in resources(), and it does not extend Resource.");
+            }
+
+            $resource = $this->instantiator->make($resourceClass);
+
+            foreach ($resource->routes(new RouteFactory) as $route) {
+                if ($this->markers($route) !== []) {
+                    throw new LogicException("The route [{$route->path}] of [{$resourceClass}] has a marker. A page of one record cannot be opened yet: only pages without {id} and {parentId} can be registered.");
+                }
+
+                $pages = $this->with($pages, $route, $resourceClass, $panel, [...$panel->middleware(), ...$resource->middleware(), ...$route->middleware]);
+            }
+        }
+
+        foreach ($panel->pages(new RouteFactory) as $route) {
+            if ($this->markers($route) !== []) {
+                throw new LogicException("The route [{$route->path}] in pages() of [{$panelClass}] has {id} or {parentId}. Only a resource loads a record: register this page in routes() of a resource.");
+            }
+
+            $pages = $this->with($pages, $route, $panelClass, $panel, [...$panel->middleware(), ...$route->middleware]);
+        }
+
+        return $pages;
+    }
+
+    /**
+     * The markers of a route. There are only two, because a page has only a
+     * record and its parent.
+     *
+     * @return list<string>
+     */
+    private function markers(PageRoute $route): array
+    {
+        preg_match_all('/\{([^}]*)\}/', $route->path, $found);
+
+        foreach ($found[1] as $marker) {
+            if (! in_array($marker, ['id', 'parentId'], true)) {
+                throw new LogicException("The route [{$route->path}] has the marker {{$marker}}. The only markers of a route are {id} and {parentId}.");
+            }
+        }
+
+        return $found[1];
+    }
+
+    /**
+     * @param  array<string, array{page: class-string<Page>, middleware: list<string|Closure>}>  $pages
+     * @param  class-string  $declaredBy  the resource or the panel that wrote the route
+     * @param  list<string|Closure>  $middleware  what guards the page: of the panel, of the resource, of the route, in that order
+     * @return array<string, array{page: class-string<Page>, middleware: list<string|Closure>}>
+     */
+    private function with(array $pages, PageRoute $route, string $declaredBy, Panel $panel, array $middleware): array
+    {
+        $path = trim($route->path, '/');
+
+        if (! is_subclass_of($route->pageClass, Page::class)) {
+            throw new LogicException("The route [{$route->path}] of [{$declaredBy}] opens [{$route->pageClass}], and it does not extend Page.");
+        }
+
+        if (isset($pages[$path])) {
+            throw new LogicException("The pages [{$pages[$path]['page']}] and [{$route->pageClass}] have the same address [{$route->path}]. Every page needs its own.");
+        }
+
+        // These are addresses of the panel itself. A page there would take their place without a word.
+        if (in_array($path, self::TAKEN, true) || str_starts_with($path, '_trama')) {
+            throw new LogicException("The route [{$route->path}] of [{$declaredBy}] is an address the panel uses itself. Give the page another one.");
+        }
+
+        // RequireSession sends people to a login, and only an authenticator makes one.
+        if (in_array(RequireSession::class, $middleware, true) && $panel->authenticator() === null) {
+            throw new LogicException("The route [{$route->path}] of [{$declaredBy}] asks for a session with RequireSession, and the panel [".$panel::class.'] has no login. Name the class that signs people in, in authenticator() of the panel, or take RequireSession away to leave the page open.');
+        }
+
+        return [...$pages, $path => ['page' => $route->pageClass, 'middleware' => $middleware]];
+    }
+
+    /**
+     * An item of the menu leads to a page the panel registered.
+     *
+     * @param  class-string<Panel>  $panelClass
+     * @param  array<string, array{page: class-string<Page>, middleware: list<string|Closure>}>  $pages
+     */
+    private function refuseAMenuThatLeadsNowhere(string $panelClass, Panel $panel, array $pages): void
+    {
+        $pages = array_column($pages, 'page');
+
+        foreach ($panel->menu(new MenuFactory) as $entry) {
+            foreach ($entry instanceof MenuGroup ? $entry->items : [$entry] as $item) {
+                if (! in_array($item->pageClass, $pages, true)) {
+                    throw new LogicException("The item [{$item->label}] of the menu of [{$panelClass}] leads to [{$item->pageClass}], which the panel did not register. Add its route to a resource, or to pages() of the panel.");
+                }
+            }
+        }
     }
 
     /**

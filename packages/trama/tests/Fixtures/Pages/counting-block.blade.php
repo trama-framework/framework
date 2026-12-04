@@ -1,0 +1,1 @@
+<div>Counted {{ $count }}</div>

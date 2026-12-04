@@ -1,5 +1,5 @@
 # One command per task. Everything runs inside the development image (PHP 8.5).
-.PHONY: build install assets check format bench upstream browser screenshots demo down package
+.PHONY: build install assets check format bench upstream icons browser screenshots demo down package
 
 PHP = docker compose run --rm
 PACKAGE = $(PHP) -w /app/packages/trama php
@@ -36,6 +36,11 @@ bench:
 # something to read. The tag read up to is in packages/trama/inherited/reviewed-up-to.
 upstream:
 	$(PACKAGE) php bin/upstream.php
+
+# Writes the Icon enum again from the icons of Heroicons that are installed.
+# Run it after the version of blade-ui-kit/blade-heroicons changes. The enum is never edited by hand.
+icons:
+	$(PACKAGE) php bin/icons.php
 
 # Opens every story of the gallery in a browser and compares it with its kept
 # picture, in light and in dark. It runs in an image of its own, with the browser.

@@ -2,16 +2,22 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+use Trama\Data\Session;
 use Trama\Data\SortDirection;
+use Trama\Data\User;
+use Trama\Screen\Auth\PanelSessions;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Table\TableRenderer;
+use Trama\Tests\Fixtures\Pages\ShopPanel;
 
 /*
- * How long the server takes to draw a table and a field, and how much HTML
- * it sends. "make bench" runs this and writes results.md next to this file.
+ * How long the server takes to draw a table, a field and a page with its
+ * block, and how much HTML it sends. "make bench" runs this and writes results.md next to this file.
  * It runs with the opcode cache of PHP on, as every production server does:
  * without it, most of the time measured is PHP reading the same file again.
  *
@@ -101,7 +107,65 @@ function benchSelects(int $fields): string
     return $html;
 }
 
+/**
+ * A panel with a menu and a page with one table block, for somebody signed
+ * in, over an API that answers at once with 25 records: what is measured is
+ * the request to the page, from the route to the HTML, and not the network.
+ */
+function benchPanel(): void
+{
+    config()->set('session.driver', 'array');
+    config()->set('cache.default', 'file');
+
+    Route::middleware('web')->group(ShopPanel::routes());
+
+    $records = [];
+
+    foreach (range(1, 25) as $id) {
+        $records[] = [
+            'id' => (string) $id,
+            'name' => "Customer number {$id}",
+            'email' => "customer{$id}@example.com",
+            'blocked' => false,
+            'billing_address' => ['zip_code' => '1000-100', 'street' => '10 Market Street', 'city' => 'Lisbon'],
+            'group' => ['id' => '1', 'label' => 'Retail'],
+            'created_at' => '2026-01-01T09:00:00Z',
+            '_meta' => ['version' => '1', 'can' => ['update' => true]],
+        ];
+    }
+
+    Http::fake(['*/customers*' => Http::response([
+        'items' => $records,
+        '_meta' => ['pagination' => ['total' => 64, 'page' => 1, 'page_size' => 25, 'total_pages' => 3], 'can' => ['create' => true]],
+    ])]);
+
+    session()->put(PanelSessions::key('shop'), app(PanelSessions::class)->sealed(
+        new Session('a-token', null, new User('1', 'Ana Souza', 'ana@example.com'), ['*']),
+    ));
+}
+
+/**
+ * The update of the table block of a page, as the browser sends it: one
+ * request to the address of Livewire, with the state the page handed out.
+ */
+function benchBlockUpdate(string $snapshot): string
+{
+    return (string) test()->withCredentials()->withCookie(session()->getName(), session()->getId())->postJson(app('livewire')->getUpdateUri(), [
+        'components' => [['snapshot' => $snapshot, 'updates' => (object) [], 'calls' => [['method' => '$refresh', 'params' => []]]]],
+    ], ['X-Livewire' => '1'])->assertOk()->getContent();
+}
+
+function benchPage(string $address): string
+{
+    return (string) test()->get($address)->assertOk()->getContent();
+}
+
 it('draws within its budget', function (): void {
+    benchPanel();
+
+    preg_match('/wire:snapshot="([^"]+)"/', benchPage('/shop/customers'), $found);
+    $snapshot = html_entity_decode($found[1] ?? '', ENT_QUOTES);
+
     /** @var array<string, array{draw: Closure, milliseconds: float, bytes: int}> $cases what is drawn, and the most it may take and weigh */
     $cases = [
         'Table, 50 rows and 5 columns' => ['draw' => fn (): string => benchTable(50), 'milliseconds' => 2.0, 'bytes' => 50_000],
@@ -109,6 +173,9 @@ it('draws within its budget', function (): void {
         'One text field' => ['draw' => fn (): string => benchTextFields(1), 'milliseconds' => 0.2, 'bytes' => 1_000],
         'Form of 40 text fields' => ['draw' => fn (): string => benchTextFields(40), 'milliseconds' => 5.0, 'bytes' => 40_000],
         'Form of 10 selects' => ['draw' => fn (): string => benchSelects(10), 'milliseconds' => 2.0, 'bytes' => 20_000],
+        'Request to a page, its shell and its menu, no block' => ['draw' => fn (): string => benchPage('/shop/empty'), 'milliseconds' => 5.0, 'bytes' => 27_000],
+        'Request to a page with one table block, 25 rows and 3 columns' => ['draw' => fn (): string => benchPage('/shop/customers'), 'milliseconds' => 9.0, 'bytes' => 43_000],
+        'Update of that table block, one request' => ['draw' => fn (): string => benchBlockUpdate($snapshot), 'milliseconds' => 6.0, 'bytes' => 20_000],
     ];
 
     $lines = [

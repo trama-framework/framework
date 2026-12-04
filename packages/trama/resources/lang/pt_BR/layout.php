@@ -18,17 +18,17 @@ return [
         'system' => 'Mesmo tema do sistema',
     ],
     'welcome' => [
+        'title' => 'Boas-vindas',
         'heading' => 'O tear está pronto.',
-        'text' => 'Trame a primeira página, e esta tela sai de cena.',
+        'text' => 'Este painel está no ar. Trame a primeira página, e esta tela sai de cena.',
         'documentation' => 'Documentação',
         'gallery' => 'Galeria de componentes',
-        'panel' => 'Painel',
-        'at' => 'em',
-        'theme' => 'Tema',
-        'note' => 'Você vê esta página porque o painel ainda não tem páginas e a aplicação está em modo de depuração.',
+        'page' => 'Este endereço',
+        'page_text' => 'Coloque aqui uma página sua: registre-a em "/" no pages() do painel, no lugar de WelcomePage.',
+        'login' => 'Depois do login',
+        'login_text' => 'O afterLoginPath() do autenticador do painel diz onde a pessoa chega depois de entrar. Enquanto ele não disser outra coisa, é este endereço.',
     ],
-    'empty' => [
-        'heading' => 'Este painel ainda não tem páginas',
-        'description' => 'As páginas aparecem aqui quando o painel declara seus recursos e seu menu.',
+    'block' => [
+        'refused' => 'Você não tem acesso a isto.',
     ],
 ];

@@ -116,44 +116,6 @@ describe('the address of the gallery', function (): void {
     });
 });
 
-describe('the page of a panel with no pages', function (): void {
-    it('welcomes whoever builds the panel, in debug mode', function (): void {
-        config(['app.debug' => true]);
-        Route::middleware('web')->group(PlainPanel::routes());
-
-        $this->get('/admin')
-            ->assertOk()
-            ->assertSee('The loom is set.')
-            ->assertSee('https://trama-framework.github.io/docs/"', escape: false)
-            ->assertSee('/admin/_trama/gallery"', escape: false)
-            ->assertSee('https://github.com/trama-framework/framework')
-            ->assertSee(PlainPanel::class)
-            ->assertSee('Trama\Screen\Theme\TramaTheme');
-    });
-
-    it('speaks the language of the application', function (): void {
-        config(['app.debug' => true]);
-        app()->setLocale('pt_BR');
-        Route::middleware('web')->group(PlainPanel::routes());
-
-        $this->get('/admin')
-            ->assertSee('O tear está pronto.')
-            ->assertSee('https://trama-framework.github.io/docs/pt-br/"', escape: false);
-    });
-
-    it('tells a visitor nothing about the project outside debug mode', function (): void {
-        config(['app.debug' => false]);
-        Route::middleware('web')->group(PlainPanel::routes());
-
-        $this->get('/admin')
-            ->assertOk()
-            ->assertSee('This panel has no pages yet')
-            ->assertDontSee('The loom is set.')
-            ->assertDontSee(PlainPanel::class)
-            ->assertDontSee('_trama/gallery');
-    });
-});
-
 it('colours the code by kind of token, and escapes it', function (): void {
     $html = (string) (new CodeHighlighter)->highlight("\$field->text('<b>')->required()");
 
@@ -174,14 +136,4 @@ it('folds a group of the sidebar and marks the story being shown', function (): 
         ->assertSee('fi-sidebar-group fi-collapsible', escape: false)
         ->assertSee('toggleCollapsedGroup', escape: false)
         ->assertSee('fi-sidebar-item fi-sidebar-item-has-url fi-active', escape: false);
-});
-
-it('draws no sidebar for a panel that has nothing to navigate', function (): void {
-    config(['app.debug' => true]);
-    Route::middleware('web')->group(PlainPanel::routes());
-
-    $this->get('/admin')
-        ->assertDontSee('fi-main-sidebar')
-        ->assertDontSee('fi-body-has-navigation')
-        ->assertDontSee('fi-topbar-open-sidebar-btn');
 });

@@ -12,7 +12,8 @@
         <p role="alert" class="trama-login-error">{{ $data->error }}</p>
     @endif
 
-    <form method="GET" action="{{ $data->action }}" class="trama-login-form">
-        <button type="submit" class="trama-login-submit" autofocus>{{ __('trama::auth.continue') }}</button>
-    </form>
+    {{-- A link, not a form: the address carries where the person was going, and a form sent by GET would drop it. --}}
+    <div class="trama-login-form">
+        <a href="{{ $data->action }}" class="trama-login-submit" autofocus>{{ __('trama::auth.continue') }}</a>
+    </div>
 </x-trama::auth.page>

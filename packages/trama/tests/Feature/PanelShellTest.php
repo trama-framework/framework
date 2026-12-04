@@ -6,21 +6,35 @@ use Illuminate\Support\Facades\Route;
 use Trama\Tests\Fixtures\BrandedPanel;
 use Trama\Tests\Fixtures\PlainPanel;
 
+/*
+ * These panels have no login, so they have no pages: their shell is seen
+ * around the gallery, which a panel has in debug mode.
+ */
+const A_STORY = '/_trama/gallery/text-field';
+
 beforeEach(function (): void {
+    config()->set('app.debug', true);
+
     Route::middleware('web')->group(PlainPanel::routes());
     Route::middleware('web')->group(BrandedPanel::routes());
 });
 
-it('shows the shell of a panel at its address', function (): void {
-    $this->get('/admin')
+it('draws the shell of a panel around what the panel shows', function (): void {
+    $this->get('/admin'.A_STORY)
         ->assertOk()
-        ->assertSee('<title>Trama</title>', escape: false)
-        ->assertSee('fi-panel-admin')
-        ->assertSee('This panel has no pages yet');
+        ->assertSee(' - Trama</title>', escape: false)
+        ->assertSee('fi-panel-admin');
 });
 
+it('answers nothing at the address of a panel that declared no page there, in debug mode and outside it', function (bool $debug): void {
+    config()->set('app.debug', $debug);
+
+    $this->get('/admin')->assertNotFound()->assertDontSee('fi-panel-admin');
+    $this->get('/back-office/acme')->assertNotFound()->assertDontSee('fi-panel');
+})->with([true, false]);
+
 it('prints the default theme as the variables the inherited styles read', function (): void {
-    $html = $this->get('/admin')->assertOk()->getContent();
+    $html = $this->get('/admin'.A_STORY)->assertOk()->getContent();
 
     expect($html)
         ->toContain('--primary-400:oklch(')
@@ -36,10 +50,10 @@ it('prints the default theme as the variables the inherited styles read', functi
 });
 
 it('applies what a theme of the project overrides', function (): void {
-    $html = $this->get('/back-office/acme')->assertOk()->getContent();
+    $html = $this->get('/back-office/acme'.A_STORY)->assertOk()->getContent();
 
     expect($html)
-        ->toContain('<title>Acme</title>')
+        ->toContain(' - Acme</title>')
         ->toContain('fi-panel-back-office-acme')
         ->toContain("--font-family:'Proxima Nova'")
         ->toContain("--font-family-heading:'JetBrains Mono'")
@@ -53,10 +67,11 @@ it('applies what a theme of the project overrides', function (): void {
 it('gives the two panels different primary colours', function (): void {
     $variable = fn (string $html): string => (string) str($html)->match('/--primary-500:[^;]+/');
 
-    $plain = $variable((string) $this->get('/admin')->getContent());
+    $plain = $variable((string) $this->get('/admin'.A_STORY)->getContent());
     $this->refreshApplication();
+    config()->set('app.debug', true);
     Route::middleware('web')->group(BrandedPanel::routes());
-    $branded = $variable((string) $this->get('/back-office/acme')->getContent());
+    $branded = $variable((string) $this->get('/back-office/acme'.A_STORY)->getContent());
 
     expect($plain)->not->toBe('')->and($branded)->not->toBe('')->and($branded)->not->toBe($plain);
 });
@@ -66,7 +81,7 @@ it('serves a font file of the theme from the application', function (): void {
     @mkdir($directory);
     file_put_contents($directory.'/proxima-regular.woff2', 'font');
 
-    $html = (string) $this->get('/back-office/acme')->getContent();
+    $html = (string) $this->get('/back-office/acme'.A_STORY)->getContent();
 
     expect($html)->toContain("font-family:'Proxima Nova'")
         ->toContain('/back-office/acme/_trama/fonts/0');
@@ -90,7 +105,7 @@ it('lets the application wrap a panel in what the router offers', function (): v
 });
 
 it('shows the name of the panel when its theme has no logo', function (): void {
-    $html = (string) $this->get('/admin')->assertOk()->getContent();
+    $html = (string) $this->get('/admin'.A_STORY)->assertOk()->getContent();
 
     expect($html)->toContain('<div class="fi-logo">Trama</div>')->not->toContain('<img');
 });
@@ -99,7 +114,7 @@ it('shows the logo of the theme, in its light and its dark version', function ()
     @mkdir(base_path('brand'));
     file_put_contents(base_path('brand/acme.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
 
-    $html = (string) $this->get('/back-office/acme')->assertOk()->getContent();
+    $html = (string) $this->get('/back-office/acme'.A_STORY)->assertOk()->getContent();
 
     expect($html)
         ->toContain('/back-office/acme/_trama/logo/light')
@@ -119,7 +134,7 @@ it('shows the logo of the theme, in its light and its dark version', function ()
 
 it('gives a file of the theme an address that changes with the file', function (): void {
     @mkdir(base_path('brand'));
-    $address = fn (): string => (string) str((string) $this->get('/back-office/acme')->getContent())
+    $address = fn (): string => (string) str((string) $this->get('/back-office/acme'.A_STORY)->getContent())
         ->match('#/back-office/acme/_trama/logo/light\\?v=[0-9a-z]+#');
 
     file_put_contents(base_path('brand/acme.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');

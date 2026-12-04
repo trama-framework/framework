@@ -3,13 +3,14 @@
     Ported from the layout views of Filament's panels package (inherited/README.md).
 
     $data        Trama\Screen\Panel\PanelShellData
-    $navigation  optional slot: the groups of the sidebar. Without it the panel has no sidebar,
-                 and the page takes the whole width.
+    $menu        optional, Trama\Screen\Menu\MenuViewData: the menu of the panel, drawn in the sidebar.
+    $navigation  optional slot: the groups of the sidebar, for a page that has a navigation of its own.
+                 Without a menu and without it the panel has no sidebar, and the page takes the whole width.
 --}}
-@props(['data', 'navigation' => null])
+@props(['data', 'menu' => null, 'navigation' => null])
 
 @php
-    $hasNavigation = $navigation !== null;
+    $hasNavigation = $navigation !== null || $menu !== null;
 @endphp
 
 <x-trama::panel.document :data="$data" @class(['fi-body-has-navigation' => $hasNavigation, 'fi-body-has-topbar'])>
@@ -35,7 +36,13 @@
                 class="fi-sidebar-close-overlay"
             ></div>
 
-            <x-trama::panel.sidebar :data="$data">{{ $navigation }}</x-trama::panel.sidebar>
+            <x-trama::panel.sidebar :data="$data">
+                @if ($navigation !== null)
+                    {{ $navigation }}
+                @else
+                    <x-trama::panel.menu :menu="$menu" />
+                @endif
+            </x-trama::panel.sidebar>
         @endif
 
         <div

@@ -18,17 +18,17 @@ return [
         'system' => 'Same theme as the system',
     ],
     'welcome' => [
+        'title' => 'Welcome',
         'heading' => 'The loom is set.',
-        'text' => 'Weave your first page, and this screen steps aside.',
+        'text' => 'This panel is running. Weave your first page, and this screen steps aside.',
         'documentation' => 'Documentation',
         'gallery' => 'Component gallery',
-        'panel' => 'Panel',
-        'at' => 'at',
-        'theme' => 'Theme',
-        'note' => 'You see this page because the panel has no pages yet and the application is in debug mode.',
+        'page' => 'This address',
+        'page_text' => 'Put a page of your own here: register it at "/" in pages() of the panel, in the place of WelcomePage.',
+        'login' => 'After a login',
+        'login_text' => 'afterLoginPath() of the authenticator of the panel says where a person lands after signing in. Until it says otherwise, it is this address.',
     ],
-    'empty' => [
-        'heading' => 'This panel has no pages yet',
-        'description' => 'Pages appear here once the panel declares its resources and its menu.',
+    'block' => [
+        'refused' => 'You have no access to this.',
     ],
 ];

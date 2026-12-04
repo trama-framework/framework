@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Data;
+
+use Illuminate\Contracts\Translation\Translator;
+use Illuminate\Http\Client\Factory;
+use LogicException;
+use Psr\Log\LoggerInterface;
+use Trama\Data\Api\Apis;
+use Trama\Instantiator;
+
+/**
+ * Builds a source for one person. Who is signed in is handed over by whoever
+ * asks, and reaches the source from here: it is never looked for in the
+ * request or in the container.
+ *
+ * @internal
+ */
+final readonly class Sources
+{
+    public function __construct(
+        private Instantiator $instantiator,
+        private Factory $http,
+        private Translator $translator,
+        private LoggerInterface $logger,
+    ) {}
+
+    /**
+     * @param  class-string  $class
+     * @return Source<Model>
+     */
+    public function of(string $class, Session $session): Source
+    {
+        if (! is_subclass_of($class, Source::class)) {
+            throw new LogicException("[{$class}] is not a source. A source extends ApiSource, or Source when its records do not come from an API.");
+        }
+
+        return $this->instantiator->makeFor(
+            $class,
+            new Apis($this->instantiator, $this->http, $this->translator, $session, $this->logger),
+        );
+    }
+}

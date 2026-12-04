@@ -1,19 +1,25 @@
 {{--
     One group of the sidebar: a label and its items. A click on the label folds
-    the group, and the browser remembers which groups are folded.
+    the group, and the browser remembers which groups are folded. Without a
+    label, the items are drawn alone and nothing folds.
     Ported from the sidebar group of Filament's panels package (inherited/README.md).
 
-    $label  the title of the group
+    $label  the title of the group, or null
     $slot   its items (x-trama::panel.navigation-item)
 --}}
-@props(['label'])
+@props(['label' => null])
 
 @php
     use Trama\Inherited\Support\Icons\Heroicon;
 
-    $itemsId = 'fi-sidebar-group-items-'.substr(md5($label), 0, 8);
+    $itemsId = 'fi-sidebar-group-items-'.substr(md5((string) $label), 0, 8);
 @endphp
 
+@if ($label === null)
+<li class="fi-sidebar-group">
+    <ul class="fi-sidebar-group-items">{{ $slot }}</ul>
+</li>
+@else
 <li
     x-data="{ label: @js($label) }"
     data-group-label="{{ $label }}"
@@ -41,3 +47,4 @@
         class="fi-sidebar-group-items"
     >{{ $slot }}</ul>
 </li>
+@endif

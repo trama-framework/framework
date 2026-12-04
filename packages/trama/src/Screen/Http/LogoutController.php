@@ -55,7 +55,6 @@ final readonly class LogoutController
 
         // Only this panel is left: another panel of the same project keeps its own session.
         $this->sessions->forget($request, $key);
-        $request->session()->forget("trama.intended.{$key}");
         $request->session()->regenerate(true);
         $request->session()->regenerateToken();
 

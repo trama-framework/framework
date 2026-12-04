@@ -49,6 +49,17 @@ abstract class Authenticator
         return null;
     }
 
+    /**
+     * Where the person is sent after signing in: an address under the one of
+     * the panel, such as "/customers". The default is the address of the panel
+     * itself. An address the person was reading when sent to the login wins
+     * over this one.
+     */
+    public function afterLoginPath(Session $session): string
+    {
+        return '/';
+    }
+
     /** Ends a session where it was made. The default does nothing: the panel forgets the session either way. */
     public function logout(Session $session): void {}
 

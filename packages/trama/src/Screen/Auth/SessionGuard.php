@@ -2,36 +2,32 @@
 
 declare(strict_types=1);
 
-namespace Trama\Screen\Http;
+namespace Trama\Screen\Auth;
 
-use Closure;
 use Illuminate\Contracts\Cache\Factory as Cache;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Routing\UrlGenerator;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\Session;
 use Trama\Instantiator;
-use Trama\Screen\Auth\Authenticator;
-use Trama\Screen\Auth\PanelSessions;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 
 /**
- * Lets a request into a panel that has a login only with a session that is
- * still good, exchanges the token when it is close to its end, and sends the
- * person to the login otherwise, to be brought back afterwards.
+ * The rules of a session in a panel: whether the one a visitor has is still
+ * good, the exchange of a token close to its end, and what happens when the
+ * API refuses a token. A page and each block of it ask here, each for itself:
+ * nothing is remembered from one question to the next.
  *
  * @internal
  */
-final readonly class RequireSession
+final readonly class SessionGuard
 {
-    /** Where the session of the request is kept, for whoever serves it. */
-    public const string ATTRIBUTE = 'trama.session';
+    /** The name, in the query of the login, of the address the person was going to. */
+    public const string REDIRECT_TO = 'redirectTo';
 
     public function __construct(
         private Instantiator $instantiator,
@@ -41,21 +37,16 @@ final readonly class RequireSession
     ) {}
 
     /**
-     * @param  Closure(Request): Response  $next
+     * The session the visitor has in this panel, when it is still good. A
+     * token close to its end is exchanged first. Null means the person has to
+     * sign in.
      */
-    public function handle(Request $request, Closure $next): Response
+    public function sessionOf(Request $request, Panel $panel): ?Session
     {
-        $panelClass = $request->route('panelClass');
-
-        if (! is_string($panelClass) || ! is_a($panelClass, Panel::class, true)) {
-            return $next($request);
-        }
-
-        $panel = $this->instantiator->make($panelClass);
         $authenticatorClass = $panel->authenticator();
 
         if ($authenticatorClass === null) {
-            return $next($request);
+            return null;
         }
 
         $key = PanelRoutes::key($panel);
@@ -66,20 +57,77 @@ final readonly class RequireSession
             $session = $this->renewed($request, $key, $authenticator);
         }
 
-        if ($session === null || $this->secondsLeft($session) <= 0) {
-            return $this->toLogin($request, $key);
+        return $session === null || $this->secondsLeft($session) <= 0 ? null : $session;
+    }
+
+    /**
+     * What is left after the API refused a token in the middle of a request.
+     * When another request exchanged the token meanwhile, the person is still
+     * signed in, and the new session is returned. Otherwise the session is
+     * over: it is forgotten, and null is returned.
+     */
+    public function afterTheApiRefused(Request $request, Panel $panel, Session $used): ?Session
+    {
+        $key = PanelRoutes::key($panel);
+        $renewed = $this->sessions->opened($this->cache->store()->get($this->shared($request, $key)));
+
+        if ($renewed !== null && $renewed->token !== $used->token) {
+            $this->sessions->put($request, $key, $renewed);
+
+            return $renewed;
         }
 
-        $request->attributes->set(self::ATTRIBUTE, $session);
+        $this->sessions->forget($request, $key);
 
-        $response = $next($request);
+        return null;
+    }
 
-        // The API said, in the middle of the request, that the session is no longer good.
-        if (property_exists($response, 'exception') && $response->exception instanceof UnauthenticatedException) {
-            return $this->afterTheApiRefused($request, $key, $session, $response);
+    /**
+     * The address of the login of the panel, for a request that has no good
+     * session. An address that was being read goes with it, in the query, and
+     * the login reads it there: nothing about it is kept in the session.
+     * Anything else that was asked, such as the update of a block, has no
+     * address to come back to.
+     */
+    public function loginUrl(Request $request, Panel $panel): string
+    {
+        $login = $this->url->route('trama.'.PanelRoutes::key($panel).'.login');
+
+        return $request->isMethod('GET')
+            ? $login.'?'.self::REDIRECT_TO.'='.rawurlencode($request->getRequestUri())
+            : $login;
+    }
+
+    /**
+     * The address to send a person to after a login, out of what came in the
+     * query, or null when it is not an address of this panel. It comes from
+     * the browser, so it is taken for nothing until it is checked: a path and
+     * only a path, under the path of the panel.
+     */
+    public function redirectTo(mixed $asked, Panel $panel): ?string
+    {
+        if (! is_string($asked) || $asked === '' || $asked[0] !== '/') {
+            return null;
         }
 
-        return $response;
+        // No host ("//host", "/\\host"), nothing a browser reads as one, and nothing that is not text.
+        if (str_starts_with($asked, '//') || str_contains($asked, '\\') || preg_match('/[\x00-\x20\x7F]/', $asked) === 1) {
+            return null;
+        }
+
+        $path = (string) strtok($asked, '?#');
+
+        // A browser walks up with "..", written as it is or encoded, and would leave the panel.
+        foreach (explode('/', $path) as $segment) {
+            if (in_array(strtolower(str_ireplace('%2e', '.', $segment)), ['.', '..'], true)) {
+                return null;
+            }
+        }
+
+        // Under the panel at the edge of a segment: "/admin" and "/admin/...", never "/administrator".
+        $panelPath = rtrim((string) parse_url($this->url->route('trama.'.PanelRoutes::key($panel).'.home'), PHP_URL_PATH), '/');
+
+        return $path === $panelPath || str_starts_with($path, $panelPath.'/') ? $asked : null;
     }
 
     /**
@@ -150,37 +198,6 @@ final readonly class RequireSession
         } catch (LockTimeoutException) {
             return $this->sessions->of($request, $key);
         }
-    }
-
-    /**
-     * When another request exchanged the token while this one was running, the
-     * person is still signed in: the same address is asked for again. Otherwise
-     * the session is over.
-     */
-    private function afterTheApiRefused(Request $request, string $key, Session $used, Response $response): Response
-    {
-        $renewed = $this->sessions->opened($this->cache->store()->get($this->shared($request, $key)));
-
-        if ($renewed !== null && $renewed->token !== $used->token) {
-            $this->sessions->put($request, $key, $renewed);
-
-            // Reading can be asked for again. Anything else is answered as it failed, and the person stays in.
-            return $request->isMethod('GET') ? new RedirectResponse($request->getRequestUri()) : $response;
-        }
-
-        $this->sessions->forget($request, $key);
-
-        return $this->toLogin($request, $key);
-    }
-
-    private function toLogin(Request $request, string $key): Response
-    {
-        // Only an address that was read is worth going back to.
-        if ($request->isMethod('GET')) {
-            $request->session()->put("trama.intended.{$key}", $request->getRequestUri());
-        }
-
-        return new RedirectResponse($this->url->route("trama.{$key}.login"));
     }
 
     /**

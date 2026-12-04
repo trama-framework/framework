@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Trama\Tests\Browser\PictureComparison;
 use Trama\Tests\Fixtures\Auth\ClosedPanel;
@@ -15,6 +16,10 @@ beforeEach(function (): void {
     config()->set('app.debug', true);
     config()->set('session.driver', 'file');
     config()->set('cache.default', 'file');
+
+    // The attempts of a login are counted in this cache, which is a folder the
+    // other tests and the run before this one write to as well.
+    Cache::flush();
 
     Route::middleware('web')->group(ClosedPanel::routes());
 });
@@ -59,6 +64,12 @@ it('refuses a wrong password, then signs the person in and out', function (): vo
         ->click('button[type=submit]')
         ->assertPathIs('/closed')
         ->assertPresent('.trama-user-menu-trigger');
+
+    // The menu is opened by a script, and the scripts of a panel start after the
+    // page is drawn: a click that arrives before that does nothing. The button
+    // is in the HTML from the start, so being there is not being ready. What
+    // says the script reached the menu is that it uncovered the panel of it.
+    $page->page()->waitForSelector('.fi-user-menu .fi-dropdown-panel:not([x-cloak])', ['state' => 'attached']);
 
     $page->click('.trama-user-menu-trigger')
         ->assertSee('Ana Souza')

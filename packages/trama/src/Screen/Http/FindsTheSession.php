@@ -7,18 +7,29 @@ namespace Trama\Screen\Http;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Instantiator;
+use Trama\Record\Recording;
+use Trama\Record\Recordings;
+use Trama\Record\SentElsewhere;
 use Trama\Screen\Auth\CurrentSession;
 use Trama\Screen\Auth\SessionGuard;
+use Trama\Screen\Debug\DebugSwitch;
 use Trama\Screen\Panel\Panel;
+use Trama\Screen\Panel\PanelRoutes;
+use Trama\Screen\Plugin\LedHere;
 
 /**
  * The one step Trama puts in front of the middleware of a page. It guards
  * nothing: it finds who is signed in to the panel and leaves it with the
  * request, where CurrentSession reads it. So every middleware declared for
  * the page sees the same, wherever it is written in the list.
+ *
+ * It is also where the record of the request starts, when the request is the
+ * opening of a page. For the update of a block the record is the one of that
+ * block, started by the block.
  *
  * @internal
  */
@@ -27,6 +38,10 @@ final readonly class FindsTheSession
     public function __construct(
         private Instantiator $instantiator,
         private SessionGuard $sessions,
+        private Recordings $recordings,
+        private DebugSwitch $debug,
+        private MiddlewareTrail $trail,
+        private LedHere $ledHere,
     ) {}
 
     /**
@@ -42,12 +57,30 @@ final readonly class FindsTheSession
 
         $panel = $this->instantiator->make($panelClass);
 
+        // A block that is updated brought its own record and its own progress. A page that opens starts them here,
+        // before the session is found: an exchange of the token is part of the request.
+        $recording = Recording::of($request);
+        $opensAPage = $recording === null;
+
+        if ($recording === null) {
+            $pageClass = $request->route(PanelRoutes::PAGE);
+            $recording = $this->recordings->start($request, $panelClass, is_string($pageClass) ? $pageClass : null, null);
+
+            $request->attributes->set(Recording::ATTRIBUTE, $recording);
+            $request->attributes->set(Progress::ATTRIBUTE, new Progress);
+        }
+
         // Null in a panel with no login, and with nobody signed in.
         $session = $this->sessions->sessionOf($request, $panel);
 
         $request->attributes->set(CurrentSession::FOUND, $session);
+        $recording->foundSignedIn($session);
 
         $response = $next($request);
+
+        if ($opensAPage) {
+            $this->keepTheWayThatLedAway($request, $panel, $recording, $response);
+        }
 
         // The API said, in the middle of the request, that the token is no longer good.
         if ($session === null || ! property_exists($response, 'exception') || ! $response->exception instanceof UnauthenticatedException) {
@@ -62,5 +95,28 @@ final readonly class FindsTheSession
         $this->sessions->afterTheApiRefused($request, $panel, $session);
 
         return $request->isMethod('GET') ? new RedirectResponse($request->getRequestUri()) : $response;
+    }
+
+    /**
+     * The request answered with a redirect, so it is never drawn: a
+     * middleware answered it, or the page, or a screen of Trama such as the
+     * gallery. For a panel the debug plugin watches, its record waits in the
+     * session for the page the person ends up on. Anywhere else nothing is done.
+     */
+    private function keepTheWayThatLedAway(Request $request, Panel $panel, Recording $recording, Response $response): void
+    {
+        $progress = Progress::of($request);
+        $route = $request->route();
+
+        $location = $response->headers->get('Location');
+
+        if (! $response->isRedirection() || ! is_string($location) || $progress === null || ! $route instanceof Route || ! $this->debug->watches($panel)) {
+            return;
+        }
+
+        // When the request arrived, every middleware passed and what they guard answered.
+        $steps = $this->trail->ofRoute($route, $progress, $progress->hasArrived() ? null : $response);
+
+        $this->ledHere->keep($request, $panel, $recording->record($steps, new SentElsewhere(Recording::pathOf($location))));
     }
 }

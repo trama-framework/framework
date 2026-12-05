@@ -18,6 +18,7 @@ use Trama\Screen\Gallery\GalleryPageData;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
+use Trama\Screen\Plugin\PluginFooters;
 
 /**
  * The gallery: every component of Trama working, in its states, in the look
@@ -33,6 +34,7 @@ final readonly class GalleryController
         private UrlGenerator $url,
         private PanelShell $shell,
         private GalleryIndex $index,
+        private PluginFooters $footers,
     ) {}
 
     public function __invoke(Request $request): View|RedirectResponse
@@ -42,6 +44,9 @@ final readonly class GalleryController
         if (! is_string($panelClass) || ! is_a($panelClass, Panel::class, true)) {
             throw new NotFoundHttpException;
         }
+
+        // Every middleware of the panel let the request through.
+        Progress::of($request)?->arrived();
 
         $panel = $this->instantiator->make($panelClass);
         $route = 'trama.'.PanelRoutes::key($panel).'.gallery';
@@ -83,6 +88,7 @@ final readonly class GalleryController
                 shell: $this->shell->data($panel, $this->instantiator->make($story)->title().' · Gallery', CurrentSession::from($request)),
                 sections: $sections,
                 story: $slug,
+                footer: $this->footers->ofPage($request, $panel),
             ),
         ]);
     }

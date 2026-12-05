@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Record;
+
+/**
+ * What happened in one request of a panel: the opening of a page, or the
+ * update of one block. Trama fills it as it works, and it is read-only for
+ * whoever receives it. A plugin receives it in footer().
+ *
+ * Who is signed in is here as a summary with no token.
+ */
+final readonly class RequestRecord
+{
+    /**
+     * @param  string  $traceId  the code of the request, the same on every line of the log and on every call to an API
+     * @param  string  $method  the HTTP method of the request
+     * @param  string  $address  the path that was asked for, without its query: a query can carry a code or a token, as the return of a login does
+     * @param  ?string  $panelClass  the panel the request is for
+     * @param  ?string  $pageClass  the page, or null on a screen that is not a page, such as the gallery
+     * @param  ?string  $block  the block that was updated, or null on the opening of a page
+     * @param  float  $durationMs  how long the request took, up to the moment the record was read
+     * @param  list<MiddlewareStep>  $middleware  each middleware declared for the page that ran, and what it answered
+     * @param  ?SignedIn  $signedIn  who is signed in to the panel, or null for nobody
+     * @param  list<ApiCall>  $apiCalls  the calls made to an API, in the order they were made
+     * @param  list<LogLine>  $logs  the lines Trama wrote to the log
+     * @param  list<RequestRecord>  $ledHere  the redirects that led to this page, oldest first
+     * @param  RequestEnd  $end  how the request ended: it drew, or it sent the person elsewhere
+     */
+    public function __construct(
+        public string $traceId,
+        public string $method,
+        public string $address,
+        public ?string $panelClass,
+        public ?string $pageClass,
+        public ?string $block,
+        public float $durationMs,
+        public array $middleware,
+        public ?SignedIn $signedIn,
+        public array $apiCalls,
+        public array $logs,
+        public array $ledHere,
+        public RequestEnd $end,
+    ) {}
+}

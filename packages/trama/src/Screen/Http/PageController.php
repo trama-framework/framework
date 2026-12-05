@@ -26,6 +26,7 @@ use Trama\Screen\Page\WelcomePageData;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
+use Trama\Screen\Plugin\PluginFooters;
 
 /**
  * Opens a page of a panel: its title and its blocks, inside the shell. The
@@ -46,6 +47,7 @@ final readonly class PageController
         private Router $router,
         private UrlGenerator $url,
         private Application $application,
+        private PluginFooters $footers,
     ) {}
 
     public function __invoke(Request $request): View
@@ -57,6 +59,9 @@ final readonly class PageController
             throw new NotFoundHttpException;
         }
 
+        // Every middleware of the page let the request through.
+        Progress::of($request)?->arrived();
+
         // Who is signed in to the panel, found before the middleware of the page ran. Nobody, on an open page, is not a fault.
         $session = CurrentSession::from($request);
 
@@ -67,7 +72,7 @@ final readonly class PageController
 
         // The welcome page has no blocks: its content is drawn here, by a view of its own.
         if ($page instanceof WelcomePage) {
-            return $this->welcome($panel, $title, $session);
+            return $this->welcome($request, $panel, $title, $session);
         }
 
         $blocks = [];
@@ -89,11 +94,12 @@ final readonly class PageController
                 menu: $this->menu->data($panel, $pageClass),
                 title: $title,
                 blocks: $blocks,
+                footer: $this->footers->ofPage($request, $panel),
             ),
         ]);
     }
 
-    private function welcome(Panel $panel, string $title, ?Session $session): View
+    private function welcome(Request $request, Panel $panel, string $title, ?Session $session): View
     {
         $gallery = 'trama.'.PanelRoutes::key($panel).'.gallery';
 
@@ -108,6 +114,7 @@ final readonly class PageController
                 documentationUrl: self::DOCUMENTATION.($this->application->getLocale() === 'pt_BR' ? 'pt-br/' : ''),
                 // The gallery has an address only in debug mode, when its route was registered.
                 galleryUrl: $this->router->has($gallery) ? $this->url->route($gallery) : null,
+                footer: $this->footers->ofPage($request, $panel),
             ),
         ]);
     }

@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Menu;
 
-use Illuminate\Contracts\Config\Repository;
-use Illuminate\Contracts\Routing\UrlGenerator;
-use Illuminate\Routing\Router;
 use LogicException;
-use Trama\Screen\Icon\Icon;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelPages;
-use Trama\Screen\Panel\PanelRoutes;
 
 /**
  * Builds what the sidebar receives to draw the menu of a panel.
@@ -26,9 +21,6 @@ final readonly class PanelMenu
     public function __construct(
         private PanelPages $pages,
         private IconRenderer $icons,
-        private UrlGenerator $url,
-        private Repository $config,
-        private Router $router,
     ) {}
 
     /**
@@ -57,17 +49,6 @@ final readonly class PanelMenu
             $groups[] = new MenuGroupViewData(
                 $entry->label,
                 array_map(fn (MenuItem $item): MenuItemViewData => $this->item($item, $urls, $currentPageClass), $entry->items),
-            );
-        }
-
-        // Every component in its states, for whoever builds the panel. Not for production,
-        // and only where the gallery has an address: it is registered in debug mode.
-        if ($this->config->get('app.debug') === true && $this->router->has($gallery = 'trama.'.PanelRoutes::key($panel).'.gallery')) {
-            $loose[] = new MenuItemViewData(
-                label: 'Gallery',
-                url: $this->url->route($gallery),
-                icon: $this->icons->render(Icon::Swatch, IconSize::Large),
-                current: false,
             );
         }
 

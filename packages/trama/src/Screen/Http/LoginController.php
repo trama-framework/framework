@@ -16,7 +16,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Session;
 use Trama\Instantiator;
+use Trama\Record\Recording;
+use Trama\Record\Recordings;
+use Trama\Record\SentElsewhere;
 use Trama\Screen\Auth\Authenticator;
+use Trama\Screen\Auth\Authenticators;
 use Trama\Screen\Auth\CallbackData;
 use Trama\Screen\Auth\Credentials;
 use Trama\Screen\Auth\FormAuthenticator;
@@ -24,9 +28,11 @@ use Trama\Screen\Auth\LoginViewData;
 use Trama\Screen\Auth\PanelSessions;
 use Trama\Screen\Auth\RedirectAuthenticator;
 use Trama\Screen\Auth\SessionGuard;
+use Trama\Screen\Debug\DebugSwitch;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
+use Trama\Screen\Plugin\LedHere;
 
 /**
  * The login page of a panel, and what happens when it is sent, or when the
@@ -53,6 +59,10 @@ final readonly class LoginController
         private PanelSessions $sessions,
         private RateLimiter $limiter,
         private SessionGuard $guard,
+        private Authenticators $authenticators,
+        private Recordings $recordings,
+        private DebugSwitch $debug,
+        private LedHere $ledHere,
     ) {}
 
     public function show(Request $request): View|RedirectResponse
@@ -160,12 +170,18 @@ final readonly class LoginController
             throw new NotFoundHttpException;
         }
 
+        // The query of the return carries a code, sometimes a token. It is read once, here, and taken off the
+        // request: the session middleware of Laravel keeps the full address of every page as the previous one.
+        $query = $request->query();
+        $request->query->replace([]);
+        $request->server->set('QUERY_STRING', '');
+
         // The state is good for one return. Without it, anybody could finish
         // a login in the browser of a person with an answer of their own.
         $left = $request->session()->pull("trama.login.state.{$key}");
         $left = is_array($left) ? $left : [];
         $sent = $left['state'] ?? null;
-        $back = $request->query('state');
+        $back = $query['state'] ?? null;
 
         if (! is_string($sent) || ! is_string($back) || ! hash_equals($sent, $back)) {
             return $this->back($request, $panel, '', $this->text('unconfirmed'), null);
@@ -183,7 +199,7 @@ final readonly class LoginController
         $this->limiter->hit($attemptsOfTheAddress, self::PAUSE_IN_SECONDS);
 
         try {
-            $session = $authenticator->loginFromCallback(new CallbackData($request->query(), $this->url->route("trama.{$key}.login.callback")));
+            $session = $authenticator->loginFromCallback(new CallbackData($query, $this->url->route("trama.{$key}.login.callback")));
         } catch (ApiException $exception) {
             return $this->back($request, $panel, '', $exception->getMessage(), $redirectTo);
         }
@@ -204,7 +220,7 @@ final readonly class LoginController
         $request->session()->regenerateToken();
         $this->sessions->put($request, $key, $session);
 
-        return new RedirectResponse($redirectTo ?? $this->afterLogin($key, $authenticator, $session));
+        return $this->keptOnTheWay($request, $panel, new RedirectResponse($redirectTo ?? $this->afterLogin($key, $authenticator, $session)));
     }
 
     /** Where the authenticator says a login leads, always under the address of the panel. */
@@ -229,7 +245,24 @@ final readonly class LoginController
 
         $login = $this->url->route('trama.'.PanelRoutes::key($panel).'.login');
 
-        return new RedirectResponse($redirectTo === null ? $login : $login.'?'.SessionGuard::REDIRECT_TO.'='.rawurlencode($redirectTo));
+        return $this->keptOnTheWay($request, $panel, new RedirectResponse($redirectTo === null ? $login : $login.'?'.SessionGuard::REDIRECT_TO.'='.rawurlencode($redirectTo)));
+    }
+
+    /**
+     * A login ends in a redirect, and the login page draws no panel. For a
+     * panel the debug plugin watches, the record of the request, with the call
+     * of the login, waits for the first page that draws.
+     */
+    private function keptOnTheWay(Request $request, Panel $panel, RedirectResponse $redirect): RedirectResponse
+    {
+        $recording = Recording::of($request);
+
+        if ($recording !== null && $this->debug->watches($panel)) {
+            // No middleware is declared for the login: there are no steps, and the login sent the person on.
+            $this->ledHere->keep($request, $panel, $recording->record([], new SentElsewhere(Recording::pathOf($redirect->getTargetUrl()))));
+        }
+
+        return $redirect;
     }
 
     /** An address of the login, carrying where the person was going when that is an address of the panel. */
@@ -252,13 +285,12 @@ final readonly class LoginController
         }
 
         $panel = $this->instantiator->make($panelClass);
-        $authenticator = $panel->authenticator();
 
-        if ($authenticator === null) {
-            throw new NotFoundHttpException;
-        }
+        // The calls of a login are in the record of this request, with its trace id, and in the log.
+        $authenticator = $this->authenticators->of($panel, $this->recordings->of($request, $panelClass))
+            ?? throw new NotFoundHttpException;
 
-        return [$panel, PanelRoutes::key($panel), $this->instantiator->make($authenticator)];
+        return [$panel, PanelRoutes::key($panel), $authenticator];
     }
 
     /**

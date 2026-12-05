@@ -16,12 +16,14 @@ use Livewire\Livewire;
 use Trama\Screen\Auth\CurrentSession;
 use Trama\Screen\Auth\PanelSessions;
 use Trama\Screen\Auth\RequireSession;
+use Trama\Screen\Block\PageGuard;
 use Trama\Screen\Http\FindsTheSession;
 use Trama\Screen\Page\WelcomePage;
 use Trama\Screen\Resource\RouteFactory;
 use Trama\Tests\Fixtures\Data\DemoApi;
 use Trama\Tests\Fixtures\Guards\Mark;
 use Trama\Tests\Fixtures\Guards\OnlyWhoMayDelete;
+use Trama\Tests\Fixtures\Guards\WritesItsPlace;
 use Trama\Tests\Fixtures\Pages\CountingBlock;
 use Trama\Tests\Fixtures\Pages\CustomerListPage;
 use Trama\Tests\Fixtures\Pages\DeskPanel;
@@ -29,6 +31,7 @@ use Trama\Tests\Fixtures\Pages\EmptyPage;
 use Trama\Tests\Fixtures\Pages\MixedPanel;
 use Trama\Tests\Fixtures\Pages\OpenPage;
 use Trama\Tests\Fixtures\Pages\PickyPage;
+use Trama\Tests\Fixtures\Pages\TwinPanel;
 use Trama\Tests\Fixtures\Pages\VipPage;
 use Trama\Tests\Fixtures\Pages\WrongPanel;
 
@@ -615,5 +618,75 @@ describe('the welcome page', function (): void {
         $this->post('/wrong/login?redirectTo=%2Fwrong', ['email' => 'ana@example.com', 'password' => 'trama-demo'])->assertRedirect('/wrong');
 
         $this->get('/wrong')->assertOk()->assertSee('The loom is set.')->assertSee('trama-user-menu-trigger');
+    });
+});
+
+/*
+ * A page can be on several routes of a panel, each with its own middleware.
+ * A block is guarded by the route it was drawn on, and by nothing of another
+ * route of the same page.
+ */
+describe('one page on several routes', function (): void {
+    beforeEach(function (): void {
+        Route::middleware('web')->group(TwinPanel::routes());
+    });
+
+    it('guards the block of each route with the middleware of its own route, in one request, whichever comes first', function (bool $keptFirst): void {
+        test()->post('/twin/login', ['email' => 'ana@example.com', 'password' => 'trama-demo'])->assertRedirect();
+
+        $free = blocksOf('/twin/free')[0];
+        $kept = blocksOf('/twin/kept')[0];
+
+        expect(json_decode($free, true)['data']['pageRoute'])->toBe('twin/free')
+            ->and(json_decode($kept, true)['data']['pageRoute'])->toBe('twin/kept')
+            ->and(json_decode($kept, true)['data']['pageClass'])->toBe(json_decode($free, true)['data']['pageClass']);
+
+        // Nobody is signed in any more. The open route still lets its block through, the other one does not.
+        test()->withCredentials()->withCookie(session()->getName(), session()->getId())->post('/twin/logout')->assertRedirect();
+
+        $response = updateBlocks($keptFirst ? [$kept, $free] : [$free, $kept])->assertOk();
+
+        [$ofKept, $ofFree] = $keptFirst ? [0, 1] : [1, 0];
+
+        expect($response->json("components.{$ofFree}.effects.html"))->toContain('Hello, whoever you are')
+            ->and($response->json("components.{$ofFree}.effects.redirect"))->toBeNull()
+            // Sent to the login, to come back to its own route, not to the other one.
+            ->and($response->json("components.{$ofKept}.effects.redirect"))->toBe('http://localhost/twin/login?redirectTo=%2Ftwin%2Fkept')
+            ->and($response->json("components.{$ofKept}.effects.html"))->toBeNull();
+    })->with(['the guarded block first' => true, 'the open block first' => false]);
+
+    it('refuses a state that names the route of the other, and a route the panel did not register for the page', function (): void {
+        test()->post('/twin/login', ['email' => 'ana@example.com', 'password' => 'trama-demo'])->assertRedirect();
+
+        $kept = blocksOf('/twin/kept')[0];
+
+        // Sent by the browser: the state is locked.
+        $this->postJson(app('livewire')->getUpdateUri(), [
+            'components' => [['snapshot' => $kept, 'updates' => ['pageRoute' => 'twin/free'], 'calls' => []]],
+        ], ['X-Livewire' => '1'])->assertStatus(419);
+
+        // And a block placed by hand with a route that is not one of its page stops with a fault that says so.
+        $this->withoutExceptionHandling();
+
+        expect(fn () => app(PageGuard::class)->pass(request(), TwinPanel::class, PickyPage::class, 'twin/login', aRecording(), false))
+            ->toThrow(LogicException::class, 'registered no such route for that page');
+    });
+
+    it('runs a middleware the application gave a priority in the same position on the page and on the update of its block', function (): void {
+        // A project gave one of its guards a priority, ahead of where bindings are replaced. The router moves it up.
+        $router = app('router');
+        array_splice($router->middlewarePriority, (int) array_search(SubstituteBindings::class, $router->middlewarePriority, true), 0, [WritesItsPlace::class]);
+
+        config()->set('seen', []);
+        $block = blocksOf('/twin/sorted')[0];
+        $onThePage = array_column(config('seen'), 'mark');
+
+        config()->set('seen', []);
+        updateBlocks([$block])->assertOk();
+        $onTheBlock = array_column(config('seen'), 'mark');
+
+        // Written third, run first: on the page because of what surrounds the panel, and on the block all the same.
+        expect($onThePage)->toBe(['with a priority', 'panel', 'before', 'after'])
+            ->and($onTheBlock)->toBe($onThePage);
     });
 });

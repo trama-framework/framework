@@ -21,6 +21,7 @@ final class WrongPanel extends Panel
      * @param  ?Closure(RouteFactory): array<mixed>  $pages
      * @param  ?Closure(MenuFactory): array<mixed>  $menu
      * @param  list<string>  $middleware
+     * @param  list<class-string>  $plugins
      */
     public function __construct(
         private readonly array $resources = [],
@@ -28,6 +29,7 @@ final class WrongPanel extends Panel
         private readonly ?Closure $menu = null,
         private readonly bool $login = true,
         private readonly array $middleware = [],
+        private readonly array $plugins = [],
     ) {}
 
     public function path(): string
@@ -43,6 +45,11 @@ final class WrongPanel extends Panel
     public function middleware(): array
     {
         return $this->middleware;
+    }
+
+    public function plugins(): array
+    {
+        return $this->plugins;
     }
 
     public function resources(): array

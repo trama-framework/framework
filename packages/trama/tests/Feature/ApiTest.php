@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Events\RequestSending;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
-use Psr\Log\LoggerInterface;
 use Trama\Data\Api\Api;
 use Trama\Data\Api\ApiContract;
 use Trama\Data\Api\ApiException;
@@ -22,6 +24,8 @@ use Trama\Data\Environment;
 use Trama\Data\Session;
 use Trama\Data\SortDirection;
 use Trama\Data\User;
+use Trama\Record\Recording;
+use Trama\Screen\Debug\DebugPlugin;
 use Trama\Tests\Fixtures\Data\DemoApi;
 
 /*
@@ -29,14 +33,15 @@ use Trama\Tests\Fixtures\Data\DemoApi;
  * cannot be made to answer on a read (403, 409, 422, 500) is faked.
  */
 
-function api(?Session $session = null, ?ApiContract $contract = null): Api
+function api(?Session $session = null, ?ApiContract $contract = null, ?Recording $recording = null): Api
 {
     return new Api(
         app(Factory::class),
         app(Translator::class),
         $contract ?? app(TramaApiContract::class),
         $session ?? DemoApi::signIn(DemoApi::EVERYTHING),
-        app(LoggerInterface::class),
+        $recording ?? aRecording(),
+        'Acme\\CustomerSource',
     );
 }
 
@@ -272,4 +277,177 @@ it('names the variable that says where the API is, when it is not set', function
 
     expect(fn () => api(nobody(), $elsewhere)->getOne('/invoices/1'))
         ->toThrow(RuntimeException::class, 'The environment variable [BILLING_API_URL] is not set.');
+});
+
+it('writes one api_call line for a read that was tried again, with its tries, from the record', function (): void {
+    Sleep::fake();
+    Log::spy();
+    Http::fake(['*' => Http::sequence()
+        ->push(['detail' => 'Down.'], 503)
+        ->push(['id' => 1, 'name' => 'Ada Lovelace'])]);
+
+    $recording = aRecording();
+
+    api(nobody(), recording: $recording)->getOne('/customers/1?expand=group');
+
+    $record = $recording->record([]);
+
+    expect($record->apiCalls)->toHaveCount(1)
+        ->and($record->apiCalls[0]->tries)->toBe(2)
+        ->and($record->apiCalls[0]->status)->toBe(200)
+        ->and($record->apiCalls[0]->path)->toBe('/customers/1')
+        ->and($record->apiCalls[0]->source)->toBe('Acme\\CustomerSource')
+        ->and($record->apiCalls[0]->problem)->toBeNull()
+        // One line for the call, however many times it was tried: no line for the try that failed.
+        ->and($record->logs)->toHaveCount(1)
+        ->and($record->logs[0]->level)->toBe('info')
+        ->and($record->logs[0]->event)->toBe('api_call')
+        ->and(array_keys($record->logs[0]->fields))->toBe(['trace_id', 'source', 'method', 'path', 'status', 'latency_ms', 'tries'])
+        ->and($record->logs[0]->fields)->toMatchArray(['trace_id' => '4bf92f3577b34da6a3ce929d0e0e4736', 'source' => 'Acme\\CustomerSource', 'method' => 'GET', 'path' => '/customers/1', 'status' => 200, 'tries' => 2])
+        ->and($record->logs[0]->fields['latency_ms'])->toBeInt();
+
+    // The line written is the line kept.
+    Log::shouldHaveReceived('log')->once()->with('info', 'api_call', $record->logs[0]->fields);
+    Log::shouldNotHaveReceived('warning');
+
+    // And the debug panel shows it so.
+    config()->set('app.debug', true);
+
+    $footer = app(DebugPlugin::class)->footer($record);
+
+    expect(preg_replace('/\s+/', ' ', view($footer->view, ['data' => $footer->data])->render()))
+        ->toContain('<td>/customers/1</td> <td>200</td>')
+        ->toContain('<td>2</td>')
+        ->toContain('<td>info</td> <td>api_call</td> <td>trace_id=4bf92f3577b34da6a3ce929d0e0e4736 source=Acme\\CustomerSource method=GET path=/customers/1 status=200 latency_ms='.$record->logs[0]->fields['latency_ms'].' tries=2</td>');
+});
+
+it('writes an api_error line, after the api_call line, for a call the API refused', function (): void {
+    Log::spy();
+    Http::fake(['*' => Http::response(['detail' => 'Customer was changed by someone else.'], 409)]);
+
+    $recording = aRecording();
+
+    expect(fn () => api(nobody(), recording: $recording)->getOne('/customers/15'))->toThrow(ConflictException::class);
+
+    $logs = $recording->record([])->logs;
+
+    expect(array_map(static fn ($line): array => [$line->level, $line->event], $logs))->toBe([['info', 'api_call'], ['error', 'api_error']])
+        ->and($logs[0]->fields)->toMatchArray(['status' => 409, 'tries' => 1])
+        ->and($logs[1]->fields)->toBe([
+            'trace_id' => '4bf92f3577b34da6a3ce929d0e0e4736',
+            'source' => 'Acme\\CustomerSource',
+            'method' => 'GET',
+            'path' => '/customers/15',
+            'status' => 409,
+            'exception' => 'ConflictException',
+            'message' => 'Customer was changed by someone else.',
+        ]);
+
+    Log::shouldHaveReceived('log')->with('error', 'api_error', $logs[1]->fields)->once();
+});
+
+it('writes an api_error line for a call the API did not answer, with every try', function (): void {
+    Sleep::fake();
+    Http::fake(fn () => throw new ConnectionException('Nobody there.'));
+
+    $recording = aRecording();
+
+    expect(fn () => api(nobody(), recording: $recording)->getOne('/customers/1'))->toThrow(ApiException::class);
+
+    $record = $recording->record([]);
+
+    expect($record->apiCalls)->toHaveCount(1)
+        ->and($record->apiCalls[0]->status)->toBe(0)
+        ->and($record->apiCalls[0]->tries)->toBe(2)
+        ->and(array_column($record->logs, 'event'))->toBe(['api_call', 'api_error'])
+        ->and($record->logs[1]->fields)->toMatchArray(['status' => 0, 'exception' => 'ApiException', 'message' => 'The service did not answer. Try again in a moment.']);
+});
+
+const TRACEPARENT = '/^00-(?!0{32})([0-9a-f]{32})-(?!0{16})([0-9a-f]{16})-01$/';
+
+it('sends the trace id of the request in a traceparent of W3C Trace Context, whatever the headers of the contract say', function (): void {
+    Http::fake(['*' => Http::response(['id' => 1, 'name' => 'Ada Lovelace'])]);
+
+    $loud = new class(new Environment) extends TramaApiContract
+    {
+        public function baseUrl(): string
+        {
+            return 'http://api.test';
+        }
+
+        public function headers(Session $session): array
+        {
+            return [...parent::headers($session), 'traceparent' => '00-11111111111111111111111111111111-2222222222222222-01'];
+        }
+    };
+
+    $recording = aRecording();
+
+    api(nobody(), $loud, $recording)->getOne('/customers/1');
+
+    $record = $recording->record([]);
+
+    Http::assertSent(function ($request) use ($record): bool {
+        expect($request->header('traceparent'))->toHaveCount(1)
+            ->and(preg_match(TRACEPARENT, $request->header('traceparent')[0], $parts))->toBe(1)
+            // The trace id of the header is the one of the record and of the line of the log, and the span is the one of the call.
+            ->and($parts[1])->toBe($record->traceId)
+            ->and($parts[1])->toBe($record->logs[0]->fields['trace_id'])
+            ->and($record->apiCalls[0]->spanIds)->toBe([$parts[2]])
+            ->and($request->hasHeader('X-Trace-Id'))->toBeFalse();
+
+        return true;
+    });
+});
+
+it('gives every call of one request the same trace id and a span id of its own, each try included', function (): void {
+    Sleep::fake();
+    Http::fake(['*' => Http::sequence()
+        ->push(['id' => 1, 'name' => 'Ada Lovelace'])
+        ->push(['detail' => 'Down.'], 503)
+        ->push(['id' => 2, 'name' => 'Alan Turing'])]);
+
+    $sent = new ArrayObject;
+    Event::listen(function (RequestSending $sending) use ($sent): void {
+        preg_match(TRACEPARENT, $sending->request->header('traceparent')[0] ?? '', $parts);
+        $sent[] = [$parts[1] ?? null, $parts[2] ?? null];
+    });
+
+    $recording = aRecording();
+    $api = api(nobody(), recording: $recording);
+
+    $api->getOne('/customers/1');
+    $api->getOne('/customers/2');
+
+    $calls = $recording->record([])->apiCalls;
+
+    expect($sent)->toHaveCount(3)
+        ->and(array_unique(array_column($sent->getArrayCopy(), 0)))->toBe([$recording->traceId])
+        ->and(array_unique(array_column($sent->getArrayCopy(), 1)))->toHaveCount(3)
+        ->and($calls[0]->spanIds)->toBe([$sent[0][1]])
+        ->and($calls[1]->spanIds)->toBe([$sent[1][1], $sent[2][1]]);
+});
+
+it('takes the token out of what an API answered, should the API have repeated it, and keeps the path without its query', function (): void {
+    Http::fake(['*' => Http::response(['detail' => 'The token planted-token-7f3a9c1e5b2d may not read this.'], 403)]);
+
+    $recording = aRecording();
+    $session = new Session('planted-token-7f3a9c1e5b2d', null, new User('1', 'Ana Souza', 'ana@example.com'), []);
+
+    expect(fn () => api($session, recording: $recording)->getOne('/customers/1?secret=1'))->toThrow(ForbiddenException::class);
+
+    $record = $recording->record([]);
+
+    expect($record->apiCalls[0]->problem)->toBe('The token [token] may not read this.')
+        ->and($record->apiCalls[0]->status)->toBe(403)
+        ->and($record->apiCalls[0]->path)->toBe('/customers/1')
+        ->and(serialize($record))->not->toContain('planted-token-7f3a9c1e5b2d');
+
+    config()->set('app.debug', true);
+
+    $footer = app(DebugPlugin::class)->footer($record);
+
+    expect(view($footer->view, ['data' => $footer->data])->render())
+        ->toContain('The token [token] may not read this.', '403')
+        ->not->toContain('planted-token-7f3a9c1e5b2d');
 });

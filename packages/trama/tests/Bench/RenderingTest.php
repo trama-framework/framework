@@ -14,6 +14,9 @@ use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Table\TableRenderer;
 use Trama\Tests\Fixtures\Pages\ShopPanel;
+use Trama\Tests\Fixtures\Plugins\DebugShopPanel;
+use Trama\Tests\Fixtures\Plugins\SilentShopPanel;
+use Trama\Tests\Fixtures\Plugins\SupportedShopPanel;
 
 /*
  * How long the server takes to draw a table, a field and a page with its
@@ -111,6 +114,10 @@ function benchSelects(int $fields): string
  * A panel with a menu and a page with one table block, for somebody signed
  * in, over an API that answers at once with 25 records: what is measured is
  * the request to the page, from the route to the HTML, and not the network.
+ *
+ * The same shop is there twice more with the debug plugin named: once
+ * registered in debug mode, where the plugin draws, and once outside it,
+ * where naming the plugin has to cost nothing.
  */
 function benchPanel(): void
 {
@@ -118,6 +125,15 @@ function benchPanel(): void
     config()->set('cache.default', 'file');
 
     Route::middleware('web')->group(ShopPanel::routes());
+    Route::middleware('web')->group(SilentShopPanel::routes());
+    Route::middleware('web')->group(SupportedShopPanel::routes());
+
+    // The plugin of the support code is a file of the demo, with its view.
+    view()->addLocation((string) realpath(__DIR__.'/../../../../demo/resources/views'));
+
+    config()->set('app.debug', true);
+    Route::middleware('web')->group(DebugShopPanel::routes());
+    config()->set('app.debug', false);
 
     $records = [];
 
@@ -139,9 +155,31 @@ function benchPanel(): void
         '_meta' => ['pagination' => ['total' => 64, 'page' => 1, 'page_size' => 25, 'total_pages' => 3], 'can' => ['create' => true]],
     ])]);
 
-    session()->put(PanelSessions::key('shop'), app(PanelSessions::class)->sealed(
-        new Session('a-token', null, new User('1', 'Ana Souza', 'ana@example.com'), ['*']),
-    ));
+    foreach (['shop', 'silent-shop', 'debug-shop', 'supported-shop'] as $panel) {
+        session()->put(PanelSessions::key($panel), app(PanelSessions::class)->sealed(
+            new Session('a-token', null, new User('1', 'Ana Souza', 'ana@example.com'), ['*']),
+        ));
+    }
+}
+
+/** The state of the table block of a page, as the page hands it out. */
+function benchSnapshot(string $address): string
+{
+    preg_match('/wire:snapshot="([^"]+)"/', benchPage($address), $found);
+
+    return html_entity_decode($found[1] ?? '', ENT_QUOTES);
+}
+
+/** Something drawn in debug mode, which is then left as it was. */
+function inDebugMode(Closure $draw): string
+{
+    config()->set('app.debug', true);
+
+    try {
+        return $draw();
+    } finally {
+        config()->set('app.debug', false);
+    }
 }
 
 /**
@@ -163,8 +201,9 @@ function benchPage(string $address): string
 it('draws within its budget', function (): void {
     benchPanel();
 
-    preg_match('/wire:snapshot="([^"]+)"/', benchPage('/shop/customers'), $found);
-    $snapshot = html_entity_decode($found[1] ?? '', ENT_QUOTES);
+    $snapshot = benchSnapshot('/shop/customers');
+    $silentSnapshot = benchSnapshot('/silent-shop/customers');
+    $debugSnapshot = inDebugMode(fn (): string => benchSnapshot('/debug-shop/customers'));
 
     /** @var array<string, array{draw: Closure, milliseconds: float, bytes: int}> $cases what is drawn, and the most it may take and weigh */
     $cases = [
@@ -176,6 +215,27 @@ it('draws within its budget', function (): void {
         'Request to a page, its shell and its menu, no block' => ['draw' => fn (): string => benchPage('/shop/empty'), 'milliseconds' => 5.0, 'bytes' => 27_000],
         'Request to a page with one table block, 25 rows and 3 columns' => ['draw' => fn (): string => benchPage('/shop/customers'), 'milliseconds' => 9.0, 'bytes' => 43_000],
         'Update of that table block, one request' => ['draw' => fn (): string => benchBlockUpdate($snapshot), 'milliseconds' => 6.0, 'bytes' => 20_000],
+        // The debug plugin. Outside debug mode, naming it changes neither the page nor its size.
+        'That page, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchPage('/silent-shop/customers'), 'milliseconds' => 9.0, 'bytes' => 43_000],
+        'That update, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchBlockUpdate($silentSnapshot), 'milliseconds' => 6.0, 'bytes' => 20_000],
+        'That page, in debug mode, no plugin' => ['draw' => fn (): string => inDebugMode(fn (): string => benchPage('/shop/customers')), 'milliseconds' => 9.0, 'bytes' => 43_000],
+        'That page, in debug mode, the debug plugin named' => ['draw' => fn (): string => inDebugMode(fn (): string => benchPage('/debug-shop/customers')), 'milliseconds' => 11.0, 'bytes' => 50_000],
+        'That update, in debug mode, no plugin' => ['draw' => fn (): string => inDebugMode(fn (): string => benchBlockUpdate($snapshot)), 'milliseconds' => 6.0, 'bytes' => 20_000],
+        // A plugin of a project that draws in every environment: the support code of the demo.
+        'That page, with the support code of the demo' => ['draw' => fn (): string => benchPage('/supported-shop/customers'), 'milliseconds' => 9.0, 'bytes' => 43_000],
+        'That update, in debug mode, the debug plugin named' => ['draw' => fn (): string => inDebugMode(fn (): string => benchBlockUpdate($debugSnapshot)), 'milliseconds' => 7.0, 'bytes' => 25_000],
+    ];
+
+    // The most the debug plugin may add to the same thing without it. Two medians of the same request differ by up
+    // to 0.4 ms from one run to the next on one machine, so a budget under that would fail by chance: outside debug
+    // mode, where naming the plugin has to cost nothing, the budget is that noise and no more.
+    /** @var array<string, array{with: string, without: string, milliseconds: float}> $differences */
+    $differences = [
+        'The debug plugin on a page, in debug mode' => ['with' => 'That page, in debug mode, the debug plugin named', 'without' => 'That page, in debug mode, no plugin', 'milliseconds' => 2.0],
+        'The debug plugin on an update, in debug mode' => ['with' => 'That update, in debug mode, the debug plugin named', 'without' => 'That update, in debug mode, no plugin', 'milliseconds' => 1.0],
+        'The debug plugin named on a page, outside debug mode' => ['with' => 'That page, the debug plugin named, outside debug mode', 'without' => 'Request to a page with one table block, 25 rows and 3 columns', 'milliseconds' => 0.5],
+        'The support code of the demo on a page' => ['with' => 'That page, with the support code of the demo', 'without' => 'Request to a page with one table block, 25 rows and 3 columns', 'milliseconds' => 0.5],
+        'The debug plugin named on an update, outside debug mode' => ['with' => 'That update, the debug plugin named, outside debug mode', 'without' => 'Update of that table block, one request', 'milliseconds' => 0.5],
     ];
 
     $lines = [
@@ -188,9 +248,11 @@ it('draws within its budget', function (): void {
     ];
 
     $over = [];
+    $took = [];
 
     foreach ($cases as $name => $case) {
         $measured = measure($case['draw']);
+        $took[$name] = $measured['milliseconds'];
 
         $lines[] = sprintf(
             '| %s | %.3f ms | %.1f ms | %s B | %s B |',
@@ -202,6 +264,18 @@ it('draws within its budget', function (): void {
         );
 
         if ($measured['milliseconds'] > $case['milliseconds'] || $measured['bytes'] > $case['bytes']) {
+            $over[] = $name;
+        }
+    }
+
+    $lines = [...$lines, '', 'What the debug plugin adds to the same thing without it. Past its budget, the build fails.', '', '| What is added | Time | Budget |', '|---|---|---|'];
+
+    foreach ($differences as $name => $difference) {
+        $added = $took[$difference['with']] - $took[$difference['without']];
+
+        $lines[] = sprintf('| %s | %+.3f ms | %.1f ms |', $name, $added, $difference['milliseconds']);
+
+        if ($added > $difference['milliseconds']) {
             $over[] = $name;
         }
     }

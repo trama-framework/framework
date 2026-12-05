@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\Session;
-use Trama\Instantiator;
+use Trama\Record\Recordings;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 
@@ -30,7 +30,8 @@ final readonly class SessionGuard
     public const string REDIRECT_TO = 'redirectTo';
 
     public function __construct(
-        private Instantiator $instantiator,
+        private Authenticators $authenticators,
+        private Recordings $recordings,
         private PanelSessions $sessions,
         private UrlGenerator $url,
         private Cache $cache,
@@ -43,14 +44,14 @@ final readonly class SessionGuard
      */
     public function sessionOf(Request $request, Panel $panel): ?Session
     {
-        $authenticatorClass = $panel->authenticator();
+        // Built for this request: an exchange of the token is in its record, with its trace id.
+        $authenticator = $this->authenticators->of($panel, $this->recordings->of($request, $panel::class));
 
-        if ($authenticatorClass === null) {
+        if ($authenticator === null) {
             return null;
         }
 
         $key = PanelRoutes::key($panel);
-        $authenticator = $this->instantiator->make($authenticatorClass);
         $session = $this->sessions->of($request, $key);
 
         if ($session !== null && $this->secondsLeft($session) < $authenticator->refreshWhenSecondsLeft()) {

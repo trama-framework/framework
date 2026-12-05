@@ -9,9 +9,10 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Sleep;
-use Psr\Log\LoggerInterface;
 use Trama\Data\Criteria;
 use Trama\Data\Session;
+use Trama\Record\ApiCall;
+use Trama\Record\Recording;
 
 /**
  * The tool a source talks to its API with. The address, the timeout, the
@@ -20,6 +21,9 @@ use Trama\Data\Session;
  *
  * A call that fails throws an ApiException. A read whose failure may pass is
  * tried again first, as many times as the contract says. A write never is.
+ *
+ * Every call carries the trace id of the request it is made for, and is noted
+ * in the record of that request.
  */
 final readonly class Api
 {
@@ -29,12 +33,19 @@ final readonly class Api
     /** The longest wait an API may ask for, in milliseconds. Past it, the error is shown. */
     private const int LONGEST_RETRY_WAIT = 2000;
 
+    /**
+     * @internal It is built by Apis.
+     *
+     * @param  Recording  $recording  the record of the request the calls are made for
+     * @param  string  $source  the class of the source that makes the calls
+     */
     public function __construct(
         private Factory $http,
         private Translator $translator,
         private ApiContract $contract,
         private Session $session,
-        private LoggerInterface $logger,
+        private Recording $recording,
+        private string $source,
     ) {}
 
     /**
@@ -68,26 +79,30 @@ final readonly class Api
      */
     private function get(string $path, array $query): ApiResponse
     {
+        $startedAt = (int) hrtime(true);
+        $tries = 1;
         $timeout = $this->contract->timeoutInSeconds();
         $retriesLeft = $this->contract->readRetries();
-        $response = $this->send($path, $query, $timeout);
+        $spanIds = [$this->recording->newSpanId()];
+        $response = $this->send($path, $query, $timeout, $spanIds[0]);
 
         while ($retriesLeft > 0 && ($wait = $this->waitBeforeRetrying($response)) !== null) {
-            $this->logger->warning('A read of the API failed and is tried again.', [
-                'path' => $path,
-                'status' => $response?->status() ?? 0,
-            ]);
-
             Sleep::for($wait)->milliseconds();
 
             // An API that did not answer has already cost a whole timeout.
             $timeout = $response === null ? max(1, intdiv($timeout, 2)) : $timeout;
-            $response = $this->send($path, $query, $timeout);
+            $spanIds[] = $spanId = $this->recording->newSpanId();
+            $response = $this->send($path, $query, $timeout, $spanId);
             $retriesLeft--;
+            $tries++;
         }
 
         if ($response === null) {
-            throw new ApiException(0, new ApiError($this->message('unreachable')));
+            $failure = new ApiException(0, new ApiError($this->message('unreachable')));
+
+            $this->note($path, 0, $startedAt, $tries, $spanIds, $failure);
+
+            throw $failure;
         }
 
         $body = $response->json();
@@ -99,15 +114,45 @@ final readonly class Api
         );
 
         if ($response->successful()) {
+            $this->note($path, $answer->status, $startedAt, $tries, $spanIds, null);
+
             return $answer;
         }
 
         $error = $this->contract->readError($answer);
+        $failure = ApiException::ofStatus($answer->status, $error->message === '' ? new ApiError($this->message('failed'), $error->fields) : $error);
 
-        throw ApiException::ofStatus(
-            $answer->status,
-            $error->message === '' ? new ApiError($this->message('failed'), $error->fields) : $error,
-        );
+        $this->note($path, $answer->status, $startedAt, $tries, $spanIds, $failure);
+
+        throw $failure;
+    }
+
+    /**
+     * Notes the call in the record of the request, which writes it to the
+     * log: one call, however many times it was tried. Only what may be shown
+     * is kept: the path without its query, and of an error its message, with
+     * the token taken out should the API have repeated it there.
+     *
+     * @param  list<string>  $spanIds  the span id of each try
+     */
+    private function note(string $path, int $status, int $startedAt, int $tries, array $spanIds, ?ApiException $failure): void
+    {
+        $message = $failure?->error->message;
+
+        if ($message !== null && $this->session->token !== '') {
+            $message = str_replace($this->session->token, '[token]', $message);
+        }
+
+        $this->recording->calledAnApi(new ApiCall(
+            source: $this->source,
+            method: 'GET',
+            path: (string) strtok($path, '?'),
+            status: $status,
+            durationMs: round(((int) hrtime(true) - $startedAt) / 1_000_000, 3),
+            tries: $tries,
+            problem: $message,
+            spanIds: $spanIds,
+        ), $failure === null ? null : $failure::class);
     }
 
     /**
@@ -130,14 +175,16 @@ final readonly class Api
      * The answer of the API, or null when it did not answer at all.
      *
      * @param  array<string, scalar>  $query
+     * @param  string  $spanId  the span id of this try, in its traceparent
      */
-    private function send(string $path, array $query, int $timeout): ?Response
+    private function send(string $path, array $query, int $timeout, string $spanId): ?Response
     {
         try {
             return $this->http
                 ->baseUrl($this->contract->baseUrl())
                 ->timeout($timeout)
-                ->withHeaders($this->contract->headers($this->session))
+                // After the headers of the contract, so that nothing there takes its place.
+                ->withHeaders([...$this->contract->headers($this->session), ...$this->recording->traceHeaders($spanId)])
                 // A redirect would carry the token to wherever the answer points.
                 ->withoutRedirecting()
                 ->acceptJson()

@@ -7,6 +7,7 @@ namespace Trama\Screen\Block;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Mechanisms\DataStore;
@@ -18,11 +19,22 @@ use Trama\Data\Session;
 use Trama\Data\Source;
 use Trama\Data\Sources;
 use Trama\Instantiator;
+use Trama\Record\MiddlewareStep;
+use Trama\Record\Recording;
+use Trama\Record\Recordings;
+use Trama\Record\SentElsewhere;
 use Trama\Screen\Auth\CurrentSession;
 use Trama\Screen\Auth\SessionGuard;
+use Trama\Screen\Debug\DebugSwitch;
+use Trama\Screen\Icon\Icon;
+use Trama\Screen\Icon\IconRenderer;
+use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Panel\Panel;
+use Trama\Screen\Panel\PanelPages;
 use Trama\Screen\Panel\PanelRoutes;
+use Trama\Screen\Plugin\LedHere;
+use Trama\Screen\Plugin\PluginFooters;
 
 /**
  * What every block is underneath: a component of its own, which knows its
@@ -30,9 +42,9 @@ use Trama\Screen\Panel\PanelRoutes;
  *
  * The update of a block does not pass through the route of its page, and one
  * request can carry the updates of blocks of several pages and panels. So
- * nothing here is taken from the request or from the container: the panel and
- * the page are in the state of the component, where the browser cannot change
- * them. A block mounted while its page opens takes what the request of the
+ * nothing here is taken from the request or from the container: the panel,
+ * the page and the route the block was drawn on are in the state of the
+ * component, where the browser cannot change them. A block mounted while its page opens takes what the request of the
  * page already found. On every update, and when a block is loaded in a
  * request of its own, the middleware of that page is applied for this block
  * alone (PageGuard), and the session of the block is found there, before that
@@ -49,6 +61,13 @@ use Trama\Screen\Panel\PanelRoutes;
  * What a block keeps between requests is what it asked for, never a model: a
  * model in the state goes whole to the browser, shown or not.
  *
+ * What a block does is noted in a record. A block mounted while its page
+ * opens writes in the record of that page. An update, and a block loaded in a
+ * request of its own, has a record of its own: its middleware and its calls
+ * to an API, and nothing of another block of the same request. The plugins of
+ * the panel are asked what they show for it, and that travels in the answer
+ * of the block, with no request of its own.
+ *
  * @internal
  */
 abstract class BlockComponent extends Component
@@ -63,6 +82,14 @@ abstract class BlockComponent extends Component
     /** @var class-string<Page>|'' */
     #[Locked]
     public string $pageClass = '';
+
+    /**
+     * The route the block was drawn on, as the router writes it
+     * ("shop/customers"). A page can be on several routes of a panel, each
+     * with its own middleware, and the block is guarded by the one of its own.
+     */
+    #[Locked]
+    public string $pageRoute = '';
 
     private ?Session $session = null;
 
@@ -84,8 +111,34 @@ abstract class BlockComponent extends Component
 
     private DataStore $store;
 
-    final public function boot(Instantiator $instantiator, PageGuard $guard, SessionGuard $sessions, Sources $sources, Request $request, DataStore $store): void
+    private Recordings $recordings;
+
+    private PluginFooters $footers;
+
+    private LedHere $ledHere;
+
+    private DebugSwitch $debug;
+
+    private IconRenderer $icons;
+
+    private PanelPages $pages;
+
+    private ?Recording $recording = null;
+
+    /** Whether the record is the one of this block alone, and not the one of the page that is opening. */
+    private bool $hasItsOwnRecord = false;
+
+    /** @var list<MiddlewareStep> what each middleware of the page answered for this block, when a plugin reads it */
+    private array $steps = [];
+
+    final public function boot(Instantiator $instantiator, PageGuard $guard, SessionGuard $sessions, Sources $sources, Request $request, DataStore $store, Recordings $recordings, PluginFooters $footers, LedHere $ledHere, DebugSwitch $debug, IconRenderer $icons, PanelPages $pages): void
     {
+        $this->pages = $pages;
+        $this->recordings = $recordings;
+        $this->footers = $footers;
+        $this->ledHere = $ledHere;
+        $this->debug = $debug;
+        $this->icons = $icons;
         $this->instantiator = $instantiator;
         $this->guard = $guard;
         $this->sessions = $sessions;
@@ -111,11 +164,44 @@ abstract class BlockComponent extends Component
             // Stopped while it was working: its session ended, and the page was asked again.
         }
 
+        $this->showTheFooters();
+
         if ($drawn !== null) {
             return $drawn;
         }
 
         return $this->refused ? $this->refusal() : '<div></div>';
+    }
+
+    /**
+     * Asks the plugins of the panel what they show for this update, and sends
+     * it with the answer of the block: the script of Trama puts it at the
+     * foot of the page. A block mounted while its page opens sends nothing:
+     * what it did is in the record of the page, shown with the page.
+     */
+    private function showTheFooters(): void
+    {
+        if (! $this->hasItsOwnRecord || $this->recording === null) {
+            return;
+        }
+
+        $panel = $this->panel();
+
+        if ($panel->plugins() === []) {
+            return;
+        }
+
+        foreach ($this->footers->ofBlock($panel, $this->recording->record($this->steps)) as $position => $html) {
+            $this->dispatch(PluginFooters::EVENT, plugin: $position, html: $html);
+        }
+    }
+
+    /** The name of the block in its record. A block that shows something a project named says that name. */
+    protected function recordedAs(): string
+    {
+        $name = $this->getName();
+
+        return is_string($name) ? $name : static::class;
     }
 
     /** A middleware of the page refused this block: it says so, in its own place. */
@@ -124,7 +210,7 @@ abstract class BlockComponent extends Component
         /** @var view-string $view The analyser does not see the views of a package. */
         $view = 'trama::block.refused';
 
-        return view($view);
+        return view($view, ['data' => new RefusedBlockViewData($this->icons->render(Icon::LockClosed, IconSize::Large))]);
     }
 
     /** What the block shows. */
@@ -140,11 +226,37 @@ abstract class BlockComponent extends Component
     {
         $this->panelClass = $panelClass;
         $this->pageClass = $pageClass;
+        $this->pageRoute = $this->routeItIsDrawnOn();
         $this->isMounting = true;
 
         $this->passTheGuard();
 
         $this->isMounting = false;
+    }
+
+    /**
+     * The route the block is being placed on: the one the router matched,
+     * when it is a route of the page of the block, which is so while that
+     * page opens. A block placed anywhere else, or loaded in a request of its
+     * own, takes the first route the panel registered for its page. Nothing
+     * of it comes from the browser.
+     */
+    private function routeItIsDrawnOn(): string
+    {
+        $matched = $this->request->route();
+
+        if ($matched instanceof Route && $this->isOfThePage($matched)) {
+            return $matched->uri();
+        }
+
+        return is_subclass_of($this->panelClass, Panel::class) && is_subclass_of($this->pageClass, Page::class)
+            ? ($this->pages->route($this->panelClass, $this->pageClass)?->uri() ?? '')
+            : '';
+    }
+
+    private function isOfThePage(Route $route): bool
+    {
+        return ($route->defaults[PanelRoutes::PAGE] ?? null) === $this->pageClass && ($route->defaults['panelClass'] ?? null) === $this->panelClass;
     }
 
     /**
@@ -213,7 +325,7 @@ abstract class BlockComponent extends Component
     final protected function source(string $class, ?Session $session): Source
     {
         if ($session !== null) {
-            return $this->sources->of($class, $session);
+            return $this->sources->of($class, $session, $this->recording());
         }
 
         if (is_subclass_of($class, ApiSource::class)) {
@@ -250,16 +362,23 @@ abstract class BlockComponent extends Component
         // Mounted while its own page opens: the page has just passed its middleware
         // in this very request, and nothing runs again. The route is the one the
         // router matched, not something the browser says.
-        if ($this->isMounting && $this->request->route(PanelRoutes::PAGE) === $this->pageClass && $this->request->route('panelClass') === $this->panelClass && $this->request->attributes->has(CurrentSession::FOUND)) {
+        $matched = $this->request->route();
+
+        if ($this->isMounting && $matched instanceof Route && $this->isOfThePage($matched) && $matched->uri() === $this->pageRoute && $this->request->attributes->has(CurrentSession::FOUND)) {
             $this->session = CurrentSession::from($this->request);
+            $this->recording = Recording::of($this->request);
 
             return;
         }
 
         // Updated, or loaded in a request of its own: the middleware of the page is applied for this block.
-        $passage = $this->guard->pass($this->request, $this->panelClass, $this->pageClass);
+        // What each one answered is worked out only when a plugin of the panel is there to read it.
+        $this->hasItsOwnRecord = $this->hasItsOwnRecord || $this->recording === null;
+
+        $passage = $this->guard->pass($this->request, $this->panelClass, $this->pageClass, $this->pageRoute, $this->recording(), $this->panel()->plugins() !== []);
 
         $this->session = $passage->session;
+        $this->steps = $passage->middleware;
 
         if ($passage->redirect !== null) {
             $this->stop($passage->redirect);
@@ -284,7 +403,18 @@ abstract class BlockComponent extends Component
         $this->stopped = true;
         $this->store->set($this, self::STOPPED, true);
 
+        // The browser leaves, and this update is never drawn. Its record waits for the page the person ends up on.
+        if ($this->debug->watches($panel = $this->panel())) {
+            $this->ledHere->keep($this->request, $panel, $this->recording()->record($this->steps, new SentElsewhere(Recording::pathOf($redirect))));
+        }
+
         $this->redirect($redirect);
+    }
+
+    /** The record this block writes in: the one of the page that is opening, or its own. */
+    private function recording(): Recording
+    {
+        return $this->recording ??= $this->recordings->start($this->request, $this->panelClass, $this->pageClass, $this->recordedAs());
     }
 
     private function panel(): Panel

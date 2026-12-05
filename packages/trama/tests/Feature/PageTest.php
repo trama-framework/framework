@@ -149,21 +149,18 @@ it('sends the person to the address of the panel when the authenticator says not
     $this->post('/office/login', ['email' => 'ana@example.com', 'password' => 'trama-demo'])->assertRedirect('http://localhost/office');
 });
 
-it('adds the gallery at the end of the menu, only in debug mode', function (): void {
+it('keeps the gallery out of the menu, in debug mode too', function (): void {
     signInTo('shop');
     signInTo('office');
 
-    $html = (string) $this->get('/shop/customers')->assertSee('http://localhost/shop/_trama/gallery')->getContent();
+    // The menu is what the panel declared, and nothing more.
+    $this->get('/shop/customers')->assertSee('data-group-label="Reports"', escape: false)->assertDontSee('_trama/gallery');
 
-    expect(strpos($html, 'data-group-label="Reports"'))->toBeLessThan(strpos($html, 'shop/_trama/gallery'));
+    // A panel with pages and no menu has no sidebar.
+    $this->get('/office')->assertDontSee('fi-main-sidebar')->assertDontSee('_trama/gallery');
 
-    // A panel with pages and no menu has the gallery alone.
-    $this->get('/office')->assertSee('fi-main-sidebar')->assertSee('http://localhost/office/_trama/gallery');
-
-    config()->set('app.debug', false);
-
-    $this->get('/shop/customers')->assertDontSee('_trama/gallery');
-    $this->get('/office')->assertDontSee('fi-main-sidebar');
+    // The gallery is still at its address: the debug panel leads to it.
+    $this->get('/shop/_trama/gallery/text-field')->assertOk();
 });
 
 it('refuses a page of the panel that asks for a record', function (string $path): void {

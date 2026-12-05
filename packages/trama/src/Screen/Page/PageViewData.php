@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Page;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Trama\Screen\Menu\MenuViewData;
 use Trama\Screen\Panel\PanelShellData;
 
@@ -18,11 +19,13 @@ final readonly class PageViewData
     /**
      * @param  ?MenuViewData  $menu  null when the panel has nothing to navigate
      * @param  list<BlockViewData>  $blocks
+     * @param  ?Htmlable  $footer  what the plugins of the panel show at the foot of the page, drawn when the shell gets there
      */
     public function __construct(
         public PanelShellData $shell,
         public ?MenuViewData $menu,
         public string $title,
         public array $blocks,
+        public ?Htmlable $footer = null,
     ) {}
 }

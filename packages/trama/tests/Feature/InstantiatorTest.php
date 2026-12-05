@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
-use Psr\Log\LoggerInterface;
 use Trama\Data\Api\Apis;
 use Trama\Data\Criteria;
 use Trama\Data\Model;
@@ -47,7 +46,7 @@ function someone(string $name): Session
 }
 
 it('hands a source the session it was asked with, by the type its constructor names', function (): void {
-    $source = app(Sources::class)->of(HandWrittenSource::class, someone('ana'));
+    $source = app(Sources::class)->of(HandWrittenSource::class, someone('ana'), aRecording());
 
     expect($source)->toBeInstanceOf(HandWrittenSource::class)
         ->and($source->whoever->user->name)->toBe('ana')
@@ -57,26 +56,26 @@ it('hands a source the session it was asked with, by the type its constructor na
 it('builds each source for its own person, with nothing left from the one before', function (): void {
     $sources = app(Sources::class);
 
-    $first = $sources->of(HandWrittenSource::class, someone('ana'));
-    $second = $sources->of(HandWrittenSource::class, someone('rui'));
+    $first = $sources->of(HandWrittenSource::class, someone('ana'), aRecording());
+    $second = $sources->of(HandWrittenSource::class, someone('rui'), aRecording());
 
     expect($first->whoever->user->name)->toBe('ana')
         ->and($second->whoever->user->name)->toBe('rui');
 });
 
 it('builds a source over an API that talks as the person it was built for', function (): void {
-    $source = app(Sources::class)->of(CustomerSource::class, DemoApi::signIn(DemoApi::READ_ONLY));
+    $source = app(Sources::class)->of(CustomerSource::class, DemoApi::signIn(DemoApi::READ_ONLY), aRecording());
 
     expect($source->list(new Criteria)->can('create'))->toBeFalse();
 });
 
 it('refuses to build as a source what is not one', function (): void {
-    expect(fn () => app(Sources::class)->of(User::class, someone('ana')))
+    expect(fn () => app(Sources::class)->of(User::class, someone('ana'), aRecording()))
         ->toThrow(LogicException::class, 'is not a source');
 });
 
 it('hands over the Api tools it was given', function (): void {
-    $apis = new Apis(app(Instantiator::class), app(Factory::class), app(Translator::class), someone('ana'), app(LoggerInterface::class));
+    $apis = new Apis(app(Instantiator::class), app(Factory::class), app(Translator::class), someone('ana'), aRecording(), HandWrittenSource::class);
 
     expect(app(Instantiator::class)->makeFor(HandWrittenSource::class, $apis)->whoever)->toBe($apis->session);
 });

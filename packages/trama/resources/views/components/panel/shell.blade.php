@@ -6,8 +6,10 @@
     $menu        optional, Trama\Screen\Menu\MenuViewData: the menu of the panel, drawn in the sidebar.
     $navigation  optional slot: the groups of the sidebar, for a page that has a navigation of its own.
                  Without a menu and without it the panel has no sidebar, and the page takes the whole width.
+    $footer      optional, Htmlable: what the plugins of the panel show at the foot of the page. It is
+                 written last, after the page and its blocks did their work.
 --}}
-@props(['data', 'menu' => null, 'navigation' => null])
+@props(['data', 'menu' => null, 'navigation' => null, 'footer' => null])
 
 @php
     $hasNavigation = $navigation !== null || $menu !== null;
@@ -56,4 +58,9 @@
             </main>
         </div>
     </div>
+
+    @if ($footer !== null)
+        {{-- A root of Alpine, so that what arrives later for the update of a block comes alive where it is put. --}}
+        <div x-data class="trama-plugin-footers">{{ $footer }}</div>
+    @endif
 </x-trama::panel.document>

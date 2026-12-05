@@ -55,6 +55,12 @@ final class TableBlockComponent extends BlockComponent
         $this->enter($panelClass, $pageClass);
     }
 
+    /** In the record, a table block is known by the table it shows. */
+    protected function recordedAs(): string
+    {
+        return $this->tableClass;
+    }
+
     protected function draw(): View
     {
         if (! is_subclass_of($this->tableClass, Table::class)) {

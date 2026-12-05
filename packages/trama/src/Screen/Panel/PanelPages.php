@@ -44,7 +44,9 @@ final readonly class PanelPages
     }
 
     /**
-     * The route a panel registered for a page, or null when it registered none.
+     * The first route a panel registered for a page, or null when it
+     * registered none. A page can be on several routes of a panel, each with
+     * its own middleware: whoever knows which one it is on asks routeAt().
      *
      * @param  class-string<Panel>  $panelClass
      * @param  class-string<Page>  $pageClass
@@ -53,6 +55,25 @@ final readonly class PanelPages
     {
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
             if (($route->defaults['panelClass'] ?? null) === $panelClass && ($route->defaults[PanelRoutes::PAGE] ?? null) === $pageClass) {
+                return $route;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The route a panel registered for a page at one address, as the router
+     * writes it ("shop/customers"), or null when the panel registered no such
+     * route for that page.
+     *
+     * @param  class-string<Panel>  $panelClass
+     * @param  class-string<Page>  $pageClass
+     */
+    public function routeAt(string $panelClass, string $pageClass, string $uri): ?Route
+    {
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            if ($route->uri() === $uri && ($route->defaults['panelClass'] ?? null) === $panelClass && ($route->defaults[PanelRoutes::PAGE] ?? null) === $pageClass) {
                 return $route;
             }
         }

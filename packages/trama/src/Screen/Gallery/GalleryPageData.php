@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Gallery;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Trama\Screen\Panel\PanelShellData;
 
 /**
@@ -16,10 +17,12 @@ final readonly class GalleryPageData
 {
     /**
      * @param  array<string, list<GalleryLinkViewData>>  $sections  the links of each section, by its title
+     * @param  ?Htmlable  $footer  what the plugins of the panel show at the foot of the page, drawn when the shell gets there
      */
     public function __construct(
         public PanelShellData $shell,
         public array $sections,
         public string $story,
+        public ?Htmlable $footer = null,
     ) {}
 }

@@ -46,4 +46,17 @@ final readonly class Environment
 
         return preg_match('/^-?\d+$/', $value) === 1 ? (int) $value : throw EnvironmentException::wrongType($name, 'an integer', $value);
     }
+
+    /**
+     * The value of a variable written as "true" or "false", or null when it
+     * is not set or is written as anything else.
+     *
+     * @internal Until reading a switch from the environment is designed for a project.
+     */
+    public function nullableBool(string $name): ?bool
+    {
+        $value = Env::get($name);
+
+        return is_bool($value) ? $value : null;
+    }
 }

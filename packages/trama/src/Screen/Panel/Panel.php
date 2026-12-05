@@ -9,6 +9,7 @@ use Trama\Screen\Auth\Authenticator;
 use Trama\Screen\Menu\MenuFactory;
 use Trama\Screen\Menu\MenuGroup;
 use Trama\Screen\Menu\MenuItem;
+use Trama\Screen\Plugin\Plugin;
 use Trama\Screen\Resource\PageRoute;
 use Trama\Screen\Resource\Resource;
 use Trama\Screen\Resource\RouteFactory;
@@ -96,6 +97,18 @@ abstract class Panel
      * @return list<MenuItem|MenuGroup>
      */
     public function menu(MenuFactory $menu): array
+    {
+        return [];
+    }
+
+    /**
+     * The plugins of the panel, each one named here: parts of a panel
+     * delivered by a package. They draw in the order they are written. The
+     * default is none.
+     *
+     * @return list<class-string<Plugin>>
+     */
+    public function plugins(): array
     {
         return [];
     }

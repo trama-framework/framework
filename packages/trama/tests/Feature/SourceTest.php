@@ -6,7 +6,6 @@ use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Psr\Log\LoggerInterface;
 use Trama\Data\Api\Apis;
 use Trama\Data\Api\NotFoundException;
 use Trama\Data\ApiSource;
@@ -35,7 +34,7 @@ use Trama\Tests\Fixtures\Data\OrderItemSource;
 
 function apis(string $email = DemoApi::EVERYTHING): Apis
 {
-    return new Apis(app(Instantiator::class), app(Factory::class), app(Translator::class), DemoApi::signIn($email), app(LoggerInterface::class));
+    return new Apis(app(Instantiator::class), app(Factory::class), app(Translator::class), DemoApi::signIn($email), aRecording(), CustomerSource::class);
 }
 
 it('finds one record as a model', function (): void {

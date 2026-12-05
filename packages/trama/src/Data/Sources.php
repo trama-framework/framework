@@ -7,9 +7,9 @@ namespace Trama\Data;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
 use LogicException;
-use Psr\Log\LoggerInterface;
 use Trama\Data\Api\Apis;
 use Trama\Instantiator;
+use Trama\Record\Recording;
 
 /**
  * Builds a source for one person. Who is signed in is handed over by whoever
@@ -24,14 +24,14 @@ final readonly class Sources
         private Instantiator $instantiator,
         private Factory $http,
         private Translator $translator,
-        private LoggerInterface $logger,
     ) {}
 
     /**
      * @param  class-string  $class
+     * @param  Recording  $recording  the record of the request the source works for: its calls to an API are noted there
      * @return Source<Model>
      */
-    public function of(string $class, Session $session): Source
+    public function of(string $class, Session $session, Recording $recording): Source
     {
         if (! is_subclass_of($class, Source::class)) {
             throw new LogicException("[{$class}] is not a source. A source extends ApiSource, or Source when its records do not come from an API.");
@@ -39,7 +39,7 @@ final readonly class Sources
 
         return $this->instantiator->makeFor(
             $class,
-            new Apis($this->instantiator, $this->http, $this->translator, $session, $this->logger),
+            new Apis($this->instantiator, $this->http, $this->translator, $session, $recording, $class),
         );
     }
 }

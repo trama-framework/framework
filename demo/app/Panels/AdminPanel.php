@@ -7,8 +7,10 @@ namespace App\Panels;
 use App\Auth\AdminAuthenticator;
 use App\Customers\CustomerListPage;
 use App\Customers\CustomerResource;
+use App\Plugins\SupportCodePlugin;
 use App\Themes\DemoTheme;
 use Trama\Screen\Auth\RequireSession;
+use Trama\Screen\Debug\DebugPlugin;
 use Trama\Screen\Icon\Icon;
 use Trama\Screen\Menu\MenuFactory;
 use Trama\Screen\Page\WelcomePage;
@@ -41,6 +43,14 @@ final class AdminPanel extends Panel
     {
         return [
             RequireSession::class,
+        ];
+    }
+
+    public function plugins(): array
+    {
+        return [
+            DebugPlugin::class,
+            SupportCodePlugin::class,
         ];
     }
 

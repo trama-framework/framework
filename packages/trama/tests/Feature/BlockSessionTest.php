@@ -213,7 +213,7 @@ it('goes on with the token another request exchanged, when the API refuses the o
         ->and(app(PanelSessions::class)->opened(session(PanelSessions::key('shop')))?->token)->toBe($new->token);
 });
 
-it('keeps in the state of a table block the panel, the page and the table, and no model', function (): void {
+it('keeps in the state of a table block the panel, the page, its route and the table, and no model', function (): void {
     signedInTo('shop', DemoApi::EVERYTHING);
 
     $html = (string) $this->get('/shop/customers')->assertSee('Ada Lovelace')->getContent();
@@ -222,6 +222,7 @@ it('keeps in the state of a table block the panel, the page and the table, and n
     expect(json_decode($snapshot, true)['data'])->toEqual([
         'panelClass' => ShopPanel::class,
         'pageClass' => CustomerListPage::class,
+        'pageRoute' => 'shop/customers',
         'tableClass' => CustomerTable::class,
     ])->and($snapshot)->not->toContain('Ada Lovelace', 'ada.lovelace@example.com', 'Lisbon');
 
@@ -232,7 +233,7 @@ it('keeps in the state of a table block the panel, the page and the table, and n
         ->and($updated)->not->toContain('Ada Lovelace', 'ada.lovelace@example.com', 'Lisbon');
 });
 
-it('refuses a change of the panel, of the page or of the table sent by the browser', function (string $property, string $value): void {
+it('refuses a change of the panel, of the page, of its route or of the table sent by the browser', function (string $property, string $value): void {
     signedInTo('shop', DemoApi::EVERYTHING);
     signedInTo('office', DemoApi::READ_ONLY);
 
@@ -244,5 +245,6 @@ it('refuses a change of the panel, of the page or of the table sent by the brows
 })->with([
     'the panel' => ['panelClass', OfficePanel::class],
     'the page' => ['pageClass', GroupListPage::class],
+    'the route' => ['pageRoute', 'shop/reports/groups'],
     'the table' => ['tableClass', GroupTable::class],
 ]);

@@ -4,7 +4,7 @@
 --}}
 @php /** @var \Trama\Screen\Gallery\GalleryPageData $data */ @endphp
 
-<x-trama::panel.shell :data="$data->shell">
+<x-trama::panel.shell :data="$data->shell" :footer="$data->footer">
     <x-slot:navigation>
         @foreach ($data->sections as $title => $links)
             <x-trama::panel.navigation-group :label="$title">

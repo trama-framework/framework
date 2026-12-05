@@ -9,19 +9,23 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use LogicException;
+use Trama\Data\Session;
 use Trama\Instantiator;
 use Trama\Screen\Auth\RedirectAuthenticator;
 use Trama\Screen\Auth\RequireSession;
+use Trama\Screen\Debug\DebugSwitch;
 use Trama\Screen\Http\FindsTheSession;
 use Trama\Screen\Http\GalleryController;
 use Trama\Screen\Http\LoginController;
 use Trama\Screen\Http\LogoutController;
+use Trama\Screen\Http\MiddlewareTrail;
 use Trama\Screen\Http\PageController;
 use Trama\Screen\Http\ThemeFontController;
 use Trama\Screen\Http\ThemeLogoController;
 use Trama\Screen\Menu\MenuFactory;
 use Trama\Screen\Menu\MenuGroup;
 use Trama\Screen\Page\Page;
+use Trama\Screen\Plugin\Plugin;
 use Trama\Screen\Resource\PageRoute;
 use Trama\Screen\Resource\Resource;
 use Trama\Screen\Resource\RouteFactory;
@@ -39,6 +43,9 @@ final readonly class PanelRoutes
     /** The name, in the action of a route, of the middleware the panel, the resource and the route declared for it. */
     public const string MIDDLEWARE = 'trama_middleware';
 
+    /** The name, in the action of a route, of where each of those was declared: "panel", "resource" or "route". */
+    public const string PLACES = 'trama_middleware_places';
+
     /** The addresses a panel uses for itself, under its own. */
     private const array TAKEN = ['login', 'login/redirect', 'login/callback', 'logout'];
 
@@ -46,6 +53,8 @@ final readonly class PanelRoutes
         private Router $router,
         private Instantiator $instantiator,
         private Repository $config,
+        private DebugSwitch $debug,
+        private MiddlewareTrail $trail,
     ) {}
 
     /**
@@ -65,10 +74,14 @@ final readonly class PanelRoutes
         }
 
         $this->refuseAMenuThatLeadsNowhere($panelClass, $panel, $pages);
+        $this->refuseWhatIsNotAPlugin($panelClass, $panel);
+
+        // Only a panel that names the debug plugin, in debug mode, has markers in the middleware of its routes.
+        $watched = $this->debug->watches($panel);
 
         $this->router
             ->prefix(trim($panel->path(), '/'))
-            ->group(function () use ($panelClass, $panel, $key, $pages): void {
+            ->group(function () use ($panelClass, $panel, $key, $pages, $watched): void {
                 // A page is guarded by what the panel, its resource and its route
                 // declared, and by what the application put around the panel: all of
                 // it middleware of the route, run by the router. See guard().
@@ -83,7 +96,7 @@ final readonly class PanelRoutes
                 foreach ($pages as $path => $page) {
                     $route = $path === '' ? $home : $this->router->get((string) $path, PageController::class)->defaults('panelClass', $panelClass);
 
-                    $this->guard($route->defaults(self::PAGE, $page['page']), $page['middleware']);
+                    $this->guard($route->defaults(self::PAGE, $page['page']), $page['middleware'], $page['places'], $watched);
                 }
 
                 if ($panel->authenticator() !== null) {
@@ -127,6 +140,8 @@ final readonly class PanelRoutes
                             ->defaults('panelClass', $panelClass)
                             ->name("trama.{$key}.gallery"),
                         $panel->middleware(),
+                        array_fill(0, count($panel->middleware()), 'panel'),
+                        $watched,
                     );
                 }
 
@@ -151,14 +166,46 @@ final readonly class PanelRoutes
      * on the route apart from what surrounds the panel: it is what guards each
      * update of the blocks of a page.
      *
+     * On a watched route, each declared middleware has a marker in front of
+     * it, which is how the debug plugin says which one answered. Anywhere
+     * else the list is what was declared and nothing more.
+     *
      * @param  list<string|Closure>  $declared
+     * @param  list<string>  $places  where each one was declared
      */
-    private function guard(Route $route, array $declared): void
+    private function guard(Route $route, array $declared, array $places, bool $watched): void
     {
         // Written where Route::middleware() writes it: that method is described as taking
         // texts only, and the router takes a closure too.
-        $route->action['middleware'] = [...(array) ($route->action['middleware'] ?? []), FindsTheSession::class, ...$declared];
+        $route->action['middleware'] = [...(array) ($route->action['middleware'] ?? []), FindsTheSession::class, ...($watched ? $this->trail->marked($declared) : $declared)];
         $route->action[self::MIDDLEWARE] = $declared;
+        $route->action[self::PLACES] = $places;
+    }
+
+    /**
+     * @param  class-string<Panel>  $panelClass
+     */
+    private function refuseWhatIsNotAPlugin(string $panelClass, Panel $panel): void
+    {
+        $named = [];
+
+        foreach ($panel->plugins() as $pluginClass) {
+            if (! is_subclass_of($pluginClass, Plugin::class)) {
+                throw new LogicException("The panel [{$panelClass}] lists [{$pluginClass}] in plugins(), and it does not extend Plugin.");
+            }
+
+            foreach (new \ReflectionClass($pluginClass)->getConstructor()?->getParameters() ?? [] as $parameter) {
+                if (str_contains((string) $parameter->getType(), Session::class)) {
+                    throw new LogicException("The plugin [{$pluginClass}] of the panel [{$panelClass}] asks for a Session in its constructor. A plugin is built for the panel, not for one person: who is signed in is in signedIn of the RequestRecord that footer() receives.");
+                }
+            }
+
+            if (in_array($pluginClass, $named, true)) {
+                throw new LogicException("The panel [{$panelClass}] lists the plugin [{$pluginClass}] twice in plugins(). Name each plugin once.");
+            }
+
+            $named[] = $pluginClass;
+        }
     }
 
     /**
@@ -166,7 +213,7 @@ final readonly class PanelRoutes
      * the ones of each resource, then the ones that belong to no resource.
      *
      * @param  class-string<Panel>  $panelClass
-     * @return array<string, array{page: class-string<Page>, middleware: list<string|Closure>}>
+     * @return array<string, array{page: class-string<Page>, middleware: list<string|Closure>, places: list<string>}>
      */
     private function pages(string $panelClass, Panel $panel): array
     {
@@ -184,7 +231,11 @@ final readonly class PanelRoutes
                     throw new LogicException("The route [{$route->path}] of [{$resourceClass}] has a marker. A page of one record cannot be opened yet: only pages without {id} and {parentId} can be registered.");
                 }
 
-                $pages = $this->with($pages, $route, $resourceClass, $panel, [...$panel->middleware(), ...$resource->middleware(), ...$route->middleware]);
+                $pages = $this->with($pages, $route, $resourceClass, $panel, [...$panel->middleware(), ...$resource->middleware(), ...$route->middleware], [
+                    ...array_fill(0, count($panel->middleware()), 'panel'),
+                    ...array_fill(0, count($resource->middleware()), 'resource'),
+                    ...array_fill(0, count($route->middleware), 'route'),
+                ]);
             }
         }
 
@@ -193,7 +244,10 @@ final readonly class PanelRoutes
                 throw new LogicException("The route [{$route->path}] in pages() of [{$panelClass}] has {id} or {parentId}. Only a resource loads a record: register this page in routes() of a resource.");
             }
 
-            $pages = $this->with($pages, $route, $panelClass, $panel, [...$panel->middleware(), ...$route->middleware]);
+            $pages = $this->with($pages, $route, $panelClass, $panel, [...$panel->middleware(), ...$route->middleware], [
+                ...array_fill(0, count($panel->middleware()), 'panel'),
+                ...array_fill(0, count($route->middleware), 'route'),
+            ]);
         }
 
         return $pages;
@@ -219,12 +273,13 @@ final readonly class PanelRoutes
     }
 
     /**
-     * @param  array<string, array{page: class-string<Page>, middleware: list<string|Closure>}>  $pages
+     * @param  array<string, array{page: class-string<Page>, middleware: list<string|Closure>, places: list<string>}>  $pages
      * @param  class-string  $declaredBy  the resource or the panel that wrote the route
      * @param  list<string|Closure>  $middleware  what guards the page: of the panel, of the resource, of the route, in that order
-     * @return array<string, array{page: class-string<Page>, middleware: list<string|Closure>}>
+     * @param  list<string>  $places  where each of those was declared
+     * @return array<string, array{page: class-string<Page>, middleware: list<string|Closure>, places: list<string>}>
      */
-    private function with(array $pages, PageRoute $route, string $declaredBy, Panel $panel, array $middleware): array
+    private function with(array $pages, PageRoute $route, string $declaredBy, Panel $panel, array $middleware, array $places): array
     {
         $path = trim($route->path, '/');
 
@@ -246,14 +301,14 @@ final readonly class PanelRoutes
             throw new LogicException("The route [{$route->path}] of [{$declaredBy}] asks for a session with RequireSession, and the panel [".$panel::class.'] has no login. Name the class that signs people in, in authenticator() of the panel, or take RequireSession away to leave the page open.');
         }
 
-        return [...$pages, $path => ['page' => $route->pageClass, 'middleware' => $middleware]];
+        return [...$pages, $path => ['page' => $route->pageClass, 'middleware' => $middleware, 'places' => $places]];
     }
 
     /**
      * An item of the menu leads to a page the panel registered.
      *
      * @param  class-string<Panel>  $panelClass
-     * @param  array<string, array{page: class-string<Page>, middleware: list<string|Closure>}>  $pages
+     * @param  array<string, array{page: class-string<Page>, middleware: list<string|Closure>, places: list<string>}>  $pages
      */
     private function refuseAMenuThatLeadsNowhere(string $panelClass, Panel $panel, array $pages): void
     {

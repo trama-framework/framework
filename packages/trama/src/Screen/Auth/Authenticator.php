@@ -7,8 +7,11 @@ namespace Trama\Screen\Auth;
 use DateTimeImmutable;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\PendingRequest;
 use Trama\Data\Environment;
 use Trama\Data\Session;
+use Trama\Record\NotedCall;
+use Trama\Record\Recording;
 
 /**
  * What signs people into a panel. A panel names its authenticator in
@@ -21,6 +24,9 @@ use Trama\Data\Session;
  */
 abstract class Authenticator
 {
+    /** The record of the request this authenticator was built for. */
+    private ?Recording $recording = null;
+
     public function __construct(
         protected Environment $environment,
         protected Factory $http,
@@ -69,6 +75,58 @@ abstract class Authenticator
         $message = $this->translator->get("trama::api.{$name}");
 
         return is_string($message) ? $message : '';
+    }
+
+    /**
+     * The record of the request this authenticator works for: the calls it
+     * makes are noted there.
+     *
+     * @internal Called by Trama, which builds an authenticator for each request.
+     */
+    final public function recordIn(Recording $recording): void
+    {
+        $this->recording = $recording;
+    }
+
+    /**
+     * The address of the API of the login. The default is the one every
+     * source uses, TRAMA_API_URL.
+     */
+    protected function baseUrl(): string
+    {
+        return $this->environment->string('TRAMA_API_URL');
+    }
+
+    /** How long a call to the API of the login waits for an answer before it fails. */
+    protected function timeoutInSeconds(): int
+    {
+        return 10;
+    }
+
+    /**
+     * An HTTP client of Laravel aimed at the API of the login, for a call an
+     * authenticator makes itself, such as the exchange of a code in
+     * loginFromCallback() of a RedirectAuthenticator:
+     *
+     *     $response = $this->api()->post('/auth/exchange', ['code' => $callback->string('code')]);
+     *
+     * The address is baseUrl(), the timeout timeoutInSeconds(). The call does
+     * not follow redirects, because a redirect would carry a token or a code
+     * to wherever the answer points. It carries the trace id of the request,
+     * in a traceparent, and it is noted in the record of the request: the log
+     * and the debug panel show it with the other calls of Trama. What it
+     * sends (the body, a code, a token) is never noted.
+     */
+    final protected function api(): PendingRequest
+    {
+        $request = $this->http
+            ->baseUrl($this->baseUrl())
+            ->timeout($this->timeoutInSeconds())
+            ->withoutRedirecting();
+
+        return $this->recording === null
+            ? $request
+            : $request->withMiddleware(new NotedCall($this->recording, static::class, $this->message('unreachable')));
     }
 
     /** Now. Apart, so the moment a session is measured against is in one place. */

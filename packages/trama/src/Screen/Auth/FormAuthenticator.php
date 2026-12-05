@@ -27,18 +27,6 @@ abstract class FormAuthenticator extends Authenticator
     /** The address of the authentication calls, such as "/auth". */
     abstract protected function path(): string;
 
-    /** The address of the API. The default is the one every source uses, TRAMA_API_URL. */
-    protected function baseUrl(): string
-    {
-        return $this->environment->string('TRAMA_API_URL');
-    }
-
-    /** How long a call waits for an answer before it fails. */
-    protected function timeoutInSeconds(): int
-    {
-        return 10;
-    }
-
     /**
      * The fields of the login page that have to be filled before the API is
      * asked. A login page of a project that asks for something else, such as
@@ -118,7 +106,8 @@ abstract class FormAuthenticator extends Authenticator
 
     /**
      * One authentication call. A failure throws the ApiException of its
-     * status, with the message the API wrote.
+     * status, with the message the API wrote. The call carries the trace id
+     * of the request and is noted in its record, with nothing of what it sent.
      *
      * @param  array<string, mixed>  $body
      * @return array<array-key, mixed>
@@ -126,12 +115,9 @@ abstract class FormAuthenticator extends Authenticator
     protected function call(string $method, string $operation, #[SensitiveParameter] array $body = [], #[SensitiveParameter] ?string $token = null): array
     {
         try {
-            $response = $this->http
-                ->baseUrl($this->baseUrl())
-                ->timeout($this->timeoutInSeconds())
+            // The client every call of an authenticator uses: no redirects, the trace id, the note in the record.
+            $response = $this->api()
                 ->withHeaders($token === null ? [] : $this->headers($token))
-                // A redirect would carry the token, or the password, to wherever the answer points.
-                ->withoutRedirecting()
                 ->acceptJson()
                 ->asJson()
                 ->send($method, rtrim($this->path(), '/').$operation, $body === [] ? [] : ['json' => $body]);
@@ -146,10 +132,7 @@ abstract class FormAuthenticator extends Authenticator
             return $answer;
         }
 
-        throw ApiException::ofStatus(
-            $response->status(),
-            new ApiError($this->readError($answer) ?? $this->message('failed')),
-        );
+        throw ApiException::ofStatus($response->status(), new ApiError($this->readError($answer) ?? $this->message('failed')));
     }
 
     /**

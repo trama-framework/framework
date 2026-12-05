@@ -7,6 +7,8 @@ namespace App\Panels;
 use App\Auth\AdminAuthenticator;
 use App\Customers\CustomerListPage;
 use App\Customers\CustomerResource;
+use App\Events\EventListPage;
+use App\Events\EventResource;
 use App\Plugins\SupportCodePlugin;
 use App\Themes\DemoTheme;
 use Trama\Screen\Auth\RequireSession;
@@ -58,6 +60,7 @@ final class AdminPanel extends Panel
     {
         return [
             CustomerResource::class,
+            EventResource::class,
         ];
     }
 
@@ -72,6 +75,7 @@ final class AdminPanel extends Panel
     {
         return [
             $menu->item('Customers', CustomerListPage::class)->icon(Icon::Users),
+            $menu->item('Activity', EventListPage::class)->icon(Icon::Clock),
         ];
     }
 }

@@ -6,11 +6,15 @@ namespace Trama\Screen\Table;
 
 use Closure;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Number;
 use Illuminate\View\Engines\CompilerEngine;
 use Illuminate\View\Factory;
+use Trama\Data\CursorPagination;
 use Trama\Data\Model;
+use Trama\Data\Pagination;
 use Trama\Data\SortDirection;
 
 /**
@@ -20,12 +24,23 @@ use Trama\Data\SortDirection;
  */
 final readonly class TableRenderer
 {
-    public function __construct(private Factory $view) {}
+    /** The method of the server that shows a numbered page, called with its number. */
+    public const string PAGE_METHOD = 'goToPage';
+
+    /** The method of the server that shows the page a cursor points to, called with that cursor. */
+    public const string CURSOR_METHOD = 'goToCursor';
+
+    public function __construct(
+        private Factory $view,
+        private Translator $translator,
+    ) {}
 
     /**
      * @param  list<Column<object>>  $columns
      * @param  list<array<string, mixed>|Model>  $rows  models, or arrays with an "id", which names the row
      * @param  ?string  $sortMethod  the method of the server that sorts, called with the name of a column, or null when nothing sorts yet
+     * @param  Pagination|CursorPagination|null  $pagination  what the source answered about pages: its type decides what is drawn, and null draws nothing
+     * @param  ?string  $addressPrefix  what comes before the names the table uses in the address of its page, or null when it keeps nothing there
      */
     public function render(
         array $columns,
@@ -34,6 +49,8 @@ final readonly class TableRenderer
         SortDirection $sortDirection,
         ?string $sortMethod,
         EmptyStateViewData $emptyState,
+        Pagination|CursorPagination|null $pagination = null,
+        ?string $addressPrefix = null,
     ): View {
         $headers = [];
 
@@ -67,8 +84,127 @@ final readonly class TableRenderer
         $view = 'trama::table.index';
 
         return $this->view->make($view, [
-            'data' => new TableViewData(columns: $headers, rows: $drawn, emptyState: $emptyState),
+            'data' => new TableViewData(
+                columns: $headers,
+                rows: $drawn,
+                emptyState: $emptyState,
+                pagination: match (true) {
+                    $pagination instanceof Pagination => $this->numberedPages($pagination, count($drawn)),
+                    $pagination instanceof CursorPagination => $this->pagesByCursor($pagination),
+                    default => null,
+                },
+                addressPrefix: $addressPrefix,
+            ),
         ]);
+    }
+
+    /**
+     * Numbers and a total: the API counted, so any page is a click away.
+     * Nothing is drawn for a list with no records.
+     */
+    private function numberedPages(Pagination $pagination, int $shown): ?PaginationViewData
+    {
+        if ($pagination->total < 1) {
+            return null;
+        }
+
+        $last = max(1, $pagination->totalPages);
+        $current = min($last, max(1, $pagination->page));
+        $first = ($current - 1) * max(0, $pagination->pageSize) + 1;
+        $items = [];
+
+        foreach ($last > 1 ? $this->pagesShown($current, $last) : [] as $page) {
+            $items[] = $page === null
+                ? new PaginationItemViewData('...', null, null, false)
+                : new PaginationItemViewData(
+                    label: $this->number($page),
+                    description: $this->translator->choice('trama::table.pagination.go_to_page', $page, ['page' => $this->number($page)]),
+                    goTo: new ServerCall(self::PAGE_METHOD, (string) $page),
+                    current: $page === $current,
+                );
+        }
+
+        return new PaginationViewData(
+            label: $this->text('label'),
+            overview: $this->translator->choice('trama::table.pagination.overview', $pagination->total, [
+                'first' => $this->number($first),
+                'last' => $this->number($first + max(1, $shown) - 1),
+                'total' => $this->number($pagination->total),
+            ]),
+            previousLabel: $this->text('previous'),
+            previous: $current > 1 ? new ServerCall(self::PAGE_METHOD, (string) ($current - 1)) : null,
+            nextLabel: $this->text('next'),
+            next: $current < $last ? new ServerCall(self::PAGE_METHOD, (string) ($current + 1)) : null,
+            items: $items,
+        );
+    }
+
+    /**
+     * Previous and next, and nothing else: the API says where they are, and
+     * not how many pages there are. Nothing is drawn for a list of one page.
+     */
+    private function pagesByCursor(CursorPagination $pagination): ?PaginationViewData
+    {
+        if ($pagination->previous === null && $pagination->next === null) {
+            return null;
+        }
+
+        return new PaginationViewData(
+            label: $this->text('label'),
+            overview: null,
+            previousLabel: $this->text('previous'),
+            previous: $pagination->previous === null ? null : new ServerCall(self::CURSOR_METHOD, $pagination->previous),
+            nextLabel: $this->text('next'),
+            next: $pagination->next === null ? null : new ServerCall(self::CURSOR_METHOD, $pagination->next),
+            items: [],
+        );
+    }
+
+    /**
+     * The pages that get a number: the first two, the last two, and two on
+     * each side of the current one. Null stands for the pages left out
+     * between two of them.
+     *
+     * @return list<?int>
+     */
+    private function pagesShown(int $current, int $last): array
+    {
+        $pages = array_filter(
+            array_unique([1, 2, ...range($current - 2, $current + 2), $last - 1, $last]),
+            static fn (int $page): bool => $page >= 1 && $page <= $last,
+        );
+
+        sort($pages);
+
+        $shown = [];
+        $before = 0;
+
+        foreach ($pages as $page) {
+            // One page left out is shown, since its number takes the room of the gap.
+            if ($page - $before === 2) {
+                $shown[] = $page - 1;
+            } elseif ($page - $before > 2) {
+                $shown[] = null;
+            }
+
+            $shown[] = $before = $page;
+        }
+
+        return $shown;
+    }
+
+    private function number(int $number): string
+    {
+        $formatted = Number::format($number);
+
+        return is_string($formatted) ? $formatted : (string) $number;
+    }
+
+    private function text(string $key): string
+    {
+        $text = $this->translator->get("trama::table.pagination.{$key}");
+
+        return is_string($text) ? $text : $key;
     }
 
     /**

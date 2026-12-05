@@ -43,6 +43,67 @@ it('opens the customers of the demo, with the debug panel at the foot', function
         ->assertSee('<td>api_call</td>', escape: false);
 });
 
+it('opens the customers of the demo in numbered pages, sortable by name and by email, at the page and the sort of the address', function (): void {
+    $this->post('/admin/login', ['email' => 'ana@example.com', 'password' => 'trama-demo'])->assertRedirect();
+
+    $this->get('/admin/customers')
+        ->assertOk()
+        ->assertSee('Showing 1 to 25 of 64 results')
+        ->assertSee('wire:click="sortBy(&quot;name&quot;)"', escape: false)
+        ->assertSee('wire:click="sortBy(&quot;email&quot;)"', escape: false)
+        ->assertDontSee('sortBy(&quot;group&quot;)', escape: false);
+
+    $this->get('/admin/customers?page=3&sort=email&dir=desc')
+        ->assertOk()
+        ->assertSee('Showing 51 to 64 of 64 results')
+        ->assertSee('aria-sort="descending"', escape: false)
+        ->assertSee('Ada Dijkstra');
+});
+
+it('sorts the customers of the demo by another column from ascending, whatever the direction of the one before', function (): void {
+    $this->post('/admin/login', ['email' => 'ana@example.com', 'password' => 'trama-demo'])->assertRedirect();
+
+    preg_match('/wire:snapshot="([^"]+)"/', (string) $this->get('/admin/customers?sort=name&dir=desc')->getContent(), $found);
+
+    $response = $this->withCredentials()->withCookie(session()->getName(), session()->getId())->postJson(app('livewire')->getUpdateUri(), [
+        'components' => [['snapshot' => html_entity_decode($found[1], ENT_QUOTES), 'updates' => (object) [], 'calls' => [['method' => 'sortBy', 'params' => ['email']]]]],
+    ], ['X-Livewire' => '1'])->assertOk();
+
+    $state = json_decode($response->json('components.0.snapshot'), true)['data'];
+
+    expect($state['sortedBy'])->toBe('email')
+        ->and($state['sortedDescending'])->toBeFalse()
+        ->and($response->json('components.0.effects.html'))->toContain('aria-sort="ascending"', 'ada.dijkstra@example.com');
+});
+
+it('opens the activity of the demo, a list by cursor, from the menu, with previous and next and no total', function (): void {
+    $this->post('/admin/login', ['email' => 'ana@example.com', 'password' => 'trama-demo'])->assertRedirect();
+
+    $first = (string) $this->get('/admin/activity')
+        ->assertOk()
+        ->assertSee('<h1 class="fi-header-heading">Activity</h1>', escape: false)
+        ->assertSeeInOrder(['What happened', 'Customer', 'When'])
+        ->assertSeeInOrder(['Alan Johnson was moved to another group.', 'Alan Johnson', '2026-12-25 12:00'])
+        ->assertSee('fi-pagination fi-simple', escape: false)
+        ->assertDontSee('Showing')
+        ->assertDontSee('rel="prev"', escape: false)
+        ->assertSee('trama-debug-bar')
+        ->assertSee('/events')
+        ->getContent();
+
+    // Pages of 20, as its table says, and the menu leads to it.
+    expect(substr_count($first, 'class="fi-ta-row"'))->toBe(20)
+        ->and($first)->toMatch('#<a[^>]+href="[^"]*/admin/activity"#');
+
+    preg_match('/rel="next" wire:click="goToCursor\(&quot;([^&]+)&quot;\)"/', $first, $found);
+
+    $this->get('/admin/activity?cursor='.urlencode($found[1] ?? ''))
+        ->assertOk()
+        ->assertSee('rel="prev"', escape: false)
+        ->assertSee('rel="next"', escape: false)
+        ->assertDontSee('Alan Johnson was moved to another group.');
+});
+
 it('opens every other page of the demo', function (string $address): void {
     $this->post('/admin/login', ['email' => 'ana@example.com', 'password' => 'trama-demo'])->assertRedirect();
 

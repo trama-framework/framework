@@ -68,6 +68,66 @@
     }
 }
 
+/*
+ * The pagination of a table in numbered pages, by the width the table has,
+ * not the one of the screen. The total is always there. The numbers are there
+ * from the width where the longest row of them fits, which a panel with its
+ * sidebar open has on a laptop: under the total, and next to it once both fit
+ * in one line. Below that, previous and next stand in for the numbers.
+ *
+ * The inherited pagination shows the numbers only from 56rem, and puts a
+ * choice of page size between the total and the numbers, which a table of
+ * Trama does not have on the screen.
+ */
+@layer components {
+    .fi-pagination:not(.fi-simple) {
+        row-gap: calc(var(--spacing) * 3);
+    }
+
+    .fi-pagination:not(.fi-simple) .fi-pagination-overview {
+        display: inline;
+        grid-row: 1;
+        grid-column: 1 / -1;
+        justify-self: center;
+    }
+
+    .fi-pagination:not(.fi-simple) .fi-pagination-previous-btn,
+    .fi-pagination:not(.fi-simple) .fi-pagination-next-btn {
+        grid-row: 2;
+    }
+
+    .fi-pagination:not(.fi-simple) .fi-pagination-items {
+        display: none;
+        grid-row: 2;
+        grid-column: 1 / -1;
+        justify-self: center;
+    }
+
+    @container (min-width: 34rem) {
+        .fi-pagination:not(.fi-simple) .fi-pagination-previous-btn,
+        .fi-pagination:not(.fi-simple) .fi-pagination-next-btn {
+            display: none;
+        }
+
+        .fi-pagination:not(.fi-simple) .fi-pagination-items {
+            display: flex;
+        }
+    }
+
+    @container (min-width: 48rem) {
+        .fi-pagination:not(.fi-simple) .fi-pagination-overview {
+            grid-column: 1;
+            justify-self: start;
+        }
+
+        .fi-pagination:not(.fi-simple) .fi-pagination-items {
+            grid-row: 1;
+            grid-column: 3;
+            justify-self: end;
+        }
+    }
+}
+
 /* The gallery of components (a screen for whoever builds Trama or a panel). */
 @layer components {
     .trama-gallery-content {
@@ -96,6 +156,19 @@
             position: sticky;
             top: calc(var(--topbar-height, 4rem) + var(--spacing) * 8);
         }
+    }
+
+    /*
+     * A story of tables takes the whole width, with what the server has above
+     * it: a table needs room to show the numbers of its pages.
+     */
+    .trama-gallery-columns-stacked {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .trama-gallery-columns-stacked .trama-gallery-server {
+        position: static;
+        order: -1;
     }
 
     .trama-gallery-server {

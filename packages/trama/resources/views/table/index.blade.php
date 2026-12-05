@@ -5,48 +5,34 @@
 @php
     /** @var \Trama\Screen\Table\TableViewData $data */
 
-    use Trama\Inherited\Support\Enums\IconSize;
     use Trama\Inherited\Support\Icons\Heroicon;
     use Trama\Data\SortDirection;
 
     use function Trama\Inherited\Support\generate_icon_html;
 @endphp
 
-<div class="fi-ta">
-    <div @class(['fi-ta-ctn', 'fi-ta-ctn-with-footer' => $data->rows === []])>
+<div class="fi-ta" @if ($data->addressPrefix !== null) data-trama-table-address="{{ $data->addressPrefix }}" @endif>
+    <div @class(['fi-ta-ctn', 'fi-ta-ctn-with-footer' => $data->rows === [] || $data->pagination !== null])>
         <div class="fi-ta-main">
             <div class="fi-ta-content-ctn fi-fixed-positioning-context">
                 @if ($data->rows !== [])
                     <table class="fi-ta-table">
                         <thead>
                             <tr>
-                                @foreach ($data->columns as $column)
-                                    <th
-                                        scope="col"
-                                        @if ($column->sort !== null)
-                                            aria-sort="{{ match ($column->sorted) {
-                                                SortDirection::Ascending => 'ascending',
-                                                SortDirection::Descending => 'descending',
-                                                null => 'none',
-                                            } }}"
-                                        @endif
-                                        @class(['fi-ta-header-cell', 'fi-ta-header-cell-sorted' => $column->sorted !== null])
-                                    >
-                                        @if ($column->sort === null)
-                                            {{ $column->label }}
-                                        @else
-                                            <button
-                                                type="button"
-                                                {{ $column->sort->writeClickAttribute() }}
-                                                class="fi-ta-header-cell-sort-btn"
-                                            >
-                                                {{ $column->label }}
-
-                                                {{ generate_icon_html($column->sorted === SortDirection::Ascending ? Heroicon::ChevronUp : Heroicon::ChevronDown) }}
-                                            </button>
-                                        @endif
-                                    </th>
-                                @endforeach
+                                {{-- Written with little indentation, as the rows are: the spaces around each header went with every update of the table. --}}
+@foreach ($data->columns as $column)
+<th scope="col" @if ($column->sort !== null) aria-sort="{{ match ($column->sorted) {
+    SortDirection::Ascending => 'ascending',
+    SortDirection::Descending => 'descending',
+    null => 'none',
+} }}" @endif @class(['fi-ta-header-cell', 'fi-ta-header-cell-sorted' => $column->sorted !== null])>
+@if ($column->sort === null)
+{{ $column->label }}
+@else
+<button type="button" {{ $column->sort->writeClickAttribute() }} class="fi-ta-header-cell-sort-btn">{{ $column->label }} {{ generate_icon_html($column->sorted === SortDirection::Ascending ? Heroicon::ChevronUp : Heroicon::ChevronDown) }}</button>
+@endif
+</th>
+@endforeach
                             </tr>
                         </thead>
 
@@ -63,9 +49,9 @@
             @if ($data->rows === [])
                 <div class="fi-ta-empty-state" role="status">
                     <div class="fi-ta-empty-state-content">
-                        <div class="fi-ta-empty-state-icon-bg">
-                            {{ generate_icon_html(Heroicon::OutlinedXMark, size: IconSize::Large) }}
-                        </div>
+                        @if ($data->emptyState->icon !== null)
+                            <div class="fi-ta-empty-state-icon-bg">{{ $data->emptyState->icon }}</div>
+                        @endif
 
                         <h3 class="fi-ta-empty-state-heading">{{ $data->emptyState->title }}</h3>
 
@@ -74,6 +60,10 @@
                         @endif
                     </div>
                 </div>
+            @endif
+
+            @if ($data->pagination !== null)
+                @include('trama::table.pagination', ['data' => $data->pagination])
             @endif
         </div>
     </div>

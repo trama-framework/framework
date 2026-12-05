@@ -16,6 +16,7 @@ use Trama\Data\Session;
 use Trama\Instantiator;
 use Trama\Screen\Auth\CurrentSession;
 use Trama\Screen\Block\BlockFactory;
+use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Menu\PanelMenu;
 use Trama\Screen\Page\BlockViewData;
@@ -27,6 +28,7 @@ use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
 use Trama\Screen\Plugin\PluginFooters;
+use Trama\Screen\Table\TableAddress;
 
 /**
  * Opens a page of a panel: its title and its blocks, inside the shell. The
@@ -48,6 +50,7 @@ final readonly class PageController
         private UrlGenerator $url,
         private Application $application,
         private PluginFooters $footers,
+        private TableAddress $address,
     ) {}
 
     public function __invoke(Request $request): View
@@ -75,12 +78,16 @@ final readonly class PageController
             return $this->welcome($request, $panel, $title, $session);
         }
 
+        $placed = $page->blocks(new BlockFactory, $context);
         $blocks = [];
 
-        foreach ($page->blocks(new BlockFactory, $context) as $position => $block) {
+        // Each table keeps its page and its sort in the address under names of its own: plain for the first, after its name for the others.
+        $prefixes = $this->address->prefixes($pageClass, array_map(static fn (TableBlock $block): string => $block->tableClass, $placed));
+
+        foreach ($placed as $position => $block) {
             $blocks[] = new BlockViewData(
                 component: TableBlockComponent::NAME,
-                parameters: ['panelClass' => $panelClass, 'pageClass' => $pageClass, 'tableClass' => $block->tableClass],
+                parameters: ['panelClass' => $panelClass, 'pageClass' => $pageClass, 'tableClass' => $block->tableClass, 'addressPrefix' => $prefixes[$position]],
                 key: "block-{$position}",
             );
         }

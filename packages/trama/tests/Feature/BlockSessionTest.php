@@ -213,7 +213,7 @@ it('goes on with the token another request exchanged, when the API refuses the o
         ->and(app(PanelSessions::class)->opened(session(PanelSessions::key('shop')))?->token)->toBe($new->token);
 });
 
-it('keeps in the state of a table block the panel, the page, its route and the table, and no model', function (): void {
+it('keeps in the state of a table block the panel, the page, its route, the table and what it asked for, and no model', function (): void {
     signedInTo('shop', DemoApi::EVERYTHING);
 
     $html = (string) $this->get('/shop/customers')->assertSee('Ada Lovelace')->getContent();
@@ -224,6 +224,12 @@ it('keeps in the state of a table block the panel, the page, its route and the t
         'pageClass' => CustomerListPage::class,
         'pageRoute' => 'shop/customers',
         'tableClass' => CustomerTable::class,
+        'addressPrefix' => '',
+        'page' => 1,
+        'cursor' => null,
+        'sortedBy' => null,
+        'sortedDescending' => false,
+        'cursorIsFromTheAddress' => false,
     ])->and($snapshot)->not->toContain('Ada Lovelace', 'ada.lovelace@example.com', 'Lisbon');
 
     // And after an update, which is when a block would be tempted to keep what it read.

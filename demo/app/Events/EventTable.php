@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Events;
+
+use Trama\Data\DataContext;
+use Trama\Screen\Icon\Icon;
+use Trama\Screen\Table\ColumnFactory;
+use Trama\Screen\Table\EmptyState;
+use Trama\Screen\Table\EmptyStateFactory;
+use Trama\Screen\Table\Table;
+
+final class EventTable extends Table
+{
+    public function source(): string
+    {
+        return EventSource::class;
+    }
+
+    public function columns(ColumnFactory $column): array
+    {
+        return [
+            $column->text('description')->label('What happened'),
+            $column->text('customer'),
+            $column->text('happenedAt')->label('When'),
+        ];
+    }
+
+    public function pageSize(): int
+    {
+        return 20;
+    }
+
+    public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState
+    {
+        return $emptyState
+            ->title('Nothing happened yet')
+            ->description('What happens to customers will show up here.')
+            ->icon(Icon::Clock);
+    }
+}

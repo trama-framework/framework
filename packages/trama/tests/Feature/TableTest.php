@@ -5,6 +5,9 @@ declare(strict_types=1);
 use Livewire\Livewire;
 use Trama\Data\SortDirection;
 use Trama\Screen\Gallery\GalleryStory;
+use Trama\Screen\Icon\Icon;
+use Trama\Screen\Icon\IconRenderer;
+use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Table\ServerCall;
@@ -101,6 +104,24 @@ it('shows its empty state, and no table, when there are no rows', function (): v
         ->not->toContain('<table');
 });
 
+it('draws an icon in its empty state only when one is given', function (): void {
+    $column = new ColumnFactory;
+
+    $draw = fn (EmptyStateViewData $emptyState): string => app(TableRenderer::class)->render(
+        columns: [$column->text('name')],
+        rows: [],
+        sortedBy: null,
+        sortDirection: SortDirection::Ascending,
+        sortMethod: null,
+        emptyState: $emptyState,
+    )->render();
+
+    $icon = app(IconRenderer::class)->render(Icon::Users, IconSize::Large);
+
+    expect($draw(new EmptyStateViewData('No customers yet', null)))->not->toContain('fi-ta-empty-state-icon-bg', '<svg')
+        ->and($draw(new EmptyStateViewData('No customers yet', null, $icon)))->toContain('fi-ta-empty-state-icon-bg', (string) $icon);
+});
+
 it('escapes what a row carries', function (): void {
     $html = drawTable([['id' => 1, 'name' => '<script>alert(1)</script>', 'orders' => 0]]);
 
@@ -115,7 +136,7 @@ it('writes a call to the server that cannot be broken out of', function (): void
         ->and($attribute)->not->toContain("'");
 });
 
-it('sorts the table of the gallery, and turns the direction on a second click', function (): void {
+it('sorts the table of the gallery, and turns the direction on a second click on the same column', function (): void {
     Livewire::test(GalleryStory::class, ['story' => 'table'])
         ->assertSeeInOrder(['Ada Lovelace', 'Grace Hopper', 'Alan Turing'])
         ->call('sortBy', 'name')
@@ -128,4 +149,47 @@ it('sorts the table of the gallery, and turns the direction on a second click', 
         ->call('sortBy', 'orders')
         ->assertSet('sortedDescending', false)
         ->assertSeeInOrder(['Margaret Hamilton', 'Grace Hopper', 'Ada Lovelace', 'Alan Turing']);
+});
+
+it('takes the sort of the gallery away on a third click on the same column', function (): void {
+    Livewire::test(GalleryStory::class, ['story' => 'table'])
+        ->call('sortBy', 'name')
+        ->call('sortBy', 'name')
+        ->assertSet('sortedBy', 'name')
+        ->assertSet('sortedDescending', true)
+        ->call('sortBy', 'name')
+        ->assertSet('sortedBy', null)
+        ->assertSet('sortedDescending', false)
+        ->assertSeeInOrder(['Ada Lovelace', 'Grace Hopper', 'Alan Turing'])
+        ->assertDontSeeHtml('fi-ta-header-cell-sorted');
+});
+
+it('cuts the tables of the gallery in pages, by number and by cursor, each on its own', function (): void {
+    Livewire::test(GalleryStory::class, ['story' => 'table'])
+        ->assertSee('Showing 1 to 5 of 47 results')
+        ->assertSeeHtml('wire:click="goToPage(&quot;10&quot;)"')
+        ->assertSeeHtml('wire:click="goToCursor(&quot;5&quot;)"')
+        ->call('goToPage', '10')
+        ->assertSet('page', 10)
+        ->assertSee('Showing 46 to 47 of 47 results')
+        // The table by cursor did not move: it still offers its second page, and no previous one.
+        ->assertSeeHtml('wire:click="goToCursor(&quot;5&quot;)"')
+        ->call('goToCursor', '5')
+        ->assertSet('cursor', '5')
+        ->assertSeeHtml('wire:click="goToCursor(&quot;0&quot;)"')
+        ->assertSeeHtml('wire:click="goToCursor(&quot;10&quot;)"')
+        ->assertSee('Showing 46 to 47 of 47 results')
+        // What is not a page or a cursor changes nothing.
+        ->call('goToPage', 'ten')
+        ->call('goToCursor', ['5'])
+        ->assertSet('page', 10)
+        ->assertSet('cursor', '5');
+});
+
+it('shows in the gallery an empty state with a description and an icon, and one with only a title', function (): void {
+    Livewire::test(GalleryStory::class, ['story' => 'table'])
+        ->assertSee('No customers yet')
+        ->assertSee('Customers you create will show up here.')
+        ->assertSeeHtml((string) app(IconRenderer::class)->render(Icon::Users, IconSize::Large))
+        ->assertSee('No records found.');
 });

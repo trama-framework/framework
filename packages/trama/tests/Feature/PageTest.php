@@ -63,7 +63,10 @@ it('draws a table block with the first page of what its source lists', function 
         ->assertSee('wire:name="trama-table-block"', escape: false)
         ->assertSeeInOrder(['Name', 'City', 'Group'])
         ->assertSeeInOrder(['Ada Lovelace', 'Lisbon', 'Retail'])
-        ->assertDontSee('wire:click', escape: false);
+        // The column the table marks as sortable has its control, and the others have none.
+        ->assertSee('wire:click="sortBy(&quot;name&quot;)"', escape: false)
+        ->assertDontSee('sortBy(&quot;billingAddress.city&quot;)', escape: false)
+        ->assertSee('Showing 1 to 25 of 64 results');
 });
 
 it('opens a page that belongs to no resource', function (): void {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Trama\Data\Pagination;
 use Trama\Data\Session;
 use Trama\Data\SortDirection;
 use Trama\Data\User;
@@ -186,11 +187,33 @@ function inDebugMode(Closure $draw): string
  * The update of the table block of a page, as the browser sends it: one
  * request to the address of Livewire, with the state the page handed out.
  */
-function benchBlockUpdate(string $snapshot): string
+function benchBlockUpdate(string $snapshot, string $method = '$refresh', string ...$parameters): string
 {
     return (string) test()->withCredentials()->withCookie(session()->getName(), session()->getId())->postJson(app('livewire')->getUpdateUri(), [
-        'components' => [['snapshot' => $snapshot, 'updates' => (object) [], 'calls' => [['method' => '$refresh', 'params' => []]]]],
+        'components' => [['snapshot' => $snapshot, 'updates' => (object) [], 'calls' => [['method' => $method, 'params' => $parameters]]]],
     ], ['X-Livewire' => '1'])->assertOk()->getContent();
+}
+
+/** A table with its numbered pages under it, as a table block draws it. */
+function benchTableInPages(int $rows): string
+{
+    $column = new ColumnFactory;
+    $records = [];
+
+    foreach (range(1, $rows) as $id) {
+        $records[] = ['id' => $id, 'name' => "Customer number {$id}", 'email' => "customer{$id}@example.com", 'orders' => $id * 3];
+    }
+
+    return app(TableRenderer::class)->render(
+        columns: [$column->text('name')->sortable(), $column->text('email')->sortable(), $column->text('orders')],
+        rows: $records,
+        sortedBy: 'name',
+        sortDirection: SortDirection::Ascending,
+        sortMethod: 'sortBy',
+        emptyState: new EmptyStateViewData(title: 'No customers yet', description: null),
+        pagination: new Pagination(total: 5000, page: 100, pageSize: $rows, totalPages: 200),
+        addressPrefix: '',
+    )->render();
 }
 
 function benchPage(string $address): string
@@ -209,12 +232,16 @@ it('draws within its budget', function (): void {
     $cases = [
         'Table, 50 rows and 5 columns' => ['draw' => fn (): string => benchTable(50), 'milliseconds' => 2.0, 'bytes' => 50_000],
         'Table, 100 rows and 5 columns' => ['draw' => fn (): string => benchTable(100), 'milliseconds' => 4.0, 'bytes' => 95_000],
+        'Table, 25 rows and 3 columns, with its numbered pages' => ['draw' => fn (): string => benchTableInPages(25), 'milliseconds' => 2.0, 'bytes' => 22_000],
         'One text field' => ['draw' => fn (): string => benchTextFields(1), 'milliseconds' => 0.2, 'bytes' => 1_000],
         'Form of 40 text fields' => ['draw' => fn (): string => benchTextFields(40), 'milliseconds' => 5.0, 'bytes' => 40_000],
         'Form of 10 selects' => ['draw' => fn (): string => benchSelects(10), 'milliseconds' => 2.0, 'bytes' => 20_000],
         'Request to a page, its shell and its menu, no block' => ['draw' => fn (): string => benchPage('/shop/empty'), 'milliseconds' => 5.0, 'bytes' => 27_000],
         'Request to a page with one table block, 25 rows and 3 columns' => ['draw' => fn (): string => benchPage('/shop/customers'), 'milliseconds' => 9.0, 'bytes' => 43_000],
         'Update of that table block, one request' => ['draw' => fn (): string => benchBlockUpdate($snapshot), 'milliseconds' => 6.0, 'bytes' => 20_000],
+        // A click on the pagination, and one on the header of a sortable column: the state of the block, one call to the API, the table again.
+        'A page change of that table block, one request' => ['draw' => fn (): string => benchBlockUpdate($snapshot, 'goToPage', '2'), 'milliseconds' => 6.0, 'bytes' => 20_000],
+        'A sort of that table block, one request' => ['draw' => fn (): string => benchBlockUpdate($snapshot, 'sortBy', 'name'), 'milliseconds' => 6.0, 'bytes' => 20_000],
         // The debug plugin. Outside debug mode, naming it changes neither the page nor its size.
         'That page, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchPage('/silent-shop/customers'), 'milliseconds' => 9.0, 'bytes' => 43_000],
         'That update, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchBlockUpdate($silentSnapshot), 'milliseconds' => 6.0, 'bytes' => 20_000],
@@ -235,6 +262,7 @@ it('draws within its budget', function (): void {
         'The debug plugin on an update, in debug mode' => ['with' => 'That update, in debug mode, the debug plugin named', 'without' => 'That update, in debug mode, no plugin', 'milliseconds' => 1.0],
         'The debug plugin named on a page, outside debug mode' => ['with' => 'That page, the debug plugin named, outside debug mode', 'without' => 'Request to a page with one table block, 25 rows and 3 columns', 'milliseconds' => 0.5],
         'The support code of the demo on a page' => ['with' => 'That page, with the support code of the demo', 'without' => 'Request to a page with one table block, 25 rows and 3 columns', 'milliseconds' => 0.5],
+        'A page change, next to the same block only drawn again' => ['with' => 'A page change of that table block, one request', 'without' => 'Update of that table block, one request', 'milliseconds' => 0.5],
         'The debug plugin named on an update, outside debug mode' => ['with' => 'That update, the debug plugin named, outside debug mode', 'without' => 'Update of that table block, one request', 'milliseconds' => 0.5],
     ];
 
@@ -268,7 +296,7 @@ it('draws within its budget', function (): void {
         }
     }
 
-    $lines = [...$lines, '', 'What the debug plugin adds to the same thing without it. Past its budget, the build fails.', '', '| What is added | Time | Budget |', '|---|---|---|'];
+    $lines = [...$lines, '', 'What is added to the same thing without it: the debug plugin, and a page change next to a block that is only drawn again. Past its budget, the build fails.', '', '| What is added | Time | Budget |', '|---|---|---|'];
 
     foreach ($differences as $name => $difference) {
         $added = $took[$difference['with']] - $took[$difference['without']];

@@ -11,7 +11,7 @@
         </div>
     </header>
 
-    <div @class(['trama-gallery-columns', 'trama-gallery-columns-single' => $data->serverState === null])>
+    <div @class(['trama-gallery-columns', 'trama-gallery-columns-single' => $data->serverState === null, 'trama-gallery-columns-stacked' => $data->wide])>
         <div @class(['trama-gallery-cases', 'trama-gallery-cases-wide' => $data->wide])>
             @foreach ($data->cases as $case)
                 <section class="trama-gallery-case" wire:key="case-{{ $loop->index }}">

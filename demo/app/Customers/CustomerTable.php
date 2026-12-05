@@ -17,8 +17,8 @@ final class CustomerTable extends Table
     public function columns(ColumnFactory $column): array
     {
         return [
-            $column->text('name'),
-            $column->text('email'),
+            $column->text('name')->sortable(),
+            $column->text('email')->sortable(),
             $column->text('group'),
         ];
     }

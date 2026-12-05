@@ -8,7 +8,7 @@ It has no database. Sessions and cache are kept in files. What it shows comes fr
 
 | Panel | Address | What it is |
 |---|---|---|
-| `AdminPanel` | `/admin` | A panel behind a login: every page of it asks for a session. It has the customers, read from the demo API, and a menu |
+| `AdminPanel` | `/admin` | A panel behind a login: every page of it asks for a session. It has the customers, in numbered pages and sortable, and the activity of the customers, a list the API paginates by cursor, both read from the demo API, and a menu |
 | `AcmePanel` | `/acme` | A second panel in the same application, with a look of its own and no login: anybody opens it |
 
 Both start with the welcome page of Trama at their own address. While the application is in debug mode, each also has the gallery of components at `/_trama/gallery` under its address.

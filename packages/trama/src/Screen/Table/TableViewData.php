@@ -13,10 +13,14 @@ final readonly class TableViewData
      * @param  list<ColumnHeaderViewData>  $columns
      * @param  list<RowViewData>  $rows
      * @param  EmptyStateViewData  $emptyState  shown when there are no rows
+     * @param  ?PaginationViewData  $pagination  null when the list is not cut in pages
+     * @param  ?string  $addressPrefix  what comes before the names this table uses in the address of its page, or null when it keeps nothing there
      */
     public function __construct(
         public array $columns,
         public array $rows,
         public EmptyStateViewData $emptyState,
+        public ?PaginationViewData $pagination = null,
+        public ?string $addressPrefix = null,
     ) {}
 }

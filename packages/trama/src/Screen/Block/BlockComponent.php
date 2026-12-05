@@ -14,6 +14,7 @@ use Livewire\Mechanisms\DataStore;
 use LogicException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\ApiSource;
+use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Session;
 use Trama\Data\Source;
@@ -338,6 +339,33 @@ abstract class BlockComponent extends Component
 
         // A source written by hand may still ask who is signed in, and here it is nobody.
         return $this->instantiator->makeKnowing($class, null);
+    }
+
+    /**
+     * The situation the block is in, for a method of a project that asks for
+     * it: who is signed in to the panel, or nobody.
+     *
+     * @return DataContext<Model>
+     */
+    final protected function context(): DataContext
+    {
+        return new DataContext($this->session);
+    }
+
+    /**
+     * The query of the address of the page, while that page opens: what a
+     * block that keeps something in the address starts from. It is whatever
+     * a stranger typed, and the block checks each value before using it. A
+     * block placed anywhere else, or loaded in a request of its own, starts
+     * from nothing.
+     *
+     * @return array<array-key, mixed>
+     */
+    final protected function queryOfThePage(): array
+    {
+        $matched = $this->request->route();
+
+        return $matched instanceof Route && $this->isOfThePage($matched) ? $this->request->query->all() : [];
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
+use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Source;
 
@@ -28,4 +29,27 @@ abstract class Table
      * @return list<Column<object>>
      */
     abstract public function columns(ColumnFactory $column): array;
+
+    /**
+     * How many records a page has. The source is asked for pages of this
+     * size, and the person does not change it on the screen.
+     */
+    public function pageSize(): int
+    {
+        return 25;
+    }
+
+    /**
+     * What appears when there are no records at all: a title, and optionally
+     * a description and an icon. Without this method, a title in the language
+     * of the application: "No records found.".
+     *
+     * @param  DataContext<Model>  $context
+     */
+    public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState
+    {
+        $title = trans('trama::table.empty_state.title');
+
+        return $emptyState->title(is_string($title) ? $title : 'No records found.');
+    }
 }

@@ -155,7 +155,7 @@ it('refuses a panel that names the same plugin twice', function (): void {
 
 it('refuses a plugin that asks for the session in its constructor, and says where who is signed in is', function (): void {
     expect(registering(new WrongPanel(plugins: [NosyPlugin::class])))
-        ->toBe('The plugin ['.NosyPlugin::class.'] of the panel ['.WrongPanel::class.'] asks for a Session in its constructor. A plugin is built for the panel, not for one person: who is signed in is in signedIn of the RequestRecord that footer() receives.');
+        ->toBe('The plugin ['.NosyPlugin::class.'] of the panel ['.WrongPanel::class.'] asks for a Session in its constructor. A plugin is built for the panel, not for one person: who is signed in is in signedIn of the RequestRecord a plugin receives in footer() and in sidebarFooter().');
 });
 
 it('asks each plugin once for a page that opens, with the record of that request', function (): void {
@@ -229,7 +229,7 @@ it('asks each plugin once for each update of a block, and sends what it drew wit
         ->and($sent[0]['name'])->toBe('trama-plugin-footer')
         ->and($sent[0]['params']['plugin'])->toBe(2)
         ->and($sent[0]['params']['html'])
-        ->toContain('x-teleport="#trama-debug-entries"', 'Update of CustomerTable', $records[0]->traceId, '/customers')
+        ->toContain('x-teleport.append="#trama-debug-newest"', 'Update of CustomerTable', $records[0]->traceId, '/customers')
         // It is one more entry, not another bar.
         ->not->toContain('trama-debug-bar');
 });
@@ -293,7 +293,7 @@ it('draws the debug panel at the foot of a page, closed, with the request, the m
 
     expect($html)
         ->toContain('<div x-data class="trama-plugin-footers">')
-        ->toContain('x-data="{ open: false, updates: 0 }"')
+        ->toContain('x-data="tramaDebugBar(50)"')
         ->toContain('GET /watched/members')
         ->toContain($record->traceId)
         ->toContain(WatchedPanel::class, CustomerListPage::class)

@@ -4,7 +4,7 @@
 --}}
 @php /** @var \Trama\Screen\Page\WelcomePageData $data */ @endphp
 
-<x-trama::panel.shell :data="$data->shell" :menu="$data->menu" :footer="$data->footer">
+<x-trama::panel.shell :data="$data->shell" :menu="$data->menu" :footer="$data->footer" :sidebar-footer="$data->sidebarFooter">
     <div class="fi-page">
         <div class="trama-welcome">
             <h1 class="trama-welcome-heading">{{ __('trama::layout.welcome.heading') }}</h1>

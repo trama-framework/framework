@@ -40,6 +40,18 @@ final class Recording
     /** @var list<RequestRecord> */
     private array $ledHere = [];
 
+    private ?BlockCall $asked = null;
+
+    /** @var list<array{block: string, startedAt: int, endedAt: ?int, calls: list<ApiCall>}> the blocks that ran while the page opened */
+    private array $blocks = [];
+
+    /** The place, in the list of blocks, of the one that is running now. */
+    private ?int $running = null;
+
+    /**
+     * @param  string  $query  the query of the request, only when the request is a page that is drawn
+     * @param  array<string, string>  $headers  the listed headers of the request, only when the request is a page that is drawn
+     */
     public function __construct(
         public readonly string $traceId,
         private readonly string $method,
@@ -48,6 +60,8 @@ final class Recording
         private readonly ?string $pageClass,
         private readonly ?string $block,
         private readonly LoggerInterface $logger,
+        private readonly string $query = '',
+        private readonly array $headers = [],
     ) {
         $this->startedAt = (int) hrtime(true);
     }
@@ -112,6 +126,10 @@ final class Recording
     {
         $this->apiCalls[] = $call;
 
+        if ($this->running !== null) {
+            $this->blocks[$this->running]['calls'][] = $call;
+        }
+
         $this->log('info', 'api_call', [
             'source' => $call->source,
             'method' => $call->method,
@@ -150,6 +168,34 @@ final class Recording
     }
 
     /**
+     * A block starts to run while the page opens: what is called from here
+     * to blockEnded() is of that block. A page is a flat list of blocks, one
+     * after the other.
+     */
+    public function blockStarted(string $block): void
+    {
+        $this->blockEnded();
+
+        $this->blocks[] = ['block' => $block, 'startedAt' => (int) hrtime(true), 'endedAt' => null, 'calls' => []];
+        $this->running = array_key_last($this->blocks);
+    }
+
+    /** The block that was running was drawn, or failed. */
+    public function blockEnded(): void
+    {
+        if ($this->running !== null) {
+            $this->blocks[$this->running]['endedAt'] = (int) hrtime(true);
+            $this->running = null;
+        }
+    }
+
+    /** What was asked of the block this record is about. Of several methods asked in one update, the first is kept. */
+    public function wasAsked(BlockCall $call): void
+    {
+        $this->asked ??= $call;
+    }
+
+    /**
      * @param  list<RequestRecord>  $records  the redirects that led to this request, oldest first
      */
     public function wasLedHereBy(array $records): void
@@ -179,6 +225,14 @@ final class Recording
             logs: $this->logs,
             ledHere: $this->ledHere,
             end: $end,
+            query: $this->query,
+            headers: $this->headers,
+            asked: $this->asked,
+            blocks: array_map(static fn (array $block): BlockRun => new BlockRun(
+                $block['block'],
+                round((($block['endedAt'] ?? (int) hrtime(true)) - $block['startedAt']) / 1_000_000, 3),
+                $block['calls'],
+            ), $this->blocks),
         );
     }
 }

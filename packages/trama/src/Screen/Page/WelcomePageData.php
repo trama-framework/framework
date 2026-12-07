@@ -21,6 +21,7 @@ final readonly class WelcomePageData
      * @param  bool  $hasLogin  whether the panel has an authenticator, which says where a login leads
      * @param  ?string  $galleryUrl  null when the panel has no gallery: it has one in debug mode
      * @param  ?Htmlable  $footer  what the plugins of the panel show at the foot of the page, drawn when the shell gets there
+     * @param  ?Htmlable  $sidebarFooter  what the plugins of the panel show at the foot of the sidebar, drawn when the shell gets there
      */
     public function __construct(
         public PanelShellData $shell,
@@ -29,5 +30,6 @@ final readonly class WelcomePageData
         public string $documentationUrl,
         public ?string $galleryUrl,
         public ?Htmlable $footer = null,
+        public ?Htmlable $sidebarFooter = null,
     ) {}
 }

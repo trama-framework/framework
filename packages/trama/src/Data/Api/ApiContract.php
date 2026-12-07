@@ -42,6 +42,16 @@ interface ApiContract
      */
     public function listQuery(Criteria $criteria): array;
 
+    /**
+     * The names of the query whose value must not be read by whoever looks at
+     * what was sent, such as a key the API takes in the address. The record
+     * of a call keeps such a name with "[hidden]" in the place of its value.
+     * A name is matched whole, as it is written in the query.
+     *
+     * @return list<string>
+     */
+    public function hiddenQueryNames(): array;
+
     /** The answer of a list, split into its records, its pagination and what the person may do. */
     public function readList(ApiResponse $response): ApiList;
 

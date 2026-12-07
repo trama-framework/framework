@@ -196,7 +196,7 @@ final readonly class PanelRoutes
 
             foreach (new \ReflectionClass($pluginClass)->getConstructor()?->getParameters() ?? [] as $parameter) {
                 if (str_contains((string) $parameter->getType(), Session::class)) {
-                    throw new LogicException("The plugin [{$pluginClass}] of the panel [{$panelClass}] asks for a Session in its constructor. A plugin is built for the panel, not for one person: who is signed in is in signedIn of the RequestRecord that footer() receives.");
+                    throw new LogicException("The plugin [{$pluginClass}] of the panel [{$panelClass}] asks for a Session in its constructor. A plugin is built for the panel, not for one person: who is signed in is in signedIn of the RequestRecord a plugin receives in footer() and in sidebarFooter().");
                 }
             }
 

@@ -8,8 +8,11 @@
                  Without a menu and without it the panel has no sidebar, and the page takes the whole width.
     $footer      optional, Htmlable: what the plugins of the panel show at the foot of the page. It is
                  written last, after the page and its blocks did their work.
+    $sidebarFooter  optional, Htmlable: what the plugins of the panel show at the foot of the sidebar. It is
+                 written with the sidebar, which is also after the page and its blocks did their work. A
+                 screen with no sidebar never draws it.
 --}}
-@props(['data', 'menu' => null, 'navigation' => null, 'footer' => null])
+@props(['data', 'menu' => null, 'navigation' => null, 'footer' => null, 'sidebarFooter' => null])
 
 @php
     $hasNavigation = $navigation !== null || $menu !== null;
@@ -38,7 +41,7 @@
                 class="fi-sidebar-close-overlay"
             ></div>
 
-            <x-trama::panel.sidebar :data="$data">
+            <x-trama::panel.sidebar :data="$data" :footer="$sidebarFooter">
                 @if ($navigation !== null)
                     {{ $navigation }}
                 @else

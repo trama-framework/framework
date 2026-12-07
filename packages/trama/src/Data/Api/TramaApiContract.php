@@ -39,6 +39,12 @@ class TramaApiContract implements ApiContract
         return ['Authorization' => "Bearer {$session->token}"];
     }
 
+    /** No name is hidden: nothing this contract writes in a query is a secret. */
+    public function hiddenQueryNames(): array
+    {
+        return [];
+    }
+
     /**
      * Each filter is a parameter with its own name, next to order_by,
      * order_dir, page and page_size. What has no value is left out.

@@ -7,9 +7,15 @@ namespace Trama\Record;
 /**
  * What happened in one request of a panel: the opening of a page, or the
  * update of one block. Trama fills it as it works, and it is read-only for
- * whoever receives it. A plugin receives it in footer().
+ * whoever receives it. A plugin receives it in footer() and
+ * in sidebarFooter().
  *
  * Who is signed in is here as a summary with no token.
+ *
+ * The query, the headers and the blocks are kept only for a page that is
+ * drawn. For a login, for its return, and in a record that waited in the
+ * session, they come empty: a query can carry a code or a token, and nothing
+ * of the kind is ever kept in a session.
  */
 final readonly class RequestRecord
 {
@@ -27,6 +33,10 @@ final readonly class RequestRecord
      * @param  list<LogLine>  $logs  the lines Trama wrote to the log
      * @param  list<RequestRecord>  $ledHere  the redirects that led to this page, oldest first
      * @param  RequestEnd  $end  how the request ended: it drew, or it sent the person elsewhere
+     * @param  string  $query  the query of the request as text, as it is in the address ("page=2&sort=name"). Empty when there was none, on the update of a block, and where it is never kept
+     * @param  array<string, string>  $headers  the headers of the request, by name, of this list only: Accept, Accept-Language, Content-Type, User-Agent, Referer with its path only, X-Livewire. Empty on the update of a block, which shares the ones of its page, and where they are never kept
+     * @param  ?BlockCall  $asked  on the update of a block, the method that was asked of it. Null on the opening of a page, and on an update that called no method
+     * @param  list<BlockRun>  $blocks  each block that ran while the page opened, in order, with its time and its calls. Empty on the update of a block, which is the record of that block alone
      */
     public function __construct(
         public string $traceId,
@@ -42,5 +52,9 @@ final readonly class RequestRecord
         public array $logs,
         public array $ledHere,
         public RequestEnd $end,
+        public string $query = '',
+        public array $headers = [],
+        public ?BlockCall $asked = null,
+        public array $blocks = [],
     ) {}
 }

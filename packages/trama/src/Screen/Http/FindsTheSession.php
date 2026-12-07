@@ -64,7 +64,10 @@ final readonly class FindsTheSession
 
         if ($recording === null) {
             $pageClass = $request->route(PanelRoutes::PAGE);
-            $recording = $this->recordings->start($request, $panelClass, is_string($pageClass) ? $pageClass : null, null);
+            // Only a page keeps its query and its headers. Another screen of Trama, such as the gallery, keeps its path.
+            $recording = is_string($pageClass)
+                ? $this->recordings->startForAPage($request, $panelClass, $pageClass)
+                : $this->recordings->start($request, $panelClass, null, null);
 
             $request->attributes->set(Recording::ATTRIBUTE, $recording);
             $request->attributes->set(Progress::ATTRIBUTE, new Progress);

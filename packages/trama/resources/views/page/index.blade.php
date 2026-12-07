@@ -5,7 +5,7 @@
 --}}
 @php /** @var \Trama\Screen\Page\PageViewData $data */ @endphp
 
-<x-trama::panel.shell :data="$data->shell" :menu="$data->menu" :footer="$data->footer">
+<x-trama::panel.shell :data="$data->shell" :menu="$data->menu" :footer="$data->footer" :sidebar-footer="$data->sidebarFooter">
     <div class="fi-page">
         <div class="fi-page-header-main-ctn">
             <header class="fi-header">

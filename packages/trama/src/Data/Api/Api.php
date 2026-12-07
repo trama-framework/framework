@@ -33,6 +33,17 @@ final readonly class Api
     /** The longest wait an API may ask for, in milliseconds. Past it, the error is shown. */
     private const int LONGEST_RETRY_WAIT = 2000;
 
+    /** What Trama asks every API to answer in. */
+    private const string ACCEPT = 'application/json';
+
+    /** The headers of an answer that a record keeps, in lower case. A written list, with the two families that tell a limit of rate. */
+    private const array ANSWER_HEADERS = ['content-type', 'retry-after', 'link'];
+
+    private const array RATE_LIMIT_HEADERS = ['ratelimit-', 'x-ratelimit-'];
+
+    /** What is written in the place of the value of a name the contract declares hidden. */
+    private const string HIDDEN = '[hidden]';
+
     /**
      * @internal It is built by Apis.
      *
@@ -100,21 +111,23 @@ final readonly class Api
         if ($response === null) {
             $failure = new ApiException(0, new ApiError($this->message('unreachable')));
 
-            $this->note($path, 0, $startedAt, $tries, $spanIds, $failure);
+            $this->note($path, $query, 0, $startedAt, $tries, $spanIds, [], $failure);
 
             throw $failure;
         }
 
         $body = $response->json();
 
+        $headers = $this->headersOf($response);
+
         $answer = new ApiResponse(
             $response->status(),
             is_array($body) ? $body : [],
-            $this->headersOf($response),
+            $headers,
         );
 
         if ($response->successful()) {
-            $this->note($path, $answer->status, $startedAt, $tries, $spanIds, null);
+            $this->note($path, $query, $answer->status, $startedAt, $tries, $spanIds, $headers, null);
 
             return $answer;
         }
@@ -122,7 +135,7 @@ final readonly class Api
         $error = $this->contract->readError($answer);
         $failure = ApiException::ofStatus($answer->status, $error->message === '' ? new ApiError($this->message('failed'), $error->fields) : $error);
 
-        $this->note($path, $answer->status, $startedAt, $tries, $spanIds, $failure);
+        $this->note($path, $query, $answer->status, $startedAt, $tries, $spanIds, $headers, $failure);
 
         throw $failure;
     }
@@ -130,12 +143,16 @@ final readonly class Api
     /**
      * Notes the call in the record of the request, which writes it to the
      * log: one call, however many times it was tried. Only what may be shown
-     * is kept: the path without its query, and of an error its message, with
-     * the token taken out should the API have repeated it there.
+     * is kept: the path, the query with the hidden names of the contract
+     * already replaced, the listed headers, and of an error its message, with
+     * the token taken out should the API have repeated it there. A query
+     * written inside the path is not kept: no name of it can be told.
      *
+     * @param  array<string, scalar>  $query
      * @param  list<string>  $spanIds  the span id of each try
+     * @param  array<string, string>  $answerHeaders  every header of the last answer, or none when the API did not answer
      */
-    private function note(string $path, int $status, int $startedAt, int $tries, array $spanIds, ?ApiException $failure): void
+    private function note(string $path, array $query, int $status, int $startedAt, int $tries, array $spanIds, array $answerHeaders, ?ApiException $failure): void
     {
         $message = $failure?->error->message;
 
@@ -152,7 +169,53 @@ final readonly class Api
             tries: $tries,
             problem: $message,
             spanIds: $spanIds,
+            query: $this->shownQuery($query),
+            // Only what Trama itself set, with its own values: a header of the contract, or a value it changed, may be a key.
+            sentHeaders: ['Accept' => self::ACCEPT, ...$this->recording->traceHeaders(array_last($spanIds) ?? '')],
+            answerHeaders: $this->shownAnswerHeaders($answerHeaders),
         ), $failure === null ? null : $failure::class);
+    }
+
+    /**
+     * The query as it was sent, as text, with the value of each name the
+     * contract declares hidden replaced. A name is matched whole, as written.
+     * The value is replaced here, before the record has it.
+     *
+     * @param  array<string, scalar>  $query
+     */
+    private function shownQuery(array $query): string
+    {
+        $hidden = $this->contract->hiddenQueryNames();
+        $shown = [];
+
+        foreach ($query as $name => $value) {
+            $shown[] = in_array($name, $hidden, true)
+                ? rawurlencode($name).'='.self::HIDDEN
+                : http_build_query([$name => $value], '', '&', PHP_QUERY_RFC3986);
+        }
+
+        return implode('&', $shown);
+    }
+
+    /**
+     * Of the headers of an answer, the ones a record keeps.
+     *
+     * @param  array<string, string>  $headers
+     * @return array<string, string>
+     */
+    private function shownAnswerHeaders(array $headers): array
+    {
+        $shown = [];
+
+        foreach ($headers as $name => $value) {
+            $lower = strtolower($name);
+
+            if (in_array($lower, self::ANSWER_HEADERS, true) || array_any(self::RATE_LIMIT_HEADERS, static fn (string $family): bool => str_starts_with($lower, $family))) {
+                $shown[$name] = $value;
+            }
+        }
+
+        return $shown;
     }
 
     /**
@@ -187,7 +250,7 @@ final readonly class Api
                 ->withHeaders([...$this->contract->headers($this->session), ...$this->recording->traceHeaders($spanId)])
                 // A redirect would carry the token to wherever the answer points.
                 ->withoutRedirecting()
-                ->acceptJson()
+                ->accept(self::ACCEPT)
                 ->get($path, $query);
         } catch (ConnectionException) {
             return null;

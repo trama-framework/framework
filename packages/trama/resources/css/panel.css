@@ -700,15 +700,61 @@
 }
 
 /*
+ * The foot of the sidebar: what the plugins of a panel show under the menu,
+ * one under the other. It keeps its height, so the menu scrolls above it and
+ * it stays in view, in the drawer of a narrow screen too. It is written only
+ * when a plugin shows something there.
+ */
+@layer components {
+    .trama-sidebar-footer {
+        display: flex;
+        flex-shrink: 0;
+        flex-direction: column;
+        gap: calc(var(--spacing) * 3);
+        padding: calc(var(--spacing) * 4) calc(var(--spacing) * 6);
+        border-top: 1px solid var(--gray-200);
+    }
+
+    :where(.dark) .trama-sidebar-footer {
+        border-top-color: rgb(255 255 255 / 0.1);
+    }
+
+    .trama-sidebar-footer-item {
+        min-width: 0;
+    }
+}
+
+/*
  * The debug panel (DebugPlugin): a bar at the foot of the page and, when it
  * is open, the list of what happened above it. It looks the same in every
  * theme, dark and in a fixed-width typeface: it is a tool, not a part of the
  * panel.
  */
 @layer components {
-    /* Room for the bar, so that it never covers the end of the page. */
+    /*
+     * Room for the debug panel, closed or open, at whatever height: nothing of
+     * the page stays behind it. The height of the open panel is a share of the
+     * window, which its script writes on the root: a few lines at least.
+     */
     body:has(.trama-debug) {
         padding-bottom: 2.25rem;
+    }
+
+    body:has(.trama-debug-open) {
+        padding-bottom: clamp(8rem, calc(var(--trama-debug-height, 70) * 1dvh), 90dvh);
+    }
+
+    /* The sidebar is as tall as the window, so it leaves the same room: its foot is never behind the debug panel. */
+    body:has(.trama-debug) .fi-main-sidebar {
+        padding-bottom: 2.25rem;
+    }
+
+    body:has(.trama-debug-open) .fi-main-sidebar {
+        padding-bottom: clamp(8rem, calc(var(--trama-debug-height, 70) * 1dvh), 90dvh);
+    }
+
+    .trama-debug-open {
+        height: clamp(8rem, calc(var(--trama-debug-height, 70) * 1dvh), 90dvh);
     }
 
     .trama-debug {
@@ -718,13 +764,23 @@
         z-index: 40;
         display: flex;
         flex-direction: column;
-        max-height: 70dvh;
         font-family: var(--font-mono);
         font-size: 0.75rem;
         line-height: 1.5;
         color: var(--gray-200);
         background: var(--gray-950);
         border-top: 1px solid var(--gray-700);
+
+        /*
+         * The colour of debug: stripes like barrier tape, in two faded reds
+         * close to each other, translucent over a dark base that is the same
+         * in every theme, so the red is faint. Never the vivid red of a
+         * refusal. Every text of a bar is written over them, in colours of
+         * its own that are read on both tones as they end up over the base.
+         */
+        --trama-debug-tape: repeating-linear-gradient(45deg, #5c2b2bb3 0 12px, #6c303087 12px 24px), #0a0a0a;
+        --trama-debug-tape-text: #e8caca;
+        --trama-debug-tape-mark: #fcd34d;
     }
 
     .trama-debug-bar {
@@ -736,6 +792,22 @@
         padding-inline: calc(var(--spacing) * 3);
         overflow: hidden;
         white-space: nowrap;
+        color: white;
+        /* The whole bar takes the pointer: a click on it opens and closes the panel, as its button does. */
+        cursor: pointer;
+        background: var(--trama-debug-tape);
+    }
+
+    .trama-debug-bar .trama-debug-bar-summary {
+        color: var(--trama-debug-tape-text);
+    }
+
+    .trama-debug-bar .trama-debug-bar-led {
+        color: var(--trama-debug-tape-mark);
+    }
+
+    .trama-debug-bar .trama-debug-gallery {
+        color: white;
     }
 
     .trama-debug-toggle {
@@ -776,10 +848,82 @@
         text-decoration: underline;
     }
 
+    /* The open panel fills the height of .trama-debug: its list scrolls inside, under a bar that stays. */
     .trama-debug-panel {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
         min-height: 0;
-        overflow: auto;
         border-bottom: 1px solid var(--gray-700);
+    }
+
+    /* The bar at the top of the open panel: it is dragged to change the height, and holds the buttons, at the right. */
+    .trama-debug-panel-head {
+        display: flex;
+        flex-shrink: 0;
+        align-items: stretch;
+        gap: calc(var(--spacing) * 3);
+        height: 2.25rem;
+        padding-inline: calc(var(--spacing) * 3);
+        color: white;
+        touch-action: none;
+        cursor: row-resize;
+        user-select: none;
+        background: var(--trama-debug-tape);
+        border-bottom: 1px solid var(--gray-700);
+    }
+
+    /* How many older updates left the page: the last line of the list. */
+    .trama-debug-left {
+        color: var(--warning-400);
+    }
+
+    .trama-debug-handle {
+        flex: 1;
+        min-width: 2rem;
+
+        &:focus-visible {
+            outline: 2px solid white;
+            outline-offset: -4px;
+        }
+    }
+
+    .trama-debug-buttons {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: calc(var(--spacing) * 2);
+    }
+
+    .trama-debug-separator {
+        align-self: stretch;
+        width: 1px;
+        margin-block: calc(var(--spacing) * 2);
+        background: var(--trama-debug-tape-text);
+    }
+
+    .trama-debug-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        color: white;
+        cursor: pointer;
+        border-radius: var(--radius-md);
+
+        & > span {
+            display: inline-flex;
+        }
+
+        &:hover {
+            background-color: rgb(255 255 255 / 0.15);
+        }
+
+        &:focus-visible {
+            outline: 2px solid white;
+            outline-offset: 1px;
+        }
     }
 
     /* An entry is as wide as the panel, never as wide as its widest table: a table scrolls inside its own section. */
@@ -790,6 +934,10 @@
     }
 
     .trama-debug-entries {
+        min-height: 0;
+        overflow-y: auto;
+        /* What is being read stays where it is when an update arrives above it: the script of the bar sees to it, alone. */
+        overflow-anchor: none;
         display: grid;
         gap: calc(var(--spacing) * 2);
         padding: calc(var(--spacing) * 3);
@@ -838,9 +986,29 @@
     }
 
     .trama-debug-heading {
-        margin-bottom: calc(var(--spacing) * 1);
         font-weight: 600;
         color: white;
+        cursor: pointer;
+    }
+
+    .trama-debug-section[open] > .trama-debug-heading {
+        margin-bottom: calc(var(--spacing) * 1);
+    }
+
+    .trama-debug-section > .trama-debug-facts {
+        padding: 0;
+    }
+
+    .trama-debug-folded summary {
+        color: var(--gray-400);
+        cursor: pointer;
+    }
+
+    /* The lines of a folded cell wrap, the long ones too: nothing is cut at the edge. */
+    .trama-debug-table td.trama-debug-folded {
+        min-width: 14rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
     .trama-debug-empty {
@@ -865,7 +1033,7 @@
         }
     }
 
-    .trama-debug-good td:last-child,
+    .trama-debug-good td:last-child:not(.trama-debug-folded),
     .trama-debug-good td:nth-child(4) {
         color: var(--success-400);
     }
@@ -876,5 +1044,18 @@
 
     .trama-debug-muted {
         color: var(--gray-400);
+    }
+
+    /* A middleware that sent the person elsewhere: not an error, so not the red of one. */
+    .trama-debug-sent {
+        color: var(--warning-400);
+    }
+
+    /* The mark of an entry with a problem, on its title: seen folded too, in the red of a refusal, with its words. */
+    .trama-debug-problem {
+        display: inline-flex;
+        align-items: center;
+        margin-inline-start: calc(var(--spacing) * -2);
+        color: var(--danger-400);
     }
 }

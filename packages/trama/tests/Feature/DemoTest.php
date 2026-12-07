@@ -110,7 +110,7 @@ it('opens every other page of the demo', function (string $address): void {
     $this->get($address)->assertOk()->assertSee('trama-debug-bar');
 })->with(['/admin', '/acme', '/admin/_trama/gallery/table']);
 
-it('writes the support code of the request at the foot of the customers, in every environment, and nothing of the session', function (bool $debug): void {
+it('writes the support code of the request at the foot of the sidebar of the customers, in every environment, and nothing of the session', function (bool $debug): void {
     config()->set('app.debug', $debug);
 
     $this->post('/admin/login', ['email' => 'ana@example.com', 'password' => 'trama-demo'])->assertRedirect();
@@ -121,7 +121,11 @@ it('writes the support code of the request at the foot of the customers, in ever
     preg_match('#<p class="demo-support-code"[^>]*>(.*?)</p>#s', $html, $found);
 
     expect($token)->toBeString()
-        ->and($found[1] ?? '')->toMatch('#Quote the support code <code>[0-9a-f]{32}</code>\.#')
+        ->and($found[1] ?? '')->toMatch('#Quote the support code <code>[0-9a-f]{32}</code>#')
+        // Under the menu, inside the sidebar, and no longer at the foot of the page.
+        ->and(preg_match('#</nav>\s*<div class="trama-sidebar-footer"><div class="trama-sidebar-footer-item"><style>#', $html))->toBe(1)
+        ->and(substr_count($html, 'demo-support-code"'))->toBe(1)
+        ->and(strpos($html, 'class="demo-support-code"'))->toBeLessThan(strpos($html, 'id="fi-main-content"'))
         ->and($found[1] ?? '')->not->toContain($token, 'Ana', 'ana@example.com')
         // And the token is nowhere on the page.
         ->and($html)->not->toContain((string) $token);

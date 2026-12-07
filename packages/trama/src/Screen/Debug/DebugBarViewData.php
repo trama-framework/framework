@@ -16,11 +16,16 @@ final readonly class DebugBarViewData
 {
     /**
      * @param  ?string  $galleryUrl  null when the panel has no gallery
+     * @param  int  $keptUpdates  how many updates of blocks the page keeps before the oldest leave it
      */
     public function __construct(
         public DebugEntryViewData $entry,
         public ?string $galleryUrl,
         public HtmlString $icon,
         public HtmlString $openIcon,
+        public int $keptUpdates,
+        public HtmlString $foldIcon,
+        public HtmlString $unfoldIcon,
+        public HtmlString $closeIcon,
     ) {}
 }

@@ -19,6 +19,7 @@ use Trama\Inherited\Support\SupportServiceProvider;
 use Trama\Screen\Assets\AssetFiles;
 use Trama\Screen\Block\BlockComponent;
 use Trama\Screen\Block\TableBlockComponent;
+use Trama\Screen\Block\WhatWasAsked;
 use Trama\Screen\Gallery\GalleryStory;
 use Trama\Screen\Http\AssetController;
 use Trama\Screen\Http\FindsTheSession;
@@ -77,7 +78,18 @@ final class TramaServiceProvider extends ServiceProvider
         // A block that a middleware of its page sent elsewhere runs nothing the browser asked for.
         // The store is asked for when a call arrives, from the application that serves that request.
         on('call', static function (mixed $component, mixed $method, mixed $params, mixed $context, Closure $returnEarly): void {
-            if ($component instanceof BlockComponent && app(DataStore::class)->has($component, BlockComponent::STOPPED)) {
+            if (! $component instanceof BlockComponent) {
+                return;
+            }
+
+            $store = app(DataStore::class);
+
+            // What was asked of the block is noted for the record of this update: of several methods, the first.
+            if (is_string($method) && ! $store->has($component, BlockComponent::ASKED)) {
+                $store->set($component, BlockComponent::ASKED, new WhatWasAsked()->of($component, $method, is_array($params) ? $params : []));
+            }
+
+            if ($store->has($component, BlockComponent::STOPPED)) {
                 $returnEarly();
             }
         });

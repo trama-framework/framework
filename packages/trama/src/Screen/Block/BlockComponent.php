@@ -20,6 +20,7 @@ use Trama\Data\Session;
 use Trama\Data\Source;
 use Trama\Data\Sources;
 use Trama\Instantiator;
+use Trama\Record\BlockCall;
 use Trama\Record\MiddlewareStep;
 use Trama\Record\Recording;
 use Trama\Record\Recordings;
@@ -75,6 +76,9 @@ abstract class BlockComponent extends Component
 {
     /** Marks, among what Livewire keeps about a component, a block that was sent elsewhere. */
     public const string STOPPED = 'trama.block-stopped';
+
+    /** Marks, among what Livewire keeps about a component, the method that was asked of a block in this update. */
+    public const string ASKED = 'trama.block-asked';
 
     /** @var class-string<Panel>|'' */
     #[Locked]
@@ -165,6 +169,11 @@ abstract class BlockComponent extends Component
             // Stopped while it was working: its session ended, and the page was asked again.
         }
 
+        // Mounted while its page opens: what it did from enter() to here is its part of the record of the page.
+        if (! $this->hasItsOwnRecord) {
+            $this->recording?->blockEnded();
+        }
+
         $this->showTheFooters();
 
         if ($drawn !== null) {
@@ -190,6 +199,12 @@ abstract class BlockComponent extends Component
 
         if ($panel->plugins() === []) {
             return;
+        }
+
+        $asked = $this->store->get($this, self::ASKED);
+
+        if ($asked instanceof BlockCall) {
+            $this->recording->wasAsked($asked);
         }
 
         foreach ($this->footers->ofBlock($panel, $this->recording->record($this->steps)) as $position => $html) {
@@ -233,6 +248,10 @@ abstract class BlockComponent extends Component
         $this->passTheGuard();
 
         $this->isMounting = false;
+
+        if (! $this->hasItsOwnRecord) {
+            $this->recording?->blockStarted($this->recordedAs());
+        }
     }
 
     /**

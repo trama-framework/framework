@@ -102,6 +102,7 @@ final readonly class PageController
                 title: $title,
                 blocks: $blocks,
                 footer: $this->footers->ofPage($request, $panel),
+                sidebarFooter: $this->footers->ofSidebar($request, $panel),
             ),
         ]);
     }
@@ -122,6 +123,7 @@ final readonly class PageController
                 // The gallery has an address only in debug mode, when its route was registered.
                 galleryUrl: $this->router->has($gallery) ? $this->url->route($gallery) : null,
                 footer: $this->footers->ofPage($request, $panel),
+                sidebarFooter: $this->footers->ofSidebar($request, $panel),
             ),
         ]);
     }

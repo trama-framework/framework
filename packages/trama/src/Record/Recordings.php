@@ -21,6 +21,9 @@ final readonly class Recordings
     /** The name, among the attributes of a request, of its trace id. */
     private const string TRACE_ID = 'trama.trace-id';
 
+    /** The headers of a request that a record keeps. A written list: no other header is ever read. */
+    private const array HEADERS = ['Accept', 'Accept-Language', 'Content-Type', 'User-Agent', 'Referer', 'X-Livewire'];
+
     public function __construct(private LoggerInterface $logger) {}
 
     /**
@@ -42,6 +45,29 @@ final readonly class Recordings
     }
 
     /**
+     * Starts the recording of a request that opens a page. It is the one
+     * request whose query and headers are kept: the query is in the address
+     * bar of whoever reads the record, and the headers are the listed ones.
+     * A login and its return never start here.
+     */
+    public function startForAPage(Request $request, string $panelClass, string $pageClass): Recording
+    {
+        $query = $request->server->get('QUERY_STRING');
+
+        return new Recording(
+            traceId: $this->traceId($request),
+            method: $request->getMethod(),
+            address: '/'.ltrim($request->getPathInfo(), '/'),
+            panelClass: $panelClass,
+            pageClass: $pageClass,
+            block: null,
+            logger: $this->logger,
+            query: is_string($query) ? $query : '',
+            headers: $this->headers($request),
+        );
+    }
+
+    /**
      * The recording of a request, started and kept with it when it has none:
      * for a request that is not the opening of a page, such as a login.
      */
@@ -55,6 +81,25 @@ final readonly class Recordings
         }
 
         return $recording;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function headers(Request $request): array
+    {
+        $headers = [];
+
+        foreach (self::HEADERS as $name) {
+            $value = $request->headers->get($name);
+
+            if (is_string($value) && $value !== '') {
+                // Of where the person came from, the path only: its query can carry a code or a token.
+                $headers[$name] = $name === 'Referer' ? Recording::pathOf($value) : $value;
+            }
+        }
+
+        return $headers;
     }
 
     private function traceId(Request $request): string

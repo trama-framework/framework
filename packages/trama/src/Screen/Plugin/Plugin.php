@@ -27,4 +27,18 @@ abstract class Plugin
     {
         return null;
     }
+
+    /**
+     * What the plugin shows at the foot of the sidebar when a page opens,
+     * under the menu. It is called once for a page that has a sidebar, with
+     * the same record footer() receives for the opening of that page, and
+     * never for the update of a block: the sidebar is not drawn again. Trama
+     * puts what each plugin returns one under the other, in the order of
+     * plugins(), and keeps it in view while the menu scrolls. The default is
+     * nothing.
+     */
+    public function sidebarFooter(RequestRecord $record): ?PluginView
+    {
+        return null;
+    }
 }

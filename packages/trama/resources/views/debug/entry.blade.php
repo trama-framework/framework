@@ -1,33 +1,35 @@
 {{--
-    One request in the debug panel: what led to it, its facts and its tables.
+    One request in the debug panel: its facts and its parts, and under it the
+    requests that led to it, the newest first. The entry folds, and so does
+    each part of it. It is born folded, unless it has a problem.
 
     $entry  Trama\Screen\Debug\DebugEntryViewData
-    $open   whether it starts open
 --}}
 @php /** @var \Trama\Screen\Debug\DebugEntryViewData $entry */ @endphp
 
-@foreach ($entry->ledHere as $before)
-    <div class="trama-debug-led-here">
-        @include('trama::debug.entry', ['entry' => $before, 'open' => true])
-    </div>
-@endforeach
-
-<details class="trama-debug-entry" @if ($open) open @endif>
+<details class="trama-debug-entry" @if ($entry->open) open @endif>
     <summary class="trama-debug-entry-title">
         <span>{{ $entry->title }}</span>
+        @if ($entry->problemIcon !== null)
+            <span class="trama-debug-problem" role="img" aria-label="{{ $entry->problem }}" title="{{ $entry->problem }}">{{ $entry->problemIcon }}</span>
+        @endif
         <span class="trama-debug-entry-summary">{{ $entry->summary }}</span>
     </summary>
 
-    <dl class="trama-debug-facts">
-        @foreach ($entry->facts as $label => $value)
-            <dt>{{ $label }}</dt>
-            <dd>{{ $value }}</dd>
-        @endforeach
-    </dl>
+    <details class="trama-debug-section" open>
+        <summary class="trama-debug-heading">Request</summary>
+
+        <dl class="trama-debug-facts">
+            @foreach ($entry->facts as $label => $value)
+                <dt>{{ $label }}</dt>
+                <dd>{{ $value }}</dd>
+            @endforeach
+        </dl>
+    </details>
 
     @foreach ($entry->tables as $table)
-        <section class="trama-debug-section">
-            <h3 class="trama-debug-heading">{{ $table->title }}</h3>
+        <details class="trama-debug-section" @if ($table->open) open @endif>
+            <summary class="trama-debug-heading">{{ $table->title }}</summary>
 
             @if ($table->rows === [])
                 <p class="trama-debug-empty">{{ $table->empty }}</p>
@@ -46,11 +48,22 @@
                                 @foreach ($row->cells as $cell)
                                     <td>{{ $cell }}</td>
                                 @endforeach
+
+                                {{-- One line: this cell is written for every call, in the answer of every update. --}}
+                                @if ($row->foldedLabel !== '')
+                                    <td class="trama-debug-folded">@if ($row->folded === []) {{ $row->foldedLabel }} @else <details><summary>{{ $row->foldedLabel }}</summary>@foreach ($row->folded as $line) <div>{{ $line }}</div> @endforeach</details> @endif</td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             @endif
-        </section>
+        </details>
     @endforeach
 </details>
+
+@foreach ($entry->ledHere as $before)
+    <div class="trama-debug-led-here">
+        @include('trama::debug.entry', ['entry' => $before])
+    </div>
+@endforeach

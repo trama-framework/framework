@@ -4,6 +4,56 @@ import tramaSelect from './select.js'
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('tramaSelect', tramaSelect)
     window.Alpine.data('tramaDebugBar', tramaDebugBar)
+    window.Alpine.data('tramaTableFilters', tramaTableFilters)
+
+    // The value of a field that the page keeps, and not the server: a filter
+    // of a table. A control that is a component of its own, as a select is,
+    // asks for it with this, and its value stays in step with the row of
+    // filters around it, both ways.
+    window.Alpine.magic('tramaPageValue', (el) => (name) =>
+        window.Alpine.interceptor((initial, getter, setter) => {
+            const row = window.Alpine.$data(el.parentElement)
+
+            window.Alpine.entangle(
+                {
+                    get: () => row.values[name],
+                    set: (value) => {
+                        row.values[name] = value ?? ''
+                    },
+                },
+                { get: getter, set: setter },
+            )
+
+            return row.values[name]
+        })(),
+    )
+})
+
+// The row of filters of a table. It keeps the value of each field on the
+// page: nothing is asked of the server while one changes. "Apply" sends them
+// all at once, and so does Enter in a text. When the server sets the filters,
+// after "Clear" or when the person goes back or forward, the fields follow.
+const tramaTableFilters = ({ key, values, method, before }) => ({
+    values,
+
+    apply() {
+        this.$wire.call(method, ...before, { ...this.values })
+    },
+
+    applyOnEnter(event) {
+        if (event.target instanceof HTMLInputElement && event.target.type === 'text') {
+            event.preventDefault()
+            this.apply()
+        }
+    },
+
+    shown(event) {
+        const now = event.detail?.values
+
+        if (event.detail?.key === key && now !== null && typeof now === 'object') {
+            this.values = { ...now }
+        }
+    },
 })
 
 // The bar of the debug panel. It opens and closes, counts the updates of
@@ -230,14 +280,29 @@ window.addEventListener('popstate', () => {
         const prefix = table.dataset.tramaTableAddress
         const names = ['page', 'cursor', 'sort', 'dir']
 
-        if (names.every((name) => before.get(prefix + name) === now.get(prefix + name))) {
+        // The filters of the table: every name of the address grouped under its "filter".
+        const filtersOf = (query) =>
+            Object.fromEntries(
+                [...query.entries()]
+                    .filter(([name]) => name.startsWith(`${prefix}filter[`) && name.endsWith(']'))
+                    .map(([name, value]) => [name.slice(prefix.length + 7, -1), value]),
+            )
+
+        const filtersBefore = filtersOf(before)
+        const filtersNow = filtersOf(now)
+
+        if (
+            names.every((name) => before.get(prefix + name) === now.get(prefix + name)) &&
+            JSON.stringify(Object.entries(filtersBefore).sort()) === JSON.stringify(Object.entries(filtersNow).sort())
+        ) {
             return
         }
 
         const id = table.closest('[wire\\:id]')?.getAttribute('wire:id')
 
-        window.Livewire?.find(id)?.showFromAddress(
-            Object.fromEntries(names.map((name) => [name, now.get(prefix + name)])),
-        )
+        window.Livewire?.find(id)?.showFromAddress({
+            ...Object.fromEntries(names.map((name) => [name, now.get(prefix + name)])),
+            filter: filtersNow,
+        })
     })
 })

@@ -700,6 +700,69 @@
 }
 
 /*
+ * The filters of a table: a row above it, inside its frame. The fields stand
+ * side by side while there is room, each with its label over it, and the
+ * buttons close the row. On a narrow screen everything stacks, each field as
+ * wide as the table: nothing overflows.
+ */
+@layer components {
+    .trama-ta-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(var(--spacing) * 4);
+        align-items: flex-end;
+        padding: calc(var(--spacing) * 4) calc(var(--spacing) * 6);
+        border-bottom: 1px solid var(--gray-200);
+    }
+
+    :where(.dark) .trama-ta-filters {
+        border-bottom-color: rgb(255 255 255 / 0.1);
+    }
+
+    .trama-ta-filters-fields {
+        display: flex;
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        gap: calc(var(--spacing) * 4);
+        min-width: 0;
+    }
+
+    .trama-ta-filters-fields > * {
+        flex: 1 1 14rem;
+        min-width: 0;
+        max-width: 22rem;
+    }
+
+    .trama-ta-filters-buttons {
+        display: flex;
+        flex-shrink: 0;
+        gap: calc(var(--spacing) * 2);
+        align-items: center;
+    }
+
+    .trama-ta-no-results-clear {
+        margin-top: calc(var(--spacing) * 4);
+    }
+
+    @media (max-width: 40rem) {
+        .trama-ta-filters {
+            flex-direction: column;
+            align-items: stretch;
+            padding-inline: calc(var(--spacing) * 4);
+        }
+
+        .trama-ta-filters-fields {
+            flex-direction: column;
+        }
+
+        .trama-ta-filters-fields > * {
+            flex: none;
+            max-width: none;
+        }
+    }
+}
+
+/*
  * The foot of the sidebar: what the plugins of a panel show under the menu,
  * one under the other. It keeps its height, so the menu scrolls above it and
  * it stays in view, in the drawer of a narrow screen too. It is written only

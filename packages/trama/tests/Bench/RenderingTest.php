@@ -225,6 +225,7 @@ it('draws within its budget', function (): void {
     benchPanel();
 
     $snapshot = benchSnapshot('/shop/customers');
+    $filteredSnapshot = benchSnapshot('/shop/filtered?filter[name]=customer');
     $silentSnapshot = benchSnapshot('/silent-shop/customers');
     $debugSnapshot = inDebugMode(fn (): string => benchSnapshot('/debug-shop/customers'));
 
@@ -242,6 +243,9 @@ it('draws within its budget', function (): void {
         // A click on the pagination, and one on the header of a sortable column: the state of the block, one call to the API, the table again.
         'A page change of that table block, one request' => ['draw' => fn (): string => benchBlockUpdate($snapshot, 'goToPage', '2'), 'milliseconds' => 6.0, 'bytes' => 20_000],
         'A sort of that table block, one request' => ['draw' => fn (): string => benchBlockUpdate($snapshot, 'sortBy', 'name'), 'milliseconds' => 6.0, 'bytes' => 20_000],
+        // The same table with two filters, a text and a select: the row above it, and one of its buttons pressed.
+        'Request to that page when its table declares two filters' => ['draw' => fn (): string => benchPage('/shop/filtered'), 'milliseconds' => 9.0, 'bytes' => 46_000],
+        'The filters of that table cleared, one request' => ['draw' => fn (): string => benchBlockUpdate($filteredSnapshot, 'clearFilters'), 'milliseconds' => 6.0, 'bytes' => 25_500],
         // The debug plugin. Outside debug mode, naming it changes neither the page nor its size.
         'That page, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchPage('/silent-shop/customers'), 'milliseconds' => 9.0, 'bytes' => 43_000],
         'That update, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchBlockUpdate($silentSnapshot), 'milliseconds' => 6.0, 'bytes' => 20_000],

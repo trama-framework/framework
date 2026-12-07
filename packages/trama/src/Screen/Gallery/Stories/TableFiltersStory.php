@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Screen\Gallery\Stories;
+
+use Trama\Screen\Form\FieldFactory;
+use Trama\Screen\Gallery\Story;
+use Trama\Screen\Gallery\StoryCase;
+use Trama\Screen\Table\ColumnFactory;
+use Trama\Screen\Table\EmptyStateViewData;
+
+/**
+ * @internal
+ */
+final class TableFiltersStory extends Story
+{
+    public function __construct(
+        private ColumnFactory $column,
+        private FieldFactory $field,
+    ) {}
+
+    public function title(): string
+    {
+        return 'Table filters';
+    }
+
+    public function description(): string
+    {
+        return 'A row of fields above a table: a text, or a select with a fixed list. Nothing is asked while a field changes: "Apply" asks once, with every filter, and so does Enter in a text. "Clear" is there when a filter has a value. The gallery filters its own rows where an API would.';
+    }
+
+    public function cases(): array
+    {
+        $columns = fn () => [
+            $this->column->text('name'),
+            $this->column->text('email'),
+            $this->column->text('status'),
+        ];
+
+        $empty = new EmptyStateViewData(title: 'No customers yet', description: 'Customers you create will show up here.');
+
+        return [
+            StoryCase::filteredTable(
+                'Blank',
+                fn () => [
+                    $this->field->text('name'),
+                    $this->field->select('blocked')->options(['true' => 'Blocked', 'false' => 'Active']),
+                ],
+                $columns,
+                rows: $this->rows(),
+                emptyState: $empty,
+            ),
+            StoryCase::filteredTable(
+                'Filled',
+                fn () => [
+                    $this->field->text('name'),
+                    $this->field->select('blocked')->options(['true' => 'Blocked', 'false' => 'Active']),
+                ],
+                $columns,
+                rows: $this->rows(),
+                emptyState: $empty,
+                filterValues: ['name' => 'ha', 'blocked' => 'false'],
+            ),
+            StoryCase::filteredTable(
+                'With no results',
+                fn () => [
+                    $this->field->text('name'),
+                    $this->field->select('blocked')->options(['true' => 'Blocked', 'false' => 'Active']),
+                ],
+                $columns,
+                rows: $this->rows(),
+                emptyState: $empty,
+                filterValues: ['name' => 'nobody'],
+            ),
+            StoryCase::filteredTable(
+                'With an option that comes selected',
+                fn () => [
+                    $this->field->text('name'),
+                    $this->field->select('blocked')
+                        ->options(['true' => 'Blocked', 'false' => 'Active'])
+                        ->selected('true'),
+                ],
+                $columns,
+                rows: $this->rows(),
+                emptyState: $empty,
+            ),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function rows(): array
+    {
+        return [
+            ['id' => 1, 'name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'blocked' => false, 'status' => 'Active'],
+            ['id' => 2, 'name' => 'Grace Hopper', 'email' => 'grace@example.com', 'blocked' => false, 'status' => 'Active'],
+            ['id' => 3, 'name' => 'Alan Turing', 'email' => 'alan@example.com', 'blocked' => true, 'status' => 'Blocked'],
+            ['id' => 4, 'name' => 'Margaret Hamilton', 'email' => 'margaret@example.com', 'blocked' => false, 'status' => 'Active'],
+            ['id' => 5, 'name' => 'Edsger Dijkstra', 'email' => 'edsger@example.com', 'blocked' => true, 'status' => 'Blocked'],
+        ];
+    }
+}

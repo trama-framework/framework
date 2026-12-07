@@ -64,7 +64,7 @@ it('asks whoever opens the panel to sign in, welcomes them, and shows the custom
         ->assertSeeIn('.fi-ta-table tbody tr:first-child', 'Retail')
         ->assertNoJavaScriptErrors();
 
-    // The first page of the API, and nothing else: 25 of its 64 customers.
+    // The first page of the API, and nothing else: 25 of the 57 customers that are not blocked, which is how the list opens.
     expect($page->script('document.querySelectorAll(".fi-ta-table tbody tr").length'))->toBe(25);
 });
 
@@ -175,7 +175,7 @@ it('reads a page change and a sort differently in the debug panel, which is clos
     $page->click('#trama-debug-entries > details.trama-debug-entry > summary');
 
     expect($page->script('document.querySelector("#trama-debug-entries > .trama-debug-entry").innerText'))
-        ->toContain('Blocks', 'CustomerTable', 'GET /customers?page=1&page_size=25 200');
+        ->toContain('Blocks', 'CustomerTable', 'GET /customers?blocked=false&page=1&page_size=25 200');
 
     // To the second page, with the pointer: the page leaves at its foot the room the open panel takes, so the pagination is never behind it.
     $page->click('.fi-pagination-items button[aria-label="Go to page 2"]');
@@ -191,9 +191,9 @@ it('reads a page change and a sort differently in the debug panel, which is clos
 
     // The newest first: the sort, then the page change.
     expect($updates)->toHaveCount(2)
-        ->and($updates[1])->toContain('Update of CustomerTable: goToPage("2")', '/customers?page=2&page_size=25')
+        ->and($updates[1])->toContain('Update of CustomerTable: goToPage("2")', '/customers?blocked=false&page=2&page_size=25')
         ->not->toContain('sortBy', 'order_by')
-        ->and($updates[0])->toContain('Update of CustomerTable: sortBy("name")', '/customers?order_by=name&order_dir=asc&page=1&page_size=25')
+        ->and($updates[0])->toContain('Update of CustomerTable: sortBy("name")', '/customers?blocked=false&order_by=name&order_dir=asc&page=1&page_size=25')
         ->not->toContain('goToPage');
 
     // The whole list, from the top: the last update, the one before it, the page, and what led to it, the oldest last.
@@ -726,7 +726,7 @@ it('shows what the API answered to the list of the customers: how many records a
     expect($inSight)->toMatch('/^25 records, [0-9.]+ KB$/')
         ->and($folded)->toBeTrue()
         ->and($lines[0])->toBe('Records: 25')
-        ->and($lines[1])->toBe('Pagination: page 1 of 3, 25 a page, 64 in all')
+        ->and($lines[1])->toBe('Pagination: page 1 of 3, 25 a page, 57 in all')
         ->and($lines[2])->toStartWith('Fields: id, ')->toContain('name', 'email')
         ->and($lines[3])->toStartWith('Can: ')
         ->and($lines[4])->toMatch('/^Size: [0-9,]+ bytes$/')

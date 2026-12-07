@@ -48,14 +48,15 @@ it('opens the customers of the demo in numbered pages, sortable by name and by e
 
     $this->get('/admin/customers')
         ->assertOk()
-        ->assertSee('Showing 1 to 25 of 64 results')
+        // The list opens on the customers that are not blocked: 57 of the 64.
+        ->assertSee('Showing 1 to 25 of 57 results')
         ->assertSee('wire:click="sortBy(&quot;name&quot;)"', escape: false)
         ->assertSee('wire:click="sortBy(&quot;email&quot;)"', escape: false)
         ->assertDontSee('sortBy(&quot;group&quot;)', escape: false);
 
     $this->get('/admin/customers?page=3&sort=email&dir=desc')
         ->assertOk()
-        ->assertSee('Showing 51 to 64 of 64 results')
+        ->assertSee('Showing 51 to 57 of 57 results')
         ->assertSee('aria-sort="descending"', escape: false)
         ->assertSee('Ada Dijkstra');
 });

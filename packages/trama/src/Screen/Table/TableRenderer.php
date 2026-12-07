@@ -41,6 +41,7 @@ final readonly class TableRenderer
      * @param  ?string  $sortMethod  the method of the server that sorts, called with the name of a column, or null when nothing sorts yet
      * @param  Pagination|CursorPagination|null  $pagination  what the source answered about pages: its type decides what is drawn, and null draws nothing
      * @param  ?string  $addressPrefix  what comes before the names the table uses in the address of its page, or null when it keeps nothing there
+     * @param  ?TableFiltersViewData  $filters  the row of filters above the table, or null for a table with none
      */
     public function render(
         array $columns,
@@ -51,6 +52,7 @@ final readonly class TableRenderer
         EmptyStateViewData $emptyState,
         Pagination|CursorPagination|null $pagination = null,
         ?string $addressPrefix = null,
+        ?TableFiltersViewData $filters = null,
     ): View {
         $headers = [];
 
@@ -94,6 +96,7 @@ final readonly class TableRenderer
                     default => null,
                 },
                 addressPrefix: $addressPrefix,
+                filters: $filters,
             ),
         ]);
     }

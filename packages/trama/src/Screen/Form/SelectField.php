@@ -16,6 +16,8 @@ class SelectField extends Field
 
     private ?string $placeholder = null;
 
+    private ?string $selected = null;
+
     /**
      * The options, as value => label, in the order they are shown.
      *
@@ -36,6 +38,31 @@ class SelectField extends Field
         $this->placeholder = $placeholder;
 
         return $this;
+    }
+
+    /**
+     * For a filter of a table: the option that is already chosen when the
+     * screen opens. It is not a default: the person clears it as any other
+     * filter, and the list then shows everything. The value is one of the
+     * options.
+     */
+    public function selected(string $value): static
+    {
+        $this->selected = $value;
+
+        return $this;
+    }
+
+    /** The option that comes selected when this select is a filter, or null when none does. */
+    final public function resolvedSelected(): ?string
+    {
+        return $this->selected;
+    }
+
+    /** Whether a value is one of the options. */
+    final public function offers(string $value): bool
+    {
+        return array_key_exists($value, $this->options);
     }
 
     public function view(): string

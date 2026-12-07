@@ -53,7 +53,7 @@ final readonly class TableAddress
      * The values of one table, taken out of the query of an address.
      *
      * @param  array<array-key, mixed>  $query
-     * @return array{page: mixed, cursor: mixed, sort: mixed, dir: mixed}
+     * @return array{page: mixed, cursor: mixed, sort: mixed, dir: mixed, filter: mixed}
      */
     public function of(array $query, string $prefix): array
     {
@@ -62,6 +62,8 @@ final readonly class TableAddress
             'cursor' => $query[$prefix.'cursor'] ?? null,
             'sort' => $query[$prefix.'sort'] ?? null,
             'dir' => $query[$prefix.'dir'] ?? null,
+            // The filters, grouped: read by TableFilters, one declared filter at a time.
+            'filter' => $query[$prefix.TableFilters::NAME] ?? null,
         ];
     }
 

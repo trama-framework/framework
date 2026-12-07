@@ -14,6 +14,33 @@
 <div class="fi-ta" @if ($data->addressPrefix !== null) data-trama-table-address="{{ $data->addressPrefix }}" @endif>
     <div @class(['fi-ta-ctn', 'fi-ta-ctn-with-footer' => $data->rows === [] || $data->pagination !== null])>
         <div class="fi-ta-main">
+            @if ($data->filters !== null)
+                {{--
+                    The filters: a row above the table, always in sight. The fields are bound to the page, so nothing is
+                    asked of the server while one changes: "Apply" sends them all at once, and so does Enter in a text.
+                --}}
+                <div
+                    x-data="tramaTableFilters({ key: @js($data->filters->key), values: @js((object) $data->filters->values), method: @js($data->filters->applyMethod), before: @js($data->filters->applyArguments) })"
+                    x-on:trama-table-filters.window="shown($event)"
+                    x-on:keydown.enter="applyOnEnter($event)"
+                    class="trama-ta-filters"
+                >
+                    <div class="trama-ta-filters-fields">
+                        @foreach ($data->filters->fields as $field)
+                            {{ $field }}
+                        @endforeach
+                    </div>
+
+                    <div class="trama-ta-filters-buttons">
+                        <x-trama-inherited::button type="button" x-on:click="apply()" color="primary" class="trama-ta-filters-apply">{{ $data->filters->applyLabel }}</x-trama-inherited::button>
+
+                        @if ($data->filters->clear !== null)
+                            <button type="button" {{ $data->filters->clear->writeClickAttribute() }} class="fi-btn fi-size-md trama-ta-filters-clear">{{ $data->filters->clearLabel }}</button>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             <div class="fi-ta-content-ctn fi-fixed-positioning-context">
                 @if ($data->rows !== [])
                     <table class="fi-ta-table">
@@ -57,6 +84,10 @@
 
                         @if ($data->emptyState->description !== null)
                             <p class="fi-ta-empty-state-description">{{ $data->emptyState->description }}</p>
+                        @endif
+
+                        @if ($data->emptyState->clear !== null)
+                            <button type="button" {{ $data->emptyState->clear->writeClickAttribute() }} class="fi-btn fi-size-md trama-ta-no-results-clear">{{ $data->emptyState->clearLabel }}</button>
                         @endif
                     </div>
                 </div>

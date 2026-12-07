@@ -696,8 +696,10 @@ it('keeps nothing of a record in its state after a page change and a sort', func
         $names = array_keys($state);
         sort($names);
 
-        expect($names)->toBe(['addressPrefix', 'cursor', 'cursorIsFromTheAddress', 'page', 'pageClass', 'pageRoute', 'panelClass', 'sortedBy', 'sortedDescending', 'tableClass'])
-            ->and(array_filter($state, static fn (mixed $value): bool => ! is_scalar($value) && $value !== null))->toBe([])
+        // The filters are the one thing that is not a single value: the text of each, by its name. This table declares none.
+        expect($names)->toBe(['addressPrefix', 'cursor', 'cursorIsFromTheAddress', 'filters', 'page', 'pageClass', 'pageRoute', 'panelClass', 'sortedBy', 'sortedDescending', 'tableClass'])
+            ->and($state['filters'])->toBe([[], ['s' => 'arr']])
+            ->and(array_filter(array_diff_key($state, ['filters' => 0]), static fn (mixed $value): bool => ! is_scalar($value) && $value !== null))->toBe([])
             ->and($snapshot)->not->toContain('Lovelace', 'Dijkstra', '@example.com', 'Lisbon', 'Retail');
     }
 
@@ -712,6 +714,7 @@ it('keeps nothing of a record in its state after a page change and a sort', func
         'sortedBy' => 'name',
         'sortedDescending' => false,
         'cursorIsFromTheAddress' => false,
+        'filters' => [[], ['s' => 'arr']],
     ]);
 });
 

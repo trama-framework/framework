@@ -26,8 +26,21 @@ final readonly class WhatWasAsked
 
     /** @var array<class-string<BlockComponent>, list<string>> */
     private const array METHODS_OF_TRAMA = [
-        TableBlockComponent::class => ['goToPage', 'goToCursor', 'sortBy', 'showFromAddress'],
+        TableBlockComponent::class => ['goToPage', 'goToCursor', 'sortBy', 'showFromAddress', 'applyFilters', 'clearFilters'],
     ];
+
+    /**
+     * The methods of Trama whose arguments are what a person typed: their
+     * name is kept, and in the place of each argument, that it is not shown.
+     *
+     * @var array<class-string<BlockComponent>, list<string>>
+     */
+    private const array TYPED_BY_THE_PERSON = [
+        TableBlockComponent::class => ['applyFilters'],
+    ];
+
+    /** What is kept in the place of an argument a person typed. */
+    private const string NOT_SHOWN = '[not shown]';
 
     /**
      * @param  array<array-key, mixed>  $arguments  what the browser sent, unchecked
@@ -36,6 +49,11 @@ final readonly class WhatWasAsked
     {
         if (! in_array($method, self::METHODS_OF_TRAMA[$block::class] ?? [], true)) {
             return new ProjectMethodCall($method);
+        }
+
+        // The values of the filters: a filter may carry what the contract of its API hides in a query.
+        if (in_array($method, self::TYPED_BY_THE_PERSON[$block::class] ?? [], true)) {
+            return new TramaMethodCall($method, array_fill(0, count($arguments), self::NOT_SHOWN));
         }
 
         return new TramaMethodCall($method, array_map($this->text(...), array_values($arguments)));

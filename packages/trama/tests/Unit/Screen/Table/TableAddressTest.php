@@ -25,11 +25,12 @@ it('refuses two tables after the first that would use the same names, and says w
 });
 
 it('takes the values of one table out of a query, by its names alone', function (): void {
-    $query = ['page' => '2', 'sort' => 'name', 'event_page' => '5', 'event_cursor' => 'abc', 'event_dir' => 'desc', 'other' => 'x'];
+    $query = ['page' => '2', 'sort' => 'name', 'filter' => ['name' => 'ada'], 'event_page' => '5', 'event_cursor' => 'abc', 'event_dir' => 'desc', 'event_filter' => ['kind' => 'moved'], 'other' => 'x'];
 
-    expect((new TableAddress)->of($query, ''))->toBe(['page' => '2', 'cursor' => null, 'sort' => 'name', 'dir' => null])
-        ->and((new TableAddress)->of($query, 'event_'))->toBe(['page' => '5', 'cursor' => 'abc', 'sort' => null, 'dir' => 'desc'])
-        ->and((new TableAddress)->of($query, 'group_'))->toBe(['page' => null, 'cursor' => null, 'sort' => null, 'dir' => null]);
+    // The filters come grouped, as they are: each is read later, through its field.
+    expect((new TableAddress)->of($query, ''))->toBe(['page' => '2', 'cursor' => null, 'sort' => 'name', 'dir' => null, 'filter' => ['name' => 'ada']])
+        ->and((new TableAddress)->of($query, 'event_'))->toBe(['page' => '5', 'cursor' => 'abc', 'sort' => null, 'dir' => 'desc', 'filter' => ['kind' => 'moved']])
+        ->and((new TableAddress)->of($query, 'group_'))->toBe(['page' => null, 'cursor' => null, 'sort' => null, 'dir' => null, 'filter' => null]);
 });
 
 it('reads a page only from a whole number from 1 up', function (mixed $value, ?int $page): void {

@@ -10,6 +10,7 @@ use Trama\Screen\Menu\MenuFactory;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Resource\RouteFactory;
 use Trama\Tests\Fixtures\Auth\DemoAuthenticator;
+use Trama\Tests\Fixtures\Filters\ShopFilteredPage;
 use Trama\Tests\Fixtures\Icons\AcmeIcon;
 
 /** A panel with a resource, a page of no resource and a menu. */
@@ -42,6 +43,7 @@ final class ShopPanel extends Panel
         return [
             $route->page('/reports/groups', GroupListPage::class),
             $route->page('/empty', EmptyPage::class),
+            $route->page('/filtered', ShopFilteredPage::class),
         ];
     }
 

@@ -29,6 +29,7 @@ use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
 use Trama\Screen\Plugin\PluginFooters;
 use Trama\Screen\Table\TableAddress;
+use Trama\Screen\Table\TableFilters;
 
 /**
  * Opens a page of a panel: its title and its blocks, inside the shell. The
@@ -51,6 +52,7 @@ final readonly class PageController
         private Application $application,
         private PluginFooters $footers,
         private TableAddress $address,
+        private TableFilters $filters,
     ) {}
 
     public function __invoke(Request $request): View
@@ -85,6 +87,9 @@ final readonly class PageController
         $prefixes = $this->address->prefixes($pageClass, array_map(static fn (TableBlock $block): string => $block->tableClass, $placed));
 
         foreach ($placed as $position => $block) {
+            // A table whose filters are not a text or a select is refused here, before any block is drawn.
+            $this->filters->of($this->instantiator->make($block->tableClass));
+
             $blocks[] = new BlockViewData(
                 component: TableBlockComponent::NAME,
                 parameters: ['panelClass' => $panelClass, 'pageClass' => $pageClass, 'tableClass' => $block->tableClass, 'addressPrefix' => $prefixes[$position]],

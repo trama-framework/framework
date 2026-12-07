@@ -15,8 +15,12 @@ use Trama\Data\SortDirection;
 use Trama\Instantiator;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\FieldRenderer;
+use Trama\Screen\Form\SelectField;
+use Trama\Screen\Form\TextField;
 use Trama\Screen\Table\EmptyStateViewData;
+use Trama\Screen\Table\ServerCall;
 use Trama\Screen\Table\TableAddress;
+use Trama\Screen\Table\TableFilters;
 use Trama\Screen\Table\TableRenderer;
 
 /**
@@ -47,7 +51,17 @@ final class GalleryStory extends Component
     /** The cursor of the tables of the story that are paginated by cursor. */
     public ?string $cursor = null;
 
+    /**
+     * The filters of the tables of the story that have them, once they were
+     * applied or cleared: by the position of the case, the value of each.
+     *
+     * @var array<int, array<string, string>>
+     */
+    public array $filters = [];
+
     private TableAddress $address;
+
+    private TableFilters $tableFilters;
 
     private GalleryIndex $index;
 
@@ -69,8 +83,10 @@ final class GalleryStory extends Component
         StoryCode $code,
         CodeHighlighter $highlighter,
         TableAddress $address,
+        TableFilters $tableFilters,
     ): void {
         $this->address = $address;
+        $this->tableFilters = $tableFilters;
         $this->index = $index;
         $this->instantiator = $instantiator;
         $this->fields = $fields;
@@ -110,6 +126,30 @@ final class GalleryStory extends Component
         $this->cursor = $this->address->cursor($cursor) ?? $this->cursor;
     }
 
+    /** Applies the filters of one table of the story, with the value the person gave each. */
+    public function applyFilters(mixed $case, mixed $values): void
+    {
+        $position = $this->address->page($case);
+        $filters = $position === null ? null : $this->filtersOf($position - 1);
+
+        if ($position !== null && $filters !== null) {
+            $this->filters[$position - 1] = $this->tableFilters->fromThePerson($filters, $values);
+            $this->dispatch(TableFilters::EVENT, key: $this->filtersKey($position - 1), values: $this->filters[$position - 1]);
+        }
+    }
+
+    /** Puts the filters of one table of the story at the blank. */
+    public function clearFilters(mixed $case): void
+    {
+        $position = $this->address->page($case);
+        $filters = $position === null ? null : $this->filtersOf($position - 1);
+
+        if ($position !== null && $filters !== null) {
+            $this->filters[$position - 1] = $this->tableFilters->blank($filters);
+            $this->dispatch(TableFilters::EVENT, key: $this->filtersKey($position - 1), values: $this->filters[$position - 1]);
+        }
+    }
+
     public function render(): View
     {
         $story = $this->resolveStory();
@@ -121,14 +161,22 @@ final class GalleryStory extends Component
         $cases = [];
         $hasTable = false;
 
-        foreach ($story->cases() as $case) {
+        foreach ($story->cases() as $position => $case) {
             $built = ($case->build)();
             $hasTable = $hasTable || is_array($built);
 
             if ($built instanceof Field) {
                 $component = $this->drawField($built);
             } else {
-                [$rows, $pagination] = $this->pageOf($this->sorted($case->rows), $case);
+                $filters = $case->filters === null ? [] : ($case->filters)();
+                // A case opens as its address would say, and then keeps what was applied or cleared.
+                // What is kept came from the browser once more: it goes through the fields again.
+                $values = isset($this->filters[$position])
+                    ? $this->tableFilters->kept($filters, $this->filters[$position])
+                    : $this->tableFilters->fromTheAddress($filters, $case->filterValues);
+                $clear = new ServerCall('clearFilters', (string) ($position + 1));
+
+                [$rows, $pagination] = $this->pageOf($this->sorted($this->filtered($case->rows, $this->tableFilters->used($values))), $case);
 
                 $component = $this->tables->render(
                     columns: $built,
@@ -136,15 +184,19 @@ final class GalleryStory extends Component
                     sortedBy: $this->sortedBy,
                     sortDirection: $this->sortedDescending ? SortDirection::Descending : SortDirection::Ascending,
                     sortMethod: 'sortBy',
-                    emptyState: $case->emptyState ?? new EmptyStateViewData('No records found.', null),
+                    emptyState: match (true) {
+                        $rows === [] && $this->tableFilters->used($values) !== [] => $this->tableFilters->noResults($clear),
+                        default => $case->emptyState ?? new EmptyStateViewData('No records found.', null),
+                    },
                     pagination: $pagination,
+                    filters: $this->tableFilters->viewData($filters, $values, $this->filtersKey($position), 'applyFilters', [(string) ($position + 1)], $clear),
                 );
             }
 
             $cases[] = new StoryCaseViewData(
                 name: $case->name,
                 component: $component,
-                code: $this->highlighter->highlight($this->code->of($case->build)),
+                code: $this->highlighter->highlight($this->code->of($case->filters ?? $case->build)),
             );
         }
 
@@ -189,6 +241,53 @@ final class GalleryStory extends Component
                 : [],
             path: $path,
         );
+    }
+
+    /**
+     * The filters of the case at a position of the story, or null when that
+     * case is not a table with filters.
+     *
+     * @return ?list<TextField|SelectField>
+     */
+    private function filtersOf(int $position): ?array
+    {
+        $case = $this->resolveStory()->cases()[$position] ?? null;
+
+        return $case?->filters === null ? null : ($case->filters)();
+    }
+
+    /** What tells the row of filters of one case from the ones of the others. */
+    private function filtersKey(int $position): string
+    {
+        return "case-{$position}-";
+    }
+
+    /**
+     * The gallery filters its own rows, standing where an API would: a text
+     * is found anywhere in the value, whatever its case, and an option is the
+     * value itself.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @param  array<string, string>  $filters  each filter that is not blank
+     * @return list<array<string, mixed>>
+     */
+    private function filtered(array $rows, array $filters): array
+    {
+        return array_values(array_filter($rows, static function (array $row) use ($filters): bool {
+            foreach ($filters as $name => $wanted) {
+                $value = data_get($row, $name);
+
+                $matches = is_bool($value)
+                    ? ($value ? 'true' : 'false') === $wanted
+                    : is_scalar($value) && (mb_stripos((string) $value, $wanted) !== false);
+
+                if (! $matches) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
     }
 
     /**
@@ -245,7 +344,7 @@ final class GalleryStory extends Component
     private function serverState(bool $hasTable): ?string
     {
         $state = $hasTable
-            ? ['sortedBy' => $this->sortedBy, 'direction' => $this->sortedDescending ? 'descending' : 'ascending', 'page' => $this->page, 'cursor' => $this->cursor]
+            ? ['sortedBy' => $this->sortedBy, 'direction' => $this->sortedDescending ? 'descending' : 'ascending', 'page' => $this->page, 'cursor' => $this->cursor, ...($this->filters === [] ? [] : ['filters' => $this->filters])]
             : $this->formData;
 
         return $state === [] ? null : json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

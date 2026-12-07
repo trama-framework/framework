@@ -7,6 +7,8 @@ namespace Trama\Screen\Table;
 use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Source;
+use Trama\Screen\Form\Field;
+use Trama\Screen\Form\FieldFactory;
 
 /**
  * One list of records, extended by a project: where the rows come from and
@@ -29,6 +31,20 @@ abstract class Table
      * @return list<Column<object>>
      */
     abstract public function columns(ColumnFactory $column): array;
+
+    /**
+     * The filters of the list: a row of fields above the table, applied
+     * together on a button and kept in the address of the page. A filter is
+     * a text or a select with a fixed list, and each travels to the source
+     * under its own name. A select may have an option that comes selected,
+     * with selected(). Without this method, the table has no filters.
+     *
+     * @return list<Field<object>>
+     */
+    public function filters(FieldFactory $field): array
+    {
+        return [];
+    }
 
     /**
      * How many records a page has. The source is asked for pages of this

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Gallery;
 
 use Trama\Screen\Gallery\Stories\SelectStory;
+use Trama\Screen\Gallery\Stories\TableFiltersStory;
 use Trama\Screen\Gallery\Stories\TableStory;
 use Trama\Screen\Gallery\Stories\TextFieldStory;
 
@@ -23,7 +24,7 @@ final readonly class GalleryIndex
     {
         return [
             'Fields' => [TextFieldStory::class, SelectStory::class],
-            'Table' => [TableStory::class],
+            'Table' => [TableStory::class, TableFiltersStory::class],
         ];
     }
 

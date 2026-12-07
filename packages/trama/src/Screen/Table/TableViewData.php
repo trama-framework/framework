@@ -15,6 +15,7 @@ final readonly class TableViewData
      * @param  EmptyStateViewData  $emptyState  shown when there are no rows
      * @param  ?PaginationViewData  $pagination  null when the list is not cut in pages
      * @param  ?string  $addressPrefix  what comes before the names this table uses in the address of its page, or null when it keeps nothing there
+     * @param  ?TableFiltersViewData  $filters  the row of filters above the table, or null for a table with none
      */
     public function __construct(
         public array $columns,
@@ -22,5 +23,6 @@ final readonly class TableViewData
         public EmptyStateViewData $emptyState,
         public ?PaginationViewData $pagination = null,
         public ?string $addressPrefix = null,
+        public ?TableFiltersViewData $filters = null,
     ) {}
 }

@@ -14,9 +14,12 @@ use Illuminate\Support\HtmlString;
  */
 final readonly class ServerCall
 {
+    /**
+     * @param  ?string  $argument  what the method is called with, or null for a method that takes nothing
+     */
     public function __construct(
         private string $method,
-        private string $argument,
+        private ?string $argument = null,
     ) {}
 
     /**
@@ -24,7 +27,7 @@ final readonly class ServerCall
      */
     public function writeClickAttribute(): HtmlString
     {
-        $call = $this->method.'('.json_encode($this->argument, JSON_THROW_ON_ERROR | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP).')';
+        $call = $this->method.'('.($this->argument === null ? '' : json_encode($this->argument, JSON_THROW_ON_ERROR | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP)).')';
 
         return new HtmlString('wire:click="'.e($call).'"');
     }

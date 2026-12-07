@@ -6,6 +6,16 @@ return [
     'empty_state' => [
         'title' => 'Nenhum registro encontrado.',
     ],
+    'filters' => [
+        'apply' => 'Aplicar',
+        'clear' => 'Limpar',
+        'any' => 'Qualquer',
+    ],
+    'no_results' => [
+        'title' => 'Nenhum resultado',
+        'description' => 'Nenhum registro corresponde a estes filtros.',
+        'clear' => 'Limpar filtros',
+    ],
     'pagination' => [
         'label' => 'Paginação',
         'overview' => '{1} Exibindo 1 resultado|[2,*] Exibindo :first a :last de :total resultados',

@@ -79,7 +79,7 @@ function queryOf(AwaitableWebpage|PendingAwaitablePage|Webpage $page): string
 it('keeps the page and the sort of the customers in the address, through a reload and the back button', function (): void {
     $page = openInTheDemo('/admin/customers');
 
-    $page->assertSeeIn('.fi-pagination-overview', 'Showing 1 to 25 of 64 results');
+    $page->assertSeeIn('.fi-pagination-overview', 'Showing 1 to 25 of 57 results');
 
     expect(firstRowOf($page))->toBe('Ada Lovelace')->and(queryOf($page))->toBe('');
 
@@ -87,7 +87,7 @@ it('keeps the page and the sort of the customers in the address, through a reloa
     $page->click('.fi-pagination-items button[aria-label="Go to page 2"]');
     $page->page()->waitForSelector('.fi-pagination-item.fi-active button[aria-label="Go to page 2"]', ['state' => 'attached']);
 
-    $page->assertSeeIn('.fi-pagination-overview', 'Showing 26 to 50 of 64 results');
+    $page->assertSeeIn('.fi-pagination-overview', 'Showing 26 to 50 of 57 results');
 
     $secondPage = firstRowOf($page);
 
@@ -155,7 +155,7 @@ it('keeps the page and the sort of the customers in the address, through a reloa
 it('opens a link to a page of the customers on that page, sorted as the link says', function (): void {
     $page = openInTheDemo('/admin/customers?page=3&sort=email&dir=desc');
 
-    $page->assertSeeIn('.fi-pagination-overview', 'Showing 51 to 64 of 64 results')
+    $page->assertSeeIn('.fi-pagination-overview', 'Showing 51 to 57 of 57 results')
         ->assertPresent('.fi-pagination-item.fi-active button[aria-label="Go to page 3"]')
         ->assertPresent('.fi-ta-header-cell[aria-sort="descending"]')
         ->assertNoJavaScriptErrors();
@@ -237,7 +237,8 @@ function paginationSeenAt(int $width): array
                 return getComputedStyle(element).display !== 'none' && box.width > 0 && box.right > 0 && box.left < window.innerWidth
             })
             const nav = document.querySelector('.fi-pagination')
-            const tops = [...nav.children].filter((child) => getComputedStyle(child).display !== 'none').map((child) => Math.round(child.getBoundingClientRect().top / 20))
+            // The line a piece is on is told by its middle: pieces of different heights on one line do not start at the same height.
+            const tops = [...nav.children].filter((child) => getComputedStyle(child).display !== 'none').map((child) => Math.round((child.getBoundingClientRect().top + child.getBoundingClientRect().bottom) / 40))
 
             return {
                 sidebar: shown('.fi-sidebar-nav'),
@@ -250,7 +251,7 @@ function paginationSeenAt(int $width): array
         })()
         JS);
 
-    $page->assertSeeIn('.fi-pagination-overview', 'Showing 26 to 50 of 64 results')->assertNoJavaScriptErrors();
+    $page->assertSeeIn('.fi-pagination-overview', 'Showing 26 to 50 of 57 results')->assertNoJavaScriptErrors();
 
     return $seen;
 }
@@ -274,7 +275,7 @@ it('goes to another page by its number at 1024 pixels of width', function (): vo
     $page->click('.fi-pagination-items button[aria-label="Go to page 3"]');
     $page->page()->waitForSelector('.fi-pagination-item.fi-active button[aria-label="Go to page 3"]', ['state' => 'attached']);
 
-    $page->assertSeeIn('.fi-pagination-overview', 'Showing 51 to 64 of 64 results');
+    $page->assertSeeIn('.fi-pagination-overview', 'Showing 51 to 57 of 57 results');
 
     expect(queryOf($page))->toBe('page=3');
 });

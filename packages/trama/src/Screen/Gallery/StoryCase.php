@@ -6,6 +6,8 @@ namespace Trama\Screen\Gallery;
 
 use Closure;
 use Trama\Screen\Form\Field;
+use Trama\Screen\Form\SelectField;
+use Trama\Screen\Form\TextField;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\EmptyStateViewData;
 
@@ -24,6 +26,8 @@ final readonly class StoryCase
      * @param  list<array<string, mixed>>  $rows  for a table: its rows
      * @param  ?int  $pageSize  for a table: how many rows a page has, or null when the rows are not cut in pages
      * @param  bool  $byCursor  for a table cut in pages: whether the pages are found by cursor, and not by number
+     * @param  ?Closure(): list<TextField|SelectField>  $filters  for a table: its filters, or null when it has none
+     * @param  array<string, string>  $filterValues  for a table with filters: what its address would say when the case opens
      */
     private function __construct(
         public string $name,
@@ -32,6 +36,8 @@ final readonly class StoryCase
         public ?EmptyStateViewData $emptyState,
         public ?int $pageSize = null,
         public bool $byCursor = false,
+        public ?Closure $filters = null,
+        public array $filterValues = [],
     ) {}
 
     /**
@@ -51,5 +57,18 @@ final readonly class StoryCase
     public static function table(string $name, Closure $build, array $rows, EmptyStateViewData $emptyState, ?int $pageSize = null, bool $byCursor = false): self
     {
         return new self($name, $build, $rows, $emptyState, $pageSize, $byCursor);
+    }
+
+    /**
+     * A table with filters. The code shown under it is the one of its filters.
+     *
+     * @param  Closure(): list<TextField|SelectField>  $filters
+     * @param  Closure(): list<Column<object>>  $columns
+     * @param  list<array<string, mixed>>  $rows
+     * @param  array<string, string>  $filterValues  what the address would say when the case opens: nothing, for a screen that only opened
+     */
+    public static function filteredTable(string $name, Closure $filters, Closure $columns, array $rows, EmptyStateViewData $emptyState, array $filterValues = []): self
+    {
+        return new self($name, $columns, $rows, $emptyState, filters: $filters, filterValues: $filterValues);
     }
 }

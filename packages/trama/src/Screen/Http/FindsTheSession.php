@@ -128,8 +128,10 @@ final readonly class FindsTheSession
             return;
         }
 
-        // When the request arrived, every middleware passed and what they guard answered.
-        $steps = $this->trail->ofRoute($route, $progress, $progress->hasArrived() ? null : $response);
+        // When the request arrived, every middleware passed and what they guard answered. Unless the middleware was
+        // asked again later, for a block of the page, and one of them answered then: that is who sent the person away.
+        $steps = $recording->answersOfTheLastAsking()
+            ?? $this->trail->ofRoute($route, $progress, $progress->hasArrived() ? null : $response);
 
         $this->ledHere->keep($request, $panel, $recording->record($steps, new SentElsewhere(Recording::pathOf($location))));
     }

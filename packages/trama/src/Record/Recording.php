@@ -44,6 +44,9 @@ final class Recording
 
     private ?SessionEnd $sessionEnded = null;
 
+    /** @var ?list<MiddlewareStep> what each middleware answered the last time it was asked again in this request, when it was */
+    private ?array $answeredAgain = null;
+
     /** @var list<array{block: string, startedAt: int, endedAt: ?int, calls: list<ApiCall>}> the blocks that ran while the page opened */
     private array $blocks = [];
 
@@ -195,6 +198,31 @@ final class Recording
             $this->blocks[$this->running]['endedAt'] = (int) hrtime(true);
             $this->running = null;
         }
+    }
+
+    /**
+     * The middleware of the page was asked again in the middle of the
+     * request, for a block that was mounted while the page opened, and one
+     * of them sent the person elsewhere. Whoever keeps the record of the
+     * request keeps it with these steps: a redirect a middleware answered
+     * has a step that says so.
+     *
+     * @param  list<MiddlewareStep>  $steps
+     */
+    public function theMiddlewareAnsweredAgain(array $steps): void
+    {
+        $this->answeredAgain = $steps;
+    }
+
+    /**
+     * What each middleware answered the last time it was asked again in this
+     * request, or null when it was asked only once, as the request arrived.
+     *
+     * @return ?list<MiddlewareStep>
+     */
+    public function answersOfTheLastAsking(): ?array
+    {
+        return $this->answeredAgain;
     }
 
     /** The session the person had stopped being good in this request, and why. */

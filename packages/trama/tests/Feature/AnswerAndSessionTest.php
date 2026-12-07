@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
 use Trama\Data\Api\Api;
 use Trama\Data\Api\ApiContract;
 use Trama\Data\Api\ApiException;
@@ -24,15 +25,21 @@ use Trama\Data\Pagination;
 use Trama\Data\Session;
 use Trama\Data\User;
 use Trama\Record\ListAnswer;
+use Trama\Record\Passed;
 use Trama\Record\RecordAnswer;
 use Trama\Record\Recording;
+use Trama\Record\Redirected;
 use Trama\Record\RequestRecord;
+use Trama\Record\SentElsewhere;
 use Trama\Record\SessionEnd;
 use Trama\Screen\Auth\Authenticator;
 use Trama\Screen\Auth\PanelSessions;
+use Trama\Screen\Auth\RequireSession;
 use Trama\Screen\Debug\DebugPlugin;
 use Trama\Screen\Plugin\LedHere;
 use Trama\Tests\Fixtures\Data\DemoApi;
+use Trama\Tests\Fixtures\Guards\Mark;
+use Trama\Tests\Fixtures\Pages\CustomerTable;
 use Trama\Tests\Fixtures\Plugins\WatchedPanel;
 
 /*
@@ -379,13 +386,13 @@ it('says a session ended because the API refused the token in the middle of a re
     $html = (string) $this->get('/watched/open')->assertOk()->getContent();
     $ledHere = theRecordHanded()->ledHere;
 
-    // The request the API refused may wait more than once. It is one request, told by its trace id.
-    $ledHere = array_values(array_column($ledHere, null, 'traceId'));
-
     expect($ledHere)->toHaveCount(2)
         // Both facts, of one request: somebody was signed in, and the session ended.
         ->and($ledHere[0]->sessionEnded)->toBe(SessionEnd::Refused)
         ->and($ledHere[0]->signedIn?->user->name)->toBe('Ana Souza')
+        // One record for that request, and it says who sent the person away: the middleware, asked again after the refusal.
+        ->and(array_map(static fn ($step): string => $step->answer::class, $ledHere[0]->middleware))->toBe([Passed::class, Redirected::class])
+        ->and($html)->toContain('Sent to /watched/login by the middleware RequireSession')
         ->and(array_map(static fn ($call): array => [$call->path, $call->status], $ledHere[0]->apiCalls))->toBe([['/customers', 401]])
         // The request after it had nobody, and no session ended in it.
         ->and($ledHere[1]->sessionEnded)->toBeNull()
@@ -420,3 +427,131 @@ it('ends no session for a good one, and for a token with no end known', function
 
     expect(theRecordHanded()->sessionEnded)->toBeNull();
 })->with(['in an hour' => '+1 hour', 'never, as far as the API says' => null]);
+
+/** How many records wait in the session of Laravel for the watched panel. */
+function waitingRecords(): int
+{
+    $waiting = session()->get(LedHere::key(new WatchedPanel));
+
+    return is_array($waiting) ? count($waiting) : 0;
+}
+
+/**
+ * Asks something of a block of the watched panel, as the browser does.
+ *
+ * @param  list<mixed>  $arguments
+ */
+function askTheWatchedBlock(string $snapshot, string $method, array $arguments): TestResponse
+{
+    return test()->withCredentials()->withCookie(session()->getName(), session()->getId())->postJson(app('livewire')->getUpdateUri(), [
+        'components' => [['snapshot' => $snapshot, 'updates' => (object) [], 'calls' => [['method' => $method, 'params' => $arguments]]]],
+    ], ['X-Livewire' => '1'])->assertOk();
+}
+
+/** The state of the first block of a page of the watched panel, as the page handed it out. */
+function theBlockOf(string $address): string
+{
+    preg_match('/wire:snapshot="([^"]+)"/', (string) test()->get($address)->assertOk()->getContent(), $found);
+
+    return html_entity_decode($found[1] ?? '', ENT_QUOTES);
+}
+
+it('leaves one record waiting for a page whose block was stopped while it opened, with what the middleware answered when it was asked again', function (): void {
+    Http::fake(['*/customers*' => Http::response(['title' => 'Unauthenticated'], 401)]);
+    aSessionThatEnds('+1 hour', 'a-token-the-api-no-longer-takes');
+
+    $this->get('/watched/members')->assertRedirect();
+
+    $traceId = theRecordOfTheRequest()->traceId;
+
+    expect(waitingRecords())->toBe(1);
+
+    $this->get('/watched/open')->assertOk();
+    $ledHere = theRecordHanded()->ledHere;
+
+    // The one record is the whole one: the call, the reason the session ended, and the steps.
+    expect($ledHere)->toHaveCount(1)
+        ->and($ledHere[0]->traceId)->toBe($traceId)
+        ->and(array_map(static fn ($call): array => [$call->path, $call->status], $ledHere[0]->apiCalls))->toBe([['/customers', 401]])
+        ->and($ledHere[0]->sessionEnded)->toBe(SessionEnd::Refused)
+        ->and(array_map(static fn ($step): array => [$step->name, $step->answer::class], $ledHere[0]->middleware))->toBe([
+            [Mark::class.':panel', Passed::class],
+            [RequireSession::class, Redirected::class],
+        ])
+        ->and($ledHere[0]->end)->toEqual(new SentElsewhere('/watched/login'));
+});
+
+/** An API that lists no customer for a good token, and refuses the one it no longer takes. */
+function anApiThatRefusesOneToken(): void
+{
+    Http::fake(['*/customers*' => fn ($request) => str_contains($request->header('Authorization')[0] ?? '', 'a-token-the-api-no-longer-takes')
+        ? Http::response(['title' => 'Unauthenticated'], 401)
+        : Http::response(['items' => [], '_meta' => ['pagination' => ['total' => 0, 'page' => 1, 'page_size' => 25, 'total_pages' => 0]]]),
+    ]);
+}
+
+it('leaves one record waiting for the update of a block that a middleware sent elsewhere', function (): void {
+    anApiThatRefusesOneToken();
+    aSessionThatEnds('+1 hour');
+
+    $block = theBlockOf('/watched/members');
+
+    // The session is gone when the block is updated: RequireSession sends the person to the login.
+    session()->forget(PanelSessions::key('watched'));
+    session()->save();
+
+    askTheWatchedBlock($block, 'goToPage', [2]);
+
+    expect(waitingRecords())->toBe(1);
+
+    $this->get('/watched/open')->assertOk();
+    $ledHere = theRecordHanded()->ledHere;
+
+    expect($ledHere)->toHaveCount(1)
+        ->and($ledHere[0]->block)->toBe(CustomerTable::class)
+        ->and($ledHere[0]->sessionEnded)->toBeNull()
+        ->and($ledHere[0]->apiCalls)->toBe([])
+        ->and(array_map(static fn ($step): string => $step->answer::class, $ledHere[0]->middleware))->toBe([Passed::class, Redirected::class]);
+});
+
+it('leaves one record waiting for the update of a block whose token the API refused in the middle of it', function (): void {
+    anApiThatRefusesOneToken();
+    aSessionThatEnds('+1 hour');
+
+    $block = theBlockOf('/watched/members');
+
+    // The same person, with a token the API stopped taking since the page opened.
+    aSessionThatEnds('+1 hour', 'a-token-the-api-no-longer-takes');
+    session()->save();
+
+    askTheWatchedBlock($block, 'goToPage', [2]);
+
+    expect(waitingRecords())->toBe(1);
+
+    $this->get('/watched/open')->assertOk();
+    $ledHere = theRecordHanded()->ledHere;
+
+    expect($ledHere)->toHaveCount(1)
+        ->and($ledHere[0]->block)->toBe(CustomerTable::class)
+        ->and($ledHere[0]->sessionEnded)->toBe(SessionEnd::Refused)
+        ->and(array_map(static fn ($call): array => [$call->path, $call->status], $ledHere[0]->apiCalls))->toBe([['/customers', 401]])
+        ->and(array_map(static fn ($step): string => $step->answer::class, $ledHere[0]->middleware))->toBe([Passed::class, Redirected::class]);
+});
+
+it('counts a request once among the five that wait, whoever stopped it', function (): void {
+    Http::fake(['*/customers*' => Http::response(['title' => 'Unauthenticated'], 401)]);
+
+    // Seven pages in a row whose block is stopped while they open.
+    foreach (range(1, 7) as $time) {
+        aSessionThatEnds('+1 hour', 'a-token-the-api-no-longer-takes');
+
+        $this->get('/watched/members')->assertRedirect();
+
+        expect(waitingRecords())->toBe(min($time, 5));
+    }
+
+    $this->get('/watched/open')->assertOk();
+
+    // Five requests, not two and a half.
+    expect(array_unique(array_column(theRecordHanded()->ledHere, 'traceId')))->toHaveCount(5);
+});

@@ -450,8 +450,12 @@ abstract class BlockComponent extends Component
         $this->stopped = true;
         $this->store->set($this, self::STOPPED, true);
 
-        // The browser leaves, and this update is never drawn. Its record waits for the page the person ends up on.
-        if ($this->debug->watches($panel = $this->panel())) {
+        if (! $this->hasItsOwnRecord) {
+            // Mounted while its page opens: the record is the one of the page, and the page keeps it, once, when it
+            // answers with this redirect. It is told what the middleware answered now, which is what sent the person away.
+            $this->recording()->theMiddlewareAnsweredAgain($this->steps);
+        } elseif ($this->debug->watches($panel = $this->panel())) {
+            // The browser leaves, and this update is never drawn. Its record waits for the page the person ends up on.
             $this->ledHere->keep($this->request, $panel, $this->recording()->record($this->steps, new SentElsewhere(Recording::pathOf($redirect))));
         }
 

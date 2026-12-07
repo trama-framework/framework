@@ -14,13 +14,11 @@ final readonly class DebugRowViewData
     /**
      * @param  list<string>  $cells
      * @param  string  $tone  "good", "bad", "sent", "muted" or "" for none
-     * @param  list<string>  $folded  lines written in one more cell, folded until they are asked for. With none, that cell says its label only
-     * @param  string  $foldedLabel  what that cell says while it is folded, or "" for a row with no such cell
+     * @param  list<DebugFoldViewData>  $folds  the cells after those, each folded until it is asked for
      */
     public function __construct(
         public array $cells,
         public string $tone = '',
-        public array $folded = [],
-        public string $foldedLabel = '',
+        public array $folds = [],
     ) {}
 }

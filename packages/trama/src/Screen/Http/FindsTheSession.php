@@ -95,9 +95,20 @@ final readonly class FindsTheSession
         // was being read is asked for again, and answers for whoever is there
         // now: a page that requires a session sends to the login, an open one
         // goes on with nobody signed in. Anything else is answered as it failed.
-        $this->sessions->afterTheApiRefused($request, $panel, $session);
+        $this->sessions->afterTheApiRefused($request, $panel, $session, $recording);
 
-        return $request->isMethod('GET') ? new RedirectResponse($request->getRequestUri()) : $response;
+        if (! $request->isMethod('GET')) {
+            return $response;
+        }
+
+        $again = new RedirectResponse($request->getRequestUri());
+
+        // This request is never drawn either: its record, which says the API refused the token, waits as any other.
+        if ($opensAPage) {
+            $this->keepTheWayThatLedAway($request, $panel, $recording, $again);
+        }
+
+        return $again;
     }
 
     /**

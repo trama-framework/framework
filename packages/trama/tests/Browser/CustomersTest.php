@@ -5,8 +5,12 @@ declare(strict_types=1);
 use App\Panels\AcmePanel;
 use App\Panels\AdminPanel;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Trama\Data\Session;
+use Trama\Screen\Auth\Authenticator;
+use Trama\Screen\Auth\PanelSessions;
 use Trama\Tests\Fixtures\ServesInDebugMode;
 
 /*
@@ -681,4 +685,137 @@ it('shows the support code at the foot of the sidebar of the demo, whole, in vie
         ->and(contrastInTheSidebar($page, '.demo-support-code code'))->toBeGreaterThanOrEqual(4.5);
 
     $page->assertNoJavaScriptErrors();
+});
+
+/** What the cell "Answer" of the first call of the page says, in sight and unfolded, once its entry is open. */
+function answerOfTheFirstCall(mixed $page): array
+{
+    return (array) $page->script(<<<'JS'
+        (() => {
+            const calls = [...document.querySelectorAll('#trama-debug-entries > details.trama-debug-entry details.trama-debug-section')].find((part) => part.querySelector('summary').textContent === 'API calls')
+            const position = [...calls.querySelectorAll('thead th')].findIndex((heading) => heading.textContent === 'Answer')
+            const answer = calls.querySelectorAll('tbody tr:first-child td')[position].querySelector('details')
+            const inSight = answer.querySelector('summary').innerText.trim()
+            const hidden = !answer.open
+
+            answer.open = true
+
+            return [inSight, hidden, [...answer.querySelectorAll('div')].map((line) => line.innerText.trim())]
+        })()
+    JS);
+}
+
+it('shows what the API answered to the list of the customers: how many records and their size in sight, the rest folded, and no value of a record', function (): void {
+    app(Kernel::class)->pushMiddleware(ServesInDebugMode::class);
+
+    $page = visit('/admin/customers')
+        ->resize(1280, 1000)
+        ->assertPathIs('/admin/login')
+        ->fill('email', 'ana@example.com')
+        ->fill('password', 'trama-demo')
+        ->click('button[type=submit]')
+        ->assertPathIs('/admin/customers')
+        ->assertSeeIn('.fi-ta-table tbody tr:first-child', 'Ada Lovelace');
+
+    $page->page()->waitForSelector('.trama-debug-toggle:not([x-cloak])', ['state' => 'attached']);
+    $page->click('.trama-debug-toggle')->assertVisible('#trama-debug-panel');
+    $page->click('#trama-debug-entries > details.trama-debug-entry > summary');
+
+    [$inSight, $folded, $lines] = answerOfTheFirstCall($page);
+
+    expect($inSight)->toMatch('/^25 records, [0-9.]+ KB$/')
+        ->and($folded)->toBeTrue()
+        ->and($lines[0])->toBe('Records: 25')
+        ->and($lines[1])->toBe('Pagination: page 1 of 3, 25 a page, 64 in all')
+        ->and($lines[2])->toStartWith('Fields: id, ')->toContain('name', 'email')
+        ->and($lines[3])->toStartWith('Can: ')
+        ->and($lines[4])->toMatch('/^Size: [0-9,]+ bytes$/')
+        // The names of the fields, never what is in them: the table shows Ada, the panel does not.
+        ->and($page->script('document.querySelector("#trama-debug-entries").textContent'))->not->toContain('Ada Lovelace', 'ada.lovelace@example.com');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('shows what the API answered to the activity, a list paginated by cursor', function (): void {
+    app(Kernel::class)->pushMiddleware(ServesInDebugMode::class);
+
+    $page = visit('/admin/activity')
+        ->resize(1280, 1000)
+        ->assertPathIs('/admin/login')
+        ->fill('email', 'ana@example.com')
+        ->fill('password', 'trama-demo')
+        ->click('button[type=submit]')
+        ->assertPathIs('/admin/activity')
+        ->assertSee('Activity');
+
+    $page->page()->waitForSelector('.trama-debug-toggle:not([x-cloak])', ['state' => 'attached']);
+    $page->click('.trama-debug-toggle')->assertVisible('#trama-debug-panel');
+    $page->click('#trama-debug-entries > details.trama-debug-entry > summary');
+
+    [$inSight, $folded, $lines] = answerOfTheFirstCall($page);
+
+    expect($inSight)->toMatch('/^20 records, [0-9.]+ KB$/')
+        ->and($folded)->toBeTrue()
+        ->and($lines[0])->toBe('Records: 20')
+        ->and($lines[1])->toBe('Pagination: by cursor, 20 a page, a next page, no previous page')
+        ->and($lines[2])->toStartWith('Fields: ');
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('marks the request of a person whose session had expired, on the page they reach after signing in again', function (): void {
+    app(Kernel::class)->pushMiddleware(ServesInDebugMode::class);
+
+    // No clock is waited on: an address of this test alone makes the session of the person end a minute ago.
+    Route::middleware('web')->get('/expire-the-session', function (Request $request, PanelSessions $sessions): string {
+        $session = $sessions->of($request, 'admin');
+
+        if ($session !== null) {
+            $sessions->put($request, 'admin', new Session($session->token, Authenticator::now()->modify('-1 minute'), $session->user, $session->scopes));
+        }
+
+        return $session === null ? 'Nobody was signed in.' : 'The session expired.';
+    });
+
+    $page = visit('/admin/customers')
+        ->resize(1280, 1000)
+        ->assertPathIs('/admin/login')
+        ->fill('email', 'ana@example.com')
+        ->fill('password', 'trama-demo')
+        ->click('button[type=submit]')
+        ->assertPathIs('/admin/customers')
+        ->assertSeeIn('.fi-ta-table tbody tr:first-child', 'Ada Lovelace');
+
+    $page->navigate('/expire-the-session')->assertSee('The session expired.');
+
+    // The page is asked again: the session is over, so the login, and the person signs in again.
+    $page->navigate('/admin/customers')
+        ->assertPathIs('/admin/login')
+        ->fill('email', 'ana@example.com')
+        ->fill('password', 'trama-demo')
+        ->click('button[type=submit]')
+        ->assertPathIs('/admin/customers')
+        ->assertSeeIn('.fi-ta-table tbody tr:first-child', 'Ada Lovelace');
+
+    $page->page()->waitForSelector('.trama-debug-toggle:not([x-cloak])', ['state' => 'attached']);
+    $page->click('.trama-debug-toggle')->assertVisible('#trama-debug-panel');
+
+    $entries = $page->script(<<<'JS'
+        [...document.querySelectorAll('#trama-debug-entries details.trama-debug-entry')].map((entry) => [
+            entry.querySelector('summary > span:first-child').textContent,
+            entry.open,
+            entry.querySelector('summary .trama-debug-problem')?.getAttribute('aria-label') ?? null,
+        ])
+    JS);
+
+    // The page and the login are folded, with no mark. The request whose session had expired is unfolded, and says why.
+    expect($entries)->toBe([
+        ['GET /admin/customers', false, null],
+        ['POST /admin/login', false, null],
+        ['GET /admin/customers', true, 'The session ended: the token expired'],
+    ])
+        ->and($page->script('document.querySelector(".trama-debug-led-here details.trama-debug-entry[open] .trama-debug-facts").innerText'))->toContain('Nobody. The session ended: the token expired');
+
+    $page->assertVisible('.trama-debug-led-here details.trama-debug-entry[open] .trama-debug-problem')
+        ->assertNoJavaScriptErrors();
 });

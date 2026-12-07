@@ -26,6 +26,7 @@ final readonly class ApiCall
      * @param  string  $query  the query that was sent, as text ("page=2&order_by=name"), with the value of each name the contract of the API declares hidden replaced by "[hidden]". Empty when there was none, and where it is never kept
      * @param  array<string, string>  $sentHeaders  what was sent in the last try, by name, with the values Trama itself set: Accept, Content-Type, traceparent. Never Authorization, and never a header or a value of the contract
      * @param  array<string, string>  $answerHeaders  what came back in the last answer, by name: Content-Type, Retry-After, Link, and the ones that tell a limit of rate
+     * @param  ?ApiAnswer  $answer  a summary of what the API answered: a ListAnswer or a RecordAnswer. Null for a call that failed or was not answered, whose problem is already here, for a call an authenticator makes, and in a record that waited in the session
      */
     public function __construct(
         public string $source,
@@ -39,5 +40,6 @@ final readonly class ApiCall
         public string $query = '',
         public array $sentHeaders = [],
         public array $answerHeaders = [],
+        public ?ApiAnswer $answer = null,
     ) {}
 }

@@ -42,6 +42,8 @@ final class Recording
 
     private ?BlockCall $asked = null;
 
+    private ?SessionEnd $sessionEnded = null;
+
     /** @var list<array{block: string, startedAt: int, endedAt: ?int, calls: list<ApiCall>}> the blocks that ran while the page opened */
     private array $blocks = [];
 
@@ -88,6 +90,12 @@ final class Recording
     /** Who was found signed in. Only the summary is kept: the token stays out. */
     public function foundSignedIn(?Session $session): void
     {
+        // The API refused the token in the middle of the request, and nobody is found any more: who was signed in
+        // until then stays said. Somebody signed in and a session that ended are two facts of one request.
+        if ($session === null && $this->sessionEnded === SessionEnd::Refused) {
+            return;
+        }
+
         $this->signedIn = $session === null ? null : new SignedIn($session->user, $session->scopes, $session->expiresAt);
     }
 
@@ -189,6 +197,12 @@ final class Recording
         }
     }
 
+    /** The session the person had stopped being good in this request, and why. */
+    public function sessionEnded(SessionEnd $why): void
+    {
+        $this->sessionEnded = $why;
+    }
+
     /** What was asked of the block this record is about. Of several methods asked in one update, the first is kept. */
     public function wasAsked(BlockCall $call): void
     {
@@ -228,6 +242,7 @@ final class Recording
             query: $this->query,
             headers: $this->headers,
             asked: $this->asked,
+            sessionEnded: $this->sessionEnded,
             blocks: array_map(static fn (array $block): BlockRun => new BlockRun(
                 $block['block'],
                 round((($block['endedAt'] ?? (int) hrtime(true)) - $block['startedAt']) / 1_000_000, 3),

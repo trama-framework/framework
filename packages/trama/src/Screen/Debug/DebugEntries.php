@@ -6,18 +6,24 @@ namespace Trama\Screen\Debug;
 
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Routing\Router;
+use Trama\Data\CursorPagination;
+use Trama\Data\Pagination;
 use Trama\Instantiator;
+use Trama\Record\ApiAnswer;
 use Trama\Record\ApiCall;
 use Trama\Record\BlockCall;
 use Trama\Record\BlockRun;
+use Trama\Record\ListAnswer;
 use Trama\Record\LogLine;
 use Trama\Record\MiddlewareStep;
 use Trama\Record\NotReached;
 use Trama\Record\Passed;
+use Trama\Record\RecordAnswer;
 use Trama\Record\Redirected;
 use Trama\Record\Refused;
 use Trama\Record\RequestRecord;
 use Trama\Record\SentElsewhere;
+use Trama\Record\SessionEnd;
 use Trama\Record\TramaMethodCall;
 use Trama\Record\Unknown;
 use Trama\Screen\Icon\Icon;
@@ -84,9 +90,11 @@ final readonly class DebugEntries
 
         $facts['Time'] = $this->milliseconds($record->durationMs);
         $facts['Ended'] = $this->ending($record);
-        $facts['Signed in'] = $record->signedIn === null
+        $facts['Signed in'] = ($record->signedIn === null
             ? 'Nobody'
-            : "{$record->signedIn->user->name} <{$record->signedIn->user->email}>, id {$record->signedIn->user->id}";
+            : "{$record->signedIn->user->name} <{$record->signedIn->user->email}>, id {$record->signedIn->user->id}")
+            // Who is signed in and that a session ended are two facts, and both can be true of one request.
+            .($record->sessionEnded === null ? '' : '. '.$this->sessionEnd($record->sessionEnded));
 
         if ($record->signedIn !== null) {
             $facts['Scopes'] = $record->signedIn->scopes === [] ? 'None' : implode(', ', $record->signedIn->scopes);
@@ -110,7 +118,7 @@ final readonly class DebugEntries
                 ),
                 new DebugTableViewData(
                     'API calls',
-                    ['Source', 'Method', 'Path', 'Status', 'Time', 'Tries', 'Problem', 'Span', 'Headers'],
+                    ['Source', 'Method', 'Path', 'Status', 'Time', 'Tries', 'Problem', 'Span', 'Answer', 'Headers'],
                     array_map($this->apiCall(...), $record->apiCalls),
                     'No call was made.',
                 ),
@@ -133,6 +141,8 @@ final readonly class DebugEntries
      * What went wrong in the request, in words, or nothing. This is the one
      * place that says what a problem is:
      *
+     * - a session that ended: the token expired, could not be renewed, or
+     *   was refused by the API;
      * - a call to an API that failed: no answer, or any status that is not a
      *   success;
      * - a middleware that refused;
@@ -149,6 +159,10 @@ final readonly class DebugEntries
     private function problems(RequestRecord $record): array
     {
         $problems = [];
+
+        if ($record->sessionEnded !== null) {
+            $problems[] = $this->sessionEnd($record->sessionEnded);
+        }
 
         foreach ($record->apiCalls as $call) {
             if ($call->status < 200 || $call->status >= 300) {
@@ -167,6 +181,16 @@ final readonly class DebugEntries
         }
 
         return $problems;
+    }
+
+    /** Why the session the person had ended, in words. */
+    private function sessionEnd(SessionEnd $why): string
+    {
+        return 'The session ended: '.match ($why) {
+            SessionEnd::Expired => 'the token expired',
+            SessionEnd::NotRenewed => 'the token could not be renewed',
+            SessionEnd::Refused => 'the API refused the token',
+        };
     }
 
     /** Whether something went wrong in the request: see problems(), which says what a problem is. */
@@ -225,14 +249,80 @@ final readonly class DebugEntries
         return new DebugRowViewData(
             $cells,
             $call->status >= 200 && $call->status < 300 ? ($call->tries > 1 ? 'muted' : 'good') : 'bad',
-            $headers,
-            // The headers of a call of a login, and of a record that waited in the session, are never kept.
-            match (count($headers)) {
-                0 => 'Not kept',
-                1 => '1 header',
-                default => count($headers).' headers',
-            },
+            [
+                $this->answer($call->answer),
+                // The headers of a call of a login, and of a record that waited in the session, are never kept.
+                new DebugFoldViewData(match (count($headers)) {
+                    0 => 'Not kept',
+                    1 => '1 header',
+                    default => count($headers).' headers',
+                }, $headers),
+            ],
         );
+    }
+
+    /**
+     * What an API answered, as a summary: how much came in sight, and the
+     * rest folded under it. Never a value of a field: the record has none.
+     */
+    private function answer(?ApiAnswer $answer): DebugFoldViewData
+    {
+        // A call that failed, a call of a login, and a record that waited in the session have no summary.
+        if ($answer === null) {
+            return new DebugFoldViewData('None');
+        }
+
+        $lines = [];
+
+        if ($answer instanceof ListAnswer) {
+            $lines[] = 'Records: '.$answer->records;
+            $lines[] = 'Pagination: '.$this->pagination($answer->pagination);
+        }
+
+        $can = $answer instanceof ListAnswer || $answer instanceof RecordAnswer ? $answer->can : [];
+        $may = [];
+
+        foreach ($can as $what => $allowed) {
+            $may[] = $what.' '.($allowed ? 'yes' : 'no');
+        }
+
+        $lines[] = 'Fields: '.($answer->fields === [] ? 'none' : implode(', ', $answer->fields));
+        $lines[] = 'Can: '.($may === [] ? 'the API does not say' : implode(', ', $may));
+        $lines[] = 'Size: '.number_format($answer->bytes).' bytes';
+
+        return new DebugFoldViewData(
+            $answer instanceof ListAnswer
+                ? $answer->records.($answer->records === 1 ? ' record, ' : ' records, ').$this->size($answer->bytes)
+                : '1 record, '.$this->size($answer->bytes),
+            $lines,
+        );
+    }
+
+    /** How a list is cut in pages, in words. */
+    private function pagination(Pagination|CursorPagination|null $pagination): string
+    {
+        if ($pagination instanceof Pagination) {
+            return "page {$pagination->page} of {$pagination->totalPages}, {$pagination->pageSize} a page, {$pagination->total} in all";
+        }
+
+        if ($pagination instanceof CursorPagination) {
+            return 'by cursor, '
+                .($pagination->pageSize === null ? '' : "{$pagination->pageSize} a page, ")
+                .($pagination->next === null ? 'no next page' : 'a next page')
+                .', '.($pagination->previous === null ? 'no previous page' : 'a previous page');
+        }
+
+        return 'not cut in pages';
+    }
+
+    /** A size a person reads at a glance. */
+    private function size(int $bytes): string
+    {
+        return match (true) {
+            $bytes < 1024 => $bytes.' B',
+            $bytes < 1024 * 1024 => number_format($bytes / 1024, 1).' KB',
+            default => number_format($bytes / (1024 * 1024), 1).' MB',
+        };
     }
 
     /** The path of a call with its query, as the API was asked. */

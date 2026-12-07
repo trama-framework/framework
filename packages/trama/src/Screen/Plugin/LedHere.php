@@ -20,6 +20,7 @@ use Trama\Record\Redirected;
 use Trama\Record\Refused;
 use Trama\Record\RequestRecord;
 use Trama\Record\SentElsewhere;
+use Trama\Record\SessionEnd;
 use Trama\Record\SignedIn;
 use Trama\Record\Unknown;
 use Trama\Screen\Panel\Panel;
@@ -127,6 +128,8 @@ final readonly class LedHere
                 'problem' => $call->problem,
                 'span_ids' => $call->spanIds,
             ], $record->apiCalls),
+            // A reason, which says nothing of a person.
+            'session_ended' => $record->sessionEnded?->name,
             'end' => $record->end instanceof SentElsewhere ? ['kind' => 'sent_elsewhere', 'to' => $record->end->to] : ['kind' => 'drawn'],
             'logs' => array_map(static fn (LogLine $line): array => [
                 'level' => $line->level,
@@ -220,7 +223,14 @@ final readonly class LedHere
             logs: $logs,
             ledHere: [],
             end: $end,
+            sessionEnded: $this->sessionEnd($plain['session_ended'] ?? null),
         );
+    }
+
+    /** Why a session ended, out of what waited, or null when it says none. */
+    private function sessionEnd(mixed $plain): ?SessionEnd
+    {
+        return array_find(SessionEnd::cases(), static fn (SessionEnd $why): bool => $why->name === $plain);
     }
 
     /**

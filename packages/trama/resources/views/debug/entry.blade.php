@@ -49,10 +49,10 @@
                                     <td>{{ $cell }}</td>
                                 @endforeach
 
-                                {{-- One line: this cell is written for every call, in the answer of every update. --}}
-                                @if ($row->foldedLabel !== '')
-                                    <td class="trama-debug-folded">@if ($row->folded === []) {{ $row->foldedLabel }} @else <details><summary>{{ $row->foldedLabel }}</summary>@foreach ($row->folded as $line) <div>{{ $line }}</div> @endforeach</details> @endif</td>
-                                @endif
+                                {{-- One line each: these cells are written for every call, in the answer of every update. --}}
+                                @foreach ($row->folds as $fold)
+                                    <td class="trama-debug-folded">@if ($fold->lines === []) {{ $fold->label }} @else <details><summary>{{ $fold->label }}</summary>@foreach ($fold->lines as $line) <div>{{ $line }}</div> @endforeach</details> @endif</td>
+                                @endforeach
                             </tr>
                         @endforeach
                     </tbody>

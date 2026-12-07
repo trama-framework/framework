@@ -36,6 +36,7 @@ final readonly class RequestRecord
      * @param  string  $query  the query of the request as text, as it is in the address ("page=2&sort=name"). Empty when there was none, on the update of a block, and where it is never kept
      * @param  array<string, string>  $headers  the headers of the request, by name, of this list only: Accept, Accept-Language, Content-Type, User-Agent, Referer with its path only, X-Livewire. Empty on the update of a block, which shares the ones of its page, and where they are never kept
      * @param  ?BlockCall  $asked  on the update of a block, the method that was asked of it. Null on the opening of a page, and on an update that called no method
+     * @param  ?SessionEnd  $sessionEnded  why the session the person had stopped being good, when that was found out in this request. Null when no session ended, and for someone who never signed in. It says nothing of who is signed in: both can be true of one request
      * @param  list<BlockRun>  $blocks  each block that ran while the page opened, in order, with its time and its calls. Empty on the update of a block, which is the record of that block alone
      */
     public function __construct(
@@ -56,5 +57,6 @@ final readonly class RequestRecord
         public array $headers = [],
         public ?BlockCall $asked = null,
         public array $blocks = [],
+        public ?SessionEnd $sessionEnded = null,
     ) {}
 }

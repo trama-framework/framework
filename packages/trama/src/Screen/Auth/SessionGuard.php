@@ -12,7 +12,9 @@ use Illuminate\Http\Request;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\Session;
+use Trama\Record\Recording;
 use Trama\Record\Recordings;
+use Trama\Record\SessionEnd;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 
@@ -41,11 +43,16 @@ final readonly class SessionGuard
      * The session the visitor has in this panel, when it is still good. A
      * token close to its end is exchanged first. Null means the person has to
      * sign in.
+     *
+     * When the visitor had a session and it is no longer good, the record of
+     * the request is told why: the token passed its end, or it was close to
+     * it and could not be exchanged. Somebody who had no session ended none.
      */
     public function sessionOf(Request $request, Panel $panel): ?Session
     {
         // Built for this request: an exchange of the token is in its record, with its trace id.
-        $authenticator = $this->authenticators->of($panel, $this->recordings->of($request, $panel::class));
+        $recording = $this->recordings->of($request, $panel::class);
+        $authenticator = $this->authenticators->of($panel, $recording);
 
         if ($authenticator === null) {
             return null;
@@ -55,19 +62,31 @@ final readonly class SessionGuard
         $session = $this->sessions->of($request, $key);
 
         if ($session !== null && $this->secondsLeft($session) < $authenticator->refreshWhenSecondsLeft()) {
-            $session = $this->renewed($request, $key, $authenticator);
+            $session = $this->renewed($request, $key, $authenticator, $recording);
         }
 
-        return $session === null || $this->secondsLeft($session) <= 0 ? null : $session;
+        // Whatever it has now, a token past its end is no session.
+        if ($session !== null && $this->secondsLeft($session) <= 0) {
+            // It is forgotten, as a session that ends any other way: the next request finds nobody, and no session ending again.
+            $this->sessions->forget($request, $key);
+            $recording->sessionEnded(SessionEnd::Expired);
+
+            return null;
+        }
+
+        return $session;
     }
 
     /**
      * What is left after the API refused a token in the middle of a request.
      * When another request exchanged the token meanwhile, the person is still
      * signed in, and the new session is returned. Otherwise the session is
-     * over: it is forgotten, and null is returned.
+     * over: it is forgotten, the record is told the API refused it, and null
+     * is returned.
+     *
+     * @param  Recording  $recording  the record of what was being done with the token: of the page, or of the block
      */
-    public function afterTheApiRefused(Request $request, Panel $panel, Session $used): ?Session
+    public function afterTheApiRefused(Request $request, Panel $panel, Session $used, Recording $recording): ?Session
     {
         $key = PanelRoutes::key($panel);
         $renewed = $this->sessions->opened($this->cache->store()->get($this->shared($request, $key)));
@@ -79,6 +98,7 @@ final readonly class SessionGuard
         }
 
         $this->sessions->forget($request, $key);
+        $recording->sessionEnded(SessionEnd::Refused);
 
         return null;
     }
@@ -136,12 +156,12 @@ final readonly class SessionGuard
      * here together, and the second would use a token the first has just made
      * worthless, so only one exchanges and the other takes what it got.
      */
-    private function renewed(Request $request, string $key, Authenticator $authenticator): ?Session
+    private function renewed(Request $request, string $key, Authenticator $authenticator, Recording $recording): ?Session
     {
         $shared = $this->shared($request, $key);
         $store = $this->cache->store()->getStore();
 
-        $renew = function () use ($request, $key, $authenticator, $shared): ?Session {
+        $renew = function () use ($request, $key, $authenticator, $shared, $recording): ?Session {
             $already = $this->sessions->opened($this->cache->store()->get($shared));
 
             if ($already !== null) {
@@ -152,7 +172,15 @@ final readonly class SessionGuard
 
             $current = $this->sessions->of($request, $key);
 
-            if ($current === null || $this->secondsLeft($current) <= 0) {
+            if ($current === null) {
+                return null;
+            }
+
+            // Past its end before anything was asked of the API: there is nothing left to exchange.
+            if ($this->secondsLeft($current) <= 0) {
+                $this->sessions->forget($request, $key);
+                $recording->sessionEnded(SessionEnd::Expired);
+
                 return null;
             }
 
@@ -164,7 +192,9 @@ final readonly class SessionGuard
                     return $current;
                 }
             } catch (UnauthenticatedException) {
+                // Close to its end, and the API refused to exchange it.
                 $this->sessions->forget($request, $key);
+                $recording->sessionEnded(SessionEnd::NotRenewed);
 
                 return null;
             } catch (ApiException) {
@@ -175,6 +205,7 @@ final readonly class SessionGuard
             // An exchange gives a new token to the same person, never another person.
             if ($new->user->id !== $current->user->id) {
                 $this->sessions->forget($request, $key);
+                $recording->sessionEnded(SessionEnd::NotRenewed);
 
                 return null;
             }

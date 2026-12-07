@@ -246,11 +246,11 @@ it('draws within its budget', function (): void {
         'That page, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchPage('/silent-shop/customers'), 'milliseconds' => 9.0, 'bytes' => 43_000],
         'That update, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchBlockUpdate($silentSnapshot), 'milliseconds' => 6.0, 'bytes' => 20_000],
         'That page, in debug mode, no plugin' => ['draw' => fn (): string => inDebugMode(fn (): string => benchPage('/shop/customers')), 'milliseconds' => 9.0, 'bytes' => 43_000],
-        'That page, in debug mode, the debug plugin named' => ['draw' => fn (): string => inDebugMode(fn (): string => benchPage('/debug-shop/customers')), 'milliseconds' => 11.0, 'bytes' => 55_000],
+        'That page, in debug mode, the debug plugin named' => ['draw' => fn (): string => inDebugMode(fn (): string => benchPage('/debug-shop/customers')), 'milliseconds' => 11.0, 'bytes' => 60_000],
         'That update, in debug mode, no plugin' => ['draw' => fn (): string => inDebugMode(fn (): string => benchBlockUpdate($snapshot)), 'milliseconds' => 6.0, 'bytes' => 20_000],
         // A plugin of a project that draws in every environment: the support code of the demo.
         'That page, with the support code of the demo' => ['draw' => fn (): string => benchPage('/supported-shop/customers'), 'milliseconds' => 9.0, 'bytes' => 43_000],
-        'That update, in debug mode, the debug plugin named' => ['draw' => fn (): string => inDebugMode(fn (): string => benchBlockUpdate($debugSnapshot)), 'milliseconds' => 7.0, 'bytes' => 27_500],
+        'That update, in debug mode, the debug plugin named' => ['draw' => fn (): string => inDebugMode(fn (): string => benchBlockUpdate($debugSnapshot)), 'milliseconds' => 7.0, 'bytes' => 28_500],
     ];
 
     // The most the debug plugin may add to the same thing without it. Two medians of the same request differ by up

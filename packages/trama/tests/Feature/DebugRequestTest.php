@@ -16,12 +16,14 @@ use Trama\Data\Api\ApiContract;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\TramaApiContract;
 use Trama\Data\Criteria;
+use Trama\Data\CursorPagination;
 use Trama\Data\Environment;
 use Trama\Data\Session;
 use Trama\Data\User;
 use Trama\Record\ApiCall;
 use Trama\Record\BlockRun;
 use Trama\Record\Drawn;
+use Trama\Record\ListAnswer;
 use Trama\Record\MiddlewareAnswer;
 use Trama\Record\MiddlewarePlace;
 use Trama\Record\MiddlewareStep;
@@ -34,6 +36,7 @@ use Trama\Record\Refused;
 use Trama\Record\RequestEnd;
 use Trama\Record\RequestRecord;
 use Trama\Record\SentElsewhere;
+use Trama\Record\SessionEnd;
 use Trama\Record\TramaMethodCall;
 use Trama\Record\Unknown;
 use Trama\Screen\Auth\PanelSessions;
@@ -494,7 +497,7 @@ it('keeps no query of the return of a login made elsewhere, nor of the call its 
         ->and(serialize($callback).$waiting.$html.serialize($records))->not->toContain(PLANTED_IN_A_QUERY);
 });
 
-it('keeps nothing but the path in a record that waits in the session: no query, no header, no block, nothing that was asked', function (): void {
+it('keeps nothing but the path in a record that waits in the session: no query, no header, no block, nothing that was asked, no answer, and of what is new only why a session ended', function (): void {
     signedInOverAFakeApi();
 
     // A page a middleware answered with a redirect, asked for with a query.
@@ -521,7 +524,7 @@ it('keeps nothing but the path in a record that waits in the session: no query, 
         durationMs: 1.0,
         middleware: [],
         signedIn: null,
-        apiCalls: [$call = new ApiCall('Acme\\CustomerSource', 'GET', '/customers', 200, 1.0, 1, null, ['00f067aa0ba902b7'], 'cursor='.PLANTED_IN_A_QUERY, ['Accept' => PLANTED_IN_A_HEADER], ['Link' => PLANTED_IN_A_HEADER])],
+        apiCalls: [$call = new ApiCall('Acme\\CustomerSource', 'GET', '/customers', 200, 1.0, 1, null, ['00f067aa0ba902b7'], 'cursor='.PLANTED_IN_A_QUERY, ['Accept' => PLANTED_IN_A_HEADER], ['Link' => PLANTED_IN_A_HEADER], new ListAnswer(1843, ['field_'.PLANTED_IN_A_HEADER], 25, new CursorPagination(PLANTED_IN_A_QUERY), ['create' => true]))],
         logs: [],
         ledHere: [],
         end: new Drawn,
@@ -529,6 +532,7 @@ it('keeps nothing but the path in a record that waits in the session: no query, 
         headers: ['Referer' => PLANTED_IN_A_HEADER],
         asked: new TramaMethodCall('goToCursor', [PLANTED_IN_AN_ARGUMENT]),
         blocks: [new BlockRun(CustomerTable::class, 1.0, [$call])],
+        sessionEnded: SessionEnd::Refused,
     );
 
     $request = Request::create('/watched/open');
@@ -540,7 +544,11 @@ it('keeps nothing but the path in a record that waits in the session: no query, 
     $kept = serialize(session()->all());
     $back = $ledHere->take($request, new WatchedPanel)[0];
 
-    expect($kept)->toContain('/watched/members', '/customers')->not->toContain(PLANTED_IN_A_QUERY, PLANTED_IN_A_HEADER, PLANTED_IN_AN_ARGUMENT)
+    expect($kept)->toContain('/watched/members', '/customers')->not->toContain(PLANTED_IN_A_QUERY, PLANTED_IN_A_HEADER, PLANTED_IN_AN_ARGUMENT, '1843', 'create')
+        // Of what is new, only why a session ended waits: a reason, which says nothing of a person.
+        ->and($kept)->toContain('session_ended', 'Refused')
+        ->and($back->sessionEnded)->toBe(SessionEnd::Refused)
+        ->and($back->apiCalls[0]->answer)->toBeNull()
         ->and($back->query)->toBe('')
         ->and($back->headers)->toBe([])
         ->and($back->asked)->toBeNull()

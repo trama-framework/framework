@@ -326,7 +326,7 @@ abstract class BlockComponent extends Component
             throw $refused;
         }
 
-        $this->sessions->afterTheApiRefused($this->request, $this->panel(), $this->session);
+        $this->sessions->afterTheApiRefused($this->request, $this->panel(), $this->session, $this->recording());
 
         $this->passTheGuard();
 

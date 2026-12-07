@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace Trama\Data\Api;
 
+use Closure;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Sleep;
+use Throwable;
 use Trama\Data\Criteria;
 use Trama\Data\Session;
+use Trama\Record\ApiAnswer;
 use Trama\Record\ApiCall;
+use Trama\Record\ListAnswer;
+use Trama\Record\RecordAnswer;
 use Trama\Record\Recording;
 
 /**
@@ -66,7 +71,10 @@ final readonly class Api
      */
     public function getOne(string $path, array $query = []): ApiRecord
     {
-        return $this->contract->readRecord($this->get($path, $query));
+        return $this->get($path, $query, fn (ApiResponse $answer, int $bytes): array => [
+            $record = $this->contract->readRecord($answer),
+            new RecordAnswer($bytes, $this->fieldsOf($record), $record->can),
+        ]);
     }
 
     /**
@@ -76,19 +84,58 @@ final readonly class Api
      */
     public function getCollection(string $path, array $query = []): ApiList
     {
-        return $this->contract->readList($this->get($path, $query));
+        return $this->get($path, $query, $this->readsAList(...));
     }
 
     /** A page of a list, filtered and sorted as the criteria ask. */
     public function getPaginated(string $path, Criteria $criteria): ApiList
     {
-        return $this->contract->readList($this->get($path, $this->contract->listQuery($criteria)));
+        return $this->get($path, $this->contract->listQuery($criteria), $this->readsAList(...));
     }
 
     /**
-     * @param  array<string, scalar>  $query
+     * A list as the contract reads it, and the summary of it the record keeps.
+     *
+     * @return array{ApiList, ListAnswer}
      */
-    private function get(string $path, array $query): ApiResponse
+    private function readsAList(ApiResponse $answer, int $bytes): array
+    {
+        $list = $this->contract->readList($answer);
+
+        return [$list, new ListAnswer(
+            $bytes,
+            // The names of the first record stand for the names of all. An empty list has none.
+            $list->items === [] ? [] : $this->fieldsOf($list->items[0]),
+            count($list->items),
+            $list->pagination,
+            $list->can,
+        )];
+    }
+
+    /**
+     * The names of the fields of a record, as the contract read them. Never a value.
+     *
+     * @return list<string>
+     */
+    private function fieldsOf(ApiRecord $record): array
+    {
+        return array_map(strval(...), array_keys($record->attributes));
+    }
+
+    /**
+     * Asks the API and hands the answer to the contract, through $read. The
+     * call is noted once, after the contract read the answer, with the
+     * summary of what it read. When the contract throws while it reads an
+     * answer that succeeded, the call is noted with its status and no
+     * summary, and what was thrown goes up.
+     *
+     * @template T
+     *
+     * @param  array<string, scalar>  $query
+     * @param  Closure(ApiResponse, int): array{T, ApiAnswer}  $read  what the contract reads, and the summary of it
+     * @return T
+     */
+    private function get(string $path, array $query, Closure $read): mixed
     {
         $startedAt = (int) hrtime(true);
         $tries = 1;
@@ -111,12 +158,15 @@ final readonly class Api
         if ($response === null) {
             $failure = new ApiException(0, new ApiError($this->message('unreachable')));
 
-            $this->note($path, $query, 0, $startedAt, $tries, $spanIds, [], $failure);
+            $this->note($path, $query, 0, $startedAt, (int) hrtime(true), $tries, $spanIds, [], $failure, null);
 
             throw $failure;
         }
 
-        $body = $response->json();
+        // The body is read once: its size is counted from the very text that is decoded.
+        $raw = $response->body();
+        $endedAt = (int) hrtime(true);
+        $body = json_decode($raw, true);
 
         $headers = $this->headersOf($response);
 
@@ -127,15 +177,23 @@ final readonly class Api
         );
 
         if ($response->successful()) {
-            $this->note($path, $query, $answer->status, $startedAt, $tries, $spanIds, $headers, null);
+            try {
+                [$read, $summary] = $read($answer, strlen($raw));
+            } catch (Throwable $thrown) {
+                $this->note($path, $query, $answer->status, $startedAt, $endedAt, $tries, $spanIds, $headers, null, null);
 
-            return $answer;
+                throw $thrown;
+            }
+
+            $this->note($path, $query, $answer->status, $startedAt, $endedAt, $tries, $spanIds, $headers, null, $summary);
+
+            return $read;
         }
 
         $error = $this->contract->readError($answer);
         $failure = ApiException::ofStatus($answer->status, $error->message === '' ? new ApiError($this->message('failed'), $error->fields) : $error);
 
-        $this->note($path, $query, $answer->status, $startedAt, $tries, $spanIds, $headers, $failure);
+        $this->note($path, $query, $answer->status, $startedAt, $endedAt, $tries, $spanIds, $headers, $failure, null);
 
         throw $failure;
     }
@@ -151,8 +209,10 @@ final readonly class Api
      * @param  array<string, scalar>  $query
      * @param  list<string>  $spanIds  the span id of each try
      * @param  array<string, string>  $answerHeaders  every header of the last answer, or none when the API did not answer
+     * @param  int  $endedAt  when the answer arrived: what the contract takes to read it is not time of the call
+     * @param  ?ApiAnswer  $answer  the summary of what the contract read, for a call that succeeded
      */
-    private function note(string $path, array $query, int $status, int $startedAt, int $tries, array $spanIds, array $answerHeaders, ?ApiException $failure): void
+    private function note(string $path, array $query, int $status, int $startedAt, int $endedAt, int $tries, array $spanIds, array $answerHeaders, ?ApiException $failure, ?ApiAnswer $answer): void
     {
         $message = $failure?->error->message;
 
@@ -165,7 +225,7 @@ final readonly class Api
             method: 'GET',
             path: (string) strtok($path, '?'),
             status: $status,
-            durationMs: round(((int) hrtime(true) - $startedAt) / 1_000_000, 3),
+            durationMs: round(($endedAt - $startedAt) / 1_000_000, 3),
             tries: $tries,
             problem: $message,
             spanIds: $spanIds,
@@ -173,6 +233,7 @@ final readonly class Api
             // Only what Trama itself set, with its own values: a header of the contract, or a value it changed, may be a key.
             sentHeaders: ['Accept' => self::ACCEPT, ...$this->recording->traceHeaders(array_last($spanIds) ?? '')],
             answerHeaders: $this->shownAnswerHeaders($answerHeaders),
+            answer: $answer,
         ), $failure === null ? null : $failure::class);
     }
 

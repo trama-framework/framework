@@ -33,6 +33,7 @@ final class Apis
         public readonly Session $session,
         private readonly Recording $recording,
         private readonly string $source,
+        private readonly ApiConfigs $configs = new ApiConfigs,
     ) {}
 
     /**
@@ -42,10 +43,18 @@ final class Apis
      */
     public function of(string $contract): Api
     {
-        return $this->apis[$contract] ??= new Api(
+        if (isset($this->apis[$contract])) {
+            return $this->apis[$contract];
+        }
+
+        // The contract is built here, and its choices are read once, here: a choice that makes no sense is refused now.
+        $built = $this->instantiator->make($contract);
+
+        return $this->apis[$contract] = new Api(
             $this->http,
             $this->translator,
-            $this->instantiator->make($contract),
+            $built,
+            $this->configs->of($built),
             $this->session,
             $this->recording,
             $this->source,

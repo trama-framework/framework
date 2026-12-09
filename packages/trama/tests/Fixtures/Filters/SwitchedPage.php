@@ -12,7 +12,7 @@ final class SwitchedPage extends FilteredPages
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(SwitchedTable::class),
+            $block->table(SwitchedTable::class)->withPage(),
         ];
     }
 }

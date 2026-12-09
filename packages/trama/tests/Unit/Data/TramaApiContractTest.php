@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Trama\Data\Api\ApiConfig;
 use Trama\Data\Api\ApiResponse;
 use Trama\Data\Api\TramaApiContract;
 use Trama\Data\Criteria;
@@ -30,7 +31,7 @@ it('sends the token of the session as a bearer token', function (): void {
     $session = new Session('abc', new DateTimeImmutable, new User('1', 'Ana', 'ana@example.com'), []);
 
     expect(contract()->headers($session))->toBe(['Authorization' => 'Bearer abc'])
-        ->and(contract()->timeoutInSeconds())->toBe(10);
+        ->and(contract()->config(new ApiConfig)->calls->resolvedTimeout())->toBe(10);
 });
 
 it('writes a list request with each filter under its own name', function (): void {

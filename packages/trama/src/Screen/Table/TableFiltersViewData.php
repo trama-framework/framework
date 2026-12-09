@@ -19,6 +19,8 @@ final readonly class TableFiltersViewData
      * @param  string  $applyMethod  the method of the server that applies the filters, called with their values
      * @param  list<string>  $applyArguments  what that method is called with before the values
      * @param  ?ServerCall  $clear  what "Clear" asks of the server, or null when every filter is blank and there is nothing to clear
+     * @param  bool  $applyOnChange  whether the filters apply as a field changes, with no "Apply"
+     * @param  list<string>  $selects  the names of the filters that are a select: with $applyOnChange, a change of one of them applies at once
      */
     public function __construct(
         public string $key,
@@ -29,5 +31,7 @@ final readonly class TableFiltersViewData
         public string $applyLabel,
         public ?ServerCall $clear,
         public string $clearLabel,
+        public bool $applyOnChange = false,
+        public array $selects = [],
     ) {}
 }

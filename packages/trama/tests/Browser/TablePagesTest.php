@@ -56,7 +56,8 @@ function openInTheDemo(string $address): AwaitableWebpage|PendingAwaitablePage|W
 function whenTheBlocksAreReady(AwaitableWebpage|PendingAwaitablePage|Webpage $page): void
 {
     foreach (range(1, 100) as $try) {
-        if ($page->script('window.Livewire !== undefined && window.Livewire.all().some((component) => component.name === "trama-table-block")') === true) {
+        // A table loads when it is seen: ready once its skeleton gave way to its rows.
+        if ($page->script('window.Livewire !== undefined && window.Livewire.all().some((component) => component.name === "trama-table-block") && document.querySelector(".trama-skeleton") === null') === true) {
             return;
         }
 

@@ -12,7 +12,7 @@ final class HiddenNamePage extends FilteredPages
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(HiddenNameTable::class),
+            $block->table(HiddenNameTable::class)->withPage(),
         ];
     }
 }

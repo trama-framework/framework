@@ -12,7 +12,7 @@ final class ShopFilteredPage extends FilteredPages
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(ShopFilteredTable::class),
+            $block->table(ShopFilteredTable::class)->withPage(),
         ];
     }
 }

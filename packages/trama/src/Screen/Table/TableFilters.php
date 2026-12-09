@@ -9,6 +9,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Screen\Form\Field;
+use Trama\Screen\Form\FieldAffixes;
 use Trama\Screen\Form\FieldBinding;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldViewData;
@@ -43,6 +44,7 @@ final readonly class TableFilters
     public function __construct(
         private Factory $view,
         private Translator $translator,
+        private FieldAffixes $affixes,
     ) {}
 
     /**
@@ -62,17 +64,15 @@ final readonly class TableFilters
             if (! $filter instanceof TextField && ! $filter instanceof SelectField) {
                 $what = $filter instanceof Field ? "the field [{$filter->name}], a [".$filter::class.']' : 'a ['.get_debug_type($filter).']';
 
-                throw new LogicException('The table ['.$table::class."] lists {$what} in filters(). A filter is a text or a select with a fixed list: a TextField, a SelectField, or a class that extends one of them.");
+                throw new LogicException('The table ['.$table::class."] lists {$what} in filters(). A filter is a text or a select: a TextField, a SelectField, or a class that extends one of them.");
             }
 
             if (in_array($filter->name, $names, true)) {
                 throw new LogicException('The table ['.$table::class."] lists two filters named [{$filter->name}] in filters(). Each filter has a name of its own.");
             }
 
-            $selected = $filter instanceof SelectField ? $filter->resolvedSelected() : null;
-
-            if ($filter instanceof SelectField && $selected !== null && ! $filter->offers($selected)) {
-                throw new LogicException('The table ['.$table::class."] says [{$selected}] comes selected in the filter [{$filter->name}], and that is not one of its options.");
+            if ($filter instanceof SelectField) {
+                $this->checkTheOptions($table, $filter);
             }
 
             $names[] = $filter->name;
@@ -91,6 +91,30 @@ final readonly class TableFilters
     private function written(Table $table): array
     {
         return $table->filters(new FieldFactory);
+    }
+
+    /**
+     * A select that is a filter has one list: written in the code, or
+     * answered by a source. And at most one option that comes selected.
+     */
+    private function checkTheOptions(Table $table, SelectField $filter): void
+    {
+        $fromASource = $filter->optionsSource() !== null;
+
+        if ($fromASource === $filter->hasWrittenOptions()) {
+            throw new LogicException('The table ['.$table::class."] lists the select [{$filter->name}] in filters() with ".($fromASource ? 'both options() and optionsFrom()' : 'neither options() nor optionsFrom()').'. A select has one list: written with options(), or answered by a source with optionsFrom().');
+        }
+
+        $written = $filter->writtenSelected();
+
+        if ($written !== null && $filter->isSelectedFirst()) {
+            throw new LogicException('The table ['.$table::class."] says both selected() and selectedFirst() in the filter [{$filter->name}]. One option comes selected, at most.");
+        }
+
+        // A list a source answers is known only when the block reads it: the option is checked there, against what came.
+        if (! $fromASource && $written !== null && ! $filter->offers($written)) {
+            throw new LogicException('The table ['.$table::class."] says [{$written}] comes selected in the filter [{$filter->name}], and that is not one of its options.");
+        }
     }
 
     /**
@@ -203,8 +227,10 @@ final readonly class TableFilters
      * @param  array<string, string>  $values
      * @param  string  $key  what tells this row from another one of the same page
      * @param  list<string>  $applyArguments  what the method that applies is called with before the values
+     * @param  bool  $applyOnChange  whether the filters apply as a field changes, with no "Apply"
+     * @param  bool  $labelsInside  whether the label of each field stands inside its box, in place of an empty value
      */
-    public function viewData(array $filters, array $values, string $key, string $applyMethod, array $applyArguments, ServerCall $clear): ?TableFiltersViewData
+    public function viewData(array $filters, array $values, string $key, string $applyMethod, array $applyArguments, ServerCall $clear, bool $applyOnChange = false, bool $labelsInside = false): ?TableFiltersViewData
     {
         if ($filters === []) {
             return null;
@@ -212,15 +238,34 @@ final readonly class TableFilters
 
         return new TableFiltersViewData(
             key: $key,
-            fields: array_map(fn (Field $filter): HtmlString => $this->drawn($filter, $values[$filter->name] ?? '', $key), $filters),
+            fields: array_map(fn (Field $filter): HtmlString => $this->drawn($filter, $values[$filter->name] ?? '', $key, $labelsInside), $filters),
             values: $values,
             applyMethod: $applyMethod,
             applyArguments: $applyArguments,
             applyLabel: $this->text('filters.apply'),
-            // There is something to clear when a filter is not blank, wherever its value came from.
-            clear: $this->used($values) === [] ? null : $clear,
+            // There is something to clear when a filter is not blank, wherever its value came from. Not when every filter
+            // is a select that comes with its first option chosen, applied as it changes: nothing to go back to.
+            clear: $this->used($values) === [] || ($applyOnChange && $this->everyOneComesChosen($filters)) ? null : $clear,
             clearLabel: $this->text('filters.clear'),
+            applyOnChange: $applyOnChange,
+            selects: array_values(array_map(static fn (SelectField $select): string => $select->name, array_filter($filters, static fn (Field $filter): bool => $filter instanceof SelectField))),
         );
+    }
+
+    /**
+     * Whether every filter is a select that comes with its first option chosen.
+     *
+     * @param  list<TextField|SelectField>  $filters
+     */
+    private function everyOneComesChosen(array $filters): bool
+    {
+        foreach ($filters as $filter) {
+            if (! $filter instanceof SelectField || ! $filter->isSelectedFirst()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -274,8 +319,10 @@ final readonly class TableFilters
      * its value bound to the page. A select gets one more option at the top,
      * the blank: this filter is not used.
      */
-    private function drawn(TextField|SelectField $filter, string $value, string $key): HtmlString
+    private function drawn(TextField|SelectField $filter, string $value, string $key, bool $labelInside): HtmlString
     {
+        [$prefix, $suffix] = $this->affixes->of($filter);
+
         $data = $filter->viewData(new FieldViewData(
             // The name is what the view writes as the id of its control: one of its own on a page with several tables.
             name: "{$key}filter-{$filter->name}",
@@ -285,10 +332,15 @@ final readonly class TableFilters
             disabled: false,
             errors: [],
             binding: new FieldBinding($filter->name, onThePage: true),
+            hint: $filter->resolvedHint(),
+            prefix: $prefix,
+            suffix: $suffix,
+            labelInside: $labelInside,
         ));
 
         if ($data instanceof SelectFieldViewData) {
-            $any = $this->text('filters.any');
+            // With the label inside the box, the label takes the place of a value that is not chosen.
+            $any = $labelInside ? $filter->resolvedLabel() : $this->text('filters.any');
 
             $data = new SelectFieldViewData(
                 field: $data->field,
@@ -297,6 +349,10 @@ final readonly class TableFilters
                 placeholder: $any,
                 clearLabel: $data->clearLabel,
                 noOptionsMessage: $data->noOptionsMessage,
+                searchable: $data->searchable,
+                searchPrompt: $data->searchPrompt,
+                noSearchResultsMessage: $data->noSearchResultsMessage,
+                note: $data->note,
             );
         }
 

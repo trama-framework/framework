@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Screen\Display;
+
+use Trama\Screen\Avatar;
+
+/**
+ * What the view of a display receives of one value.
+ *
+ * @internal
+ */
+final readonly class DisplayValueViewData
+{
+    /**
+     * @param  string  $text  the value, or the short dash of a value that is missing
+     * @param  bool  $missing  whether the value is missing
+     * @param  string  $classes  the classes of its size, colour and weight
+     * @param  ?Avatar  $avatar  the picture before the text, or null
+     * @param  bool  $wide  whether it takes the room of two values
+     * @param  ?string  $badge  the classes of the badge the text is drawn in, or null for a text drawn plain
+     */
+    public function __construct(
+        public string $label,
+        public string $text,
+        public bool $missing,
+        public string $classes,
+        public ?Avatar $avatar = null,
+        public ?string $badge = null,
+        public bool $wide = false,
+    ) {}
+}

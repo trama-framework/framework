@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Gallery\Stories;
 
 use Trama\Screen\Form\FieldFactory;
+use Trama\Screen\Gallery\GalleryCitySource;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Table\ColumnFactory;
@@ -41,6 +42,31 @@ final class TableFiltersStory extends Story
         $empty = new EmptyStateViewData(title: 'No customers yet', description: 'Customers you create will show up here.');
 
         return [
+            StoryCase::filteredTable(
+                'A row of a fixed select, a select from a source with its line, and a text: one height',
+                fn () => [
+                    $this->field->select('blocked')->options(['true' => 'Blocked', 'false' => 'Active']),
+                    $this->field->select('city')->optionsFrom(GalleryCitySource::class, value: 'id', label: 'name')->searchable(),
+                    $this->field->text('name'),
+                ],
+                $columns,
+                rows: $this->rows(),
+                emptyState: $empty,
+                filterValues: ['blocked' => 'true'],
+            ),
+            StoryCase::filteredTable(
+                'The labels inside the fields: in place of an empty value, faded, and the (i) before the arrow',
+                fn () => [
+                    $this->field->select('blocked')->label('State')->options(['true' => 'Blocked', 'false' => 'Active']),
+                    $this->field->select('city')->optionsFrom(GalleryCitySource::class, value: 'id', label: 'name')->searchable()->hint('The cities where Acme has a loom.'),
+                    $this->field->text('name'),
+                ],
+                $columns,
+                rows: $this->rows(),
+                emptyState: $empty,
+                filterValues: ['blocked' => 'true'],
+                labelsInside: true,
+            ),
             StoryCase::filteredTable(
                 'Blank',
                 fn () => [

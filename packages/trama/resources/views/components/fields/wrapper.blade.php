@@ -1,19 +1,25 @@
 {{--
-    What surrounds the control of every field: its label and its errors.
+    What surrounds the control of every field: its label, its (i), and its errors.
     Ported from the field wrapper of Filament's forms package (inherited/README.md).
 
     $field  Trama\Screen\Form\FieldViewData
+    $note   optional: what Trama says of the field, in the tooltip of its (i)
 --}}
-@props(['field'])
+@props(['field', 'note' => null])
 
-<div data-field-wrapper class="fi-fo-field">
-    <div class="fi-fo-field-label-col">
+<div data-field-wrapper @class(['fi-fo-field', 'trama-label-inside' => $field->labelInside])>
+    {{-- With the label inside the box, it is still the label of the control for a screen reader. --}}
+    <div @class(['fi-fo-field-label-col', 'fi-sr-only' => $field->labelInside])>
         <div class="fi-fo-field-label-ctn">
             <label for="{{ $field->name }}" class="fi-fo-field-label">
                 <span class="fi-fo-field-label-content">
                     {{ $field->label }}@if ($field->required && ! $field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif
                 </span>
             </label>
+
+            @unless ($field->labelInside)
+                <x-trama::fields.hint :field="$field" :note="$note" />
+            @endunless
         </div>
     </div>
 

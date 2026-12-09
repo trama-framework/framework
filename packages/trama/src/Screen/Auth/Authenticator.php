@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
+use LogicException;
+use Trama\ConfigException;
 use Trama\Data\Environment;
 use Trama\Data\Session;
 use Trama\Record\NotedCall;
@@ -27,6 +29,8 @@ abstract class Authenticator
     /** The record of the request this authenticator was built for. */
     private ?Recording $recording = null;
 
+    private ?AuthenticatorConfig $resolvedConfig = null;
+
     public function __construct(
         protected Environment $environment,
         protected Factory $http,
@@ -37,13 +41,40 @@ abstract class Authenticator
     abstract public function loginView(): string;
 
     /**
-     * The token is exchanged for a new one when it has fewer seconds than this
-     * left, while the person uses the panel. The default is 300, or what
-     * TRAMA_REFRESH_WHEN_SECONDS_LEFT says.
+     * The choices of the authenticator: how long a call to the API of the
+     * login waits, when a token is exchanged, and which fields of a form have
+     * to be filled. It receives them with every default set, and returns them
+     * with what differs changed. The default changes nothing.
      */
-    public function refreshWhenSecondsLeft(): int
+    public function config(AuthenticatorConfig $config): AuthenticatorConfig
     {
-        return $this->environment->nullableInt('TRAMA_REFRESH_WHEN_SECONDS_LEFT') ?? 300;
+        return $config;
+    }
+
+    /**
+     * The choices of this authenticator, read once. A choice given a value
+     * that makes no sense is refused here, with the authenticator named.
+     *
+     * @internal Read by Trama.
+     */
+    final public function resolvedConfig(): AuthenticatorConfig
+    {
+        if ($this->resolvedConfig !== null) {
+            return $this->resolvedConfig;
+        }
+
+        try {
+            $config = $this->config(new AuthenticatorConfig($this->environment->nullableInt('TRAMA_REFRESH_WHEN_SECONDS_LEFT') ?? 300));
+        } catch (ConfigException $refused) {
+            throw new LogicException('The authenticator ['.static::class.'] wrote a choice that makes no sense in config(): '.$refused->getMessage(), previous: $refused);
+        }
+
+        // A login made somewhere else has no form: what it would say of one would be read by nobody.
+        if ($config->form->isWritten() && ! $this instanceof FormAuthenticator) {
+            throw new LogicException('The authenticator ['.static::class.'] says which fields of a form are required, and its login is made somewhere else, with no form. Take $config->form->requiredFields() out of its config().');
+        }
+
+        return $this->resolvedConfig = $config;
     }
 
     /**
@@ -97,12 +128,6 @@ abstract class Authenticator
         return $this->environment->string('TRAMA_API_URL');
     }
 
-    /** How long a call to the API of the login waits for an answer before it fails. */
-    protected function timeoutInSeconds(): int
-    {
-        return 10;
-    }
-
     /**
      * An HTTP client of Laravel aimed at the API of the login, for a call an
      * authenticator makes itself, such as the exchange of a code in
@@ -110,7 +135,7 @@ abstract class Authenticator
      *
      *     $response = $this->api()->post('/auth/exchange', ['code' => $callback->string('code')]);
      *
-     * The address is baseUrl(), the timeout timeoutInSeconds(). The call does
+     * The address is baseUrl(), the timeout what config() says. The call does
      * not follow redirects, because a redirect would carry a token or a code
      * to wherever the answer points. It carries the trace id of the request,
      * in a traceparent, and it is noted in the record of the request: the log
@@ -121,7 +146,7 @@ abstract class Authenticator
     {
         $request = $this->http
             ->baseUrl($this->baseUrl())
-            ->timeout($this->timeoutInSeconds())
+            ->timeout($this->resolvedConfig()->calls->resolvedTimeout())
             ->withoutRedirecting();
 
         return $this->recording === null

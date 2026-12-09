@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\GitHub\Repositories;
+
+use Trama\Data\DataContext;
+use Trama\Screen\Form\FieldFactory;
+use Trama\Screen\Icon\Icon;
+use Trama\Screen\Shape;
+use Trama\Screen\Table\ColumnFactory;
+use Trama\Screen\Table\EmptyState;
+use Trama\Screen\Table\EmptyStateFactory;
+use Trama\Screen\Table\Table;
+use Trama\Screen\Table\TableConfig;
+
+final class RepositoryTable extends Table
+{
+    public function source(): string
+    {
+        return RepositorySource::class;
+    }
+
+    public function filters(FieldFactory $field): array
+    {
+        return [
+            $field->select('owner')
+                ->optionsFrom(OwnerSource::class, 'id', 'login')
+                ->searchable(),
+            $field->select('visibility')->options(['public' => 'Public', 'private' => 'Private']),
+        ];
+    }
+
+    /** GitHub sorts this list by its full name and by when it was last pushed to, and by nothing else shown here. */
+    public function columns(ColumnFactory $column): array
+    {
+        return [
+            $column->text('fullName')->label('Name')->sortable(),
+            // An organisation has a square picture with rounded corners, and a person a round one, as GitHub draws them.
+            $column->text('owner')->avatar('ownerAvatarUrl', fn (Repository $repository): Shape => $repository->ownerIsOrganization ? Shape::Rounded : Shape::Circle),
+            $column->text('visibility'),
+            $column->text('language'),
+            $column->text('access')->label('Your access'),
+            $column->text('pushedAt')->label('Last push')->sortable(),
+        ];
+    }
+
+    public function config(TableConfig $config): TableConfig
+    {
+        $config->pagination->size(25);
+        $config->pagination->sizes([10, 25, 50, 100]);
+
+        return $config;
+    }
+
+    public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState
+    {
+        return $emptyState
+            ->title('No repositories yet')
+            ->description('The repositories this account sees on GitHub will show up here.')
+            ->icon(Icon::FolderOpen);
+    }
+}

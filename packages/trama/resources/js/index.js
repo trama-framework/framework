@@ -33,17 +33,59 @@ document.addEventListener('alpine:init', () => {
 // page: nothing is asked of the server while one changes. "Apply" sends them
 // all at once, and so does Enter in a text. When the server sets the filters,
 // after "Clear" or when the person goes back or forward, the fields follow.
-const tramaTableFilters = ({ key, values, method, before }) => ({
+//
+// A table may apply its filters as they change, with no "Apply": a select
+// when an option is chosen, a text on Enter and when the person leaves it.
+// One change asks the server once: the values that were last sent are kept,
+// and nothing is sent again while they are the same.
+const tramaTableFilters = ({ key, values, method, before, onChange = false, selects = [] }) => ({
     values,
+    sent: { ...values },
+
+    init() {
+        if (!onChange) {
+            return
+        }
+
+        this.$watch('values', () => {
+            if (selects.some((name) => this.values[name] !== this.sent[name])) {
+                this.applyIfChanged()
+            }
+        })
+    },
 
     apply() {
+        this.sent = { ...this.values }
         this.$wire.call(method, ...before, { ...this.values })
     },
 
-    applyOnEnter(event) {
-        if (event.target instanceof HTMLInputElement && event.target.type === 'text') {
-            event.preventDefault()
+    applyIfChanged() {
+        if (Object.keys(this.values).some((name) => this.values[name] !== this.sent[name])) {
             this.apply()
+        }
+    },
+
+    // A text of a filter: not the search inside the list of a select, where Enter chooses an option.
+    isAText(target) {
+        return target instanceof HTMLInputElement && target.type === 'text' && target.closest('.fi-select-input') === null
+    },
+
+    applyOnEnter(event) {
+        if (this.isAText(event.target)) {
+            event.preventDefault()
+
+            if (onChange) {
+                this.applyIfChanged()
+            } else {
+                this.apply()
+            }
+        }
+    },
+
+    // Leaving a text applies it, when the filters apply as they change. Leaving a select does nothing: it applied when it changed.
+    appliedOnLeaving(event) {
+        if (onChange && this.isAText(event.target)) {
+            this.applyIfChanged()
         }
     },
 
@@ -51,6 +93,8 @@ const tramaTableFilters = ({ key, values, method, before }) => ({
         const now = event.detail?.values
 
         if (event.detail?.key === key && now !== null && typeof now === 'object') {
+            // What the server now has is what was sent: the change that follows is a change of the person.
+            this.sent = { ...now }
             this.values = { ...now }
         }
     },
@@ -238,7 +282,7 @@ window.addEventListener('trama-plugin-footer', (event) => {
         ?.insertAdjacentHTML('beforeend', html)
 })
 
-// A table keeps its page and its sort in the address of the page. When the
+// A table keeps its page, its sort and the size of its page in the address of the page. When the
 // person changes them, the table says what the address has to carry, and that
 // is one step of the history of the browser: a name with no value is taken out.
 let lastQuery = window.location.search
@@ -278,7 +322,7 @@ window.addEventListener('popstate', () => {
 
     document.querySelectorAll('[data-trama-table-address]').forEach((table) => {
         const prefix = table.dataset.tramaTableAddress
-        const names = ['page', 'cursor', 'sort', 'dir']
+        const names = ['page', 'cursor', 'sort', 'dir', 'size']
 
         // The filters of the table: every name of the address grouped under its "filter".
         const filtersOf = (query) =>
@@ -306,3 +350,158 @@ window.addEventListener('popstate', () => {
         })
     })
 })
+
+// A block says it is busy while a request of it is on its way: its first
+// load, a page, a sort, a filter, a size, "Try again". Only after 150 ms, so
+// a quick answer does not blink, and only that block. It is marked busy for
+// a screen reader, and what it shows is out of reach until the answer: the
+// look is in the stylesheet ("trama-busy"). The answer draws the block again,
+// with the attributes the server gives it.
+document.addEventListener('livewire:init', () => {
+    window.Livewire.hook('commit', ({ component, succeed, fail }) => {
+        const name = component.name ?? ''
+
+        if (!name.startsWith('trama-') || !name.endsWith('-block')) {
+            return
+        }
+
+        let marked = null
+
+        const timer = setTimeout(() => {
+            const block = component.el
+            const content = block.firstElementChild
+
+            marked = { block, content, ariaBusy: block.getAttribute('aria-busy'), inert: content?.hasAttribute('inert') ?? false }
+            block.classList.add('trama-busy')
+            block.setAttribute('aria-busy', 'true')
+            content?.setAttribute('inert', '')
+        }, 150)
+
+        const unmark = () => {
+            clearTimeout(timer)
+
+            if (marked === null) {
+                return
+            }
+
+            marked.block.classList.remove('trama-busy')
+
+            if (marked.ariaBusy === null) {
+                marked.block.removeAttribute('aria-busy')
+            } else {
+                marked.block.setAttribute('aria-busy', marked.ariaBusy)
+            }
+
+            if (!marked.inert) {
+                marked.content?.removeAttribute('inert')
+            }
+
+            marked = null
+        }
+
+        succeed(unmark)
+        fail(unmark)
+    })
+})
+
+// The tooltip of Trama: one, for the whole page. It shows on hover and on
+// focus by the keyboard, over an element that carries its text in
+// "data-trama-tooltip", and over a text that does not fit its place and ends
+// in an ellipsis (the chosen value of a select, an option of its list),
+// whole. It closes when the pointer or the focus leaves, and with Escape. A
+// screen reader hears it as the description of the element while it shows;
+// an element whose text matters says it to a screen reader without it.
+const tooltip = (() => {
+    let bubble = null
+    let target = null
+    let describes = false
+
+    const truncated = '.fi-select-input-value-ctn > span, .fi-select-input-option > span'
+
+    const textOf = (element) => {
+        const owner = element.closest('[data-trama-tooltip]')
+
+        if (owner !== null) {
+            return [owner, owner.dataset.tramaTooltip]
+        }
+
+        const cut = element.closest(truncated)
+
+        return cut !== null && cut.scrollWidth > cut.clientWidth ? [cut, cut.textContent.trim()] : [null, '']
+    }
+
+    const hide = () => {
+        // The description is taken away only where the tooltip gave it: an (i) keeps its own.
+        if (target !== null && describes) {
+            target.removeAttribute('aria-describedby')
+        }
+
+        target = null
+        describes = false
+        bubble?.setAttribute('hidden', '')
+    }
+
+    const place = () => {
+        if (target === null || bubble === null) {
+            return
+        }
+
+        const box = target.getBoundingClientRect()
+        const width = bubble.offsetWidth
+        const left = Math.min(Math.max(8, box.left + box.width / 2 - width / 2), window.innerWidth - width - 8)
+        const above = box.top - bubble.offsetHeight - 6
+
+        bubble.style.left = `${left + window.scrollX}px`
+        bubble.style.top = `${(above >= 8 ? above : box.bottom + 6) + window.scrollY}px`
+    }
+
+    const show = (element) => {
+        const [owner, text] = textOf(element)
+
+        if (owner === null || text === '') {
+            return
+        }
+
+        if (bubble === null) {
+            bubble = document.createElement('div')
+            bubble.id = 'trama-tooltip'
+            bubble.className = 'trama-tooltip'
+            bubble.setAttribute('role', 'tooltip')
+            document.body.appendChild(bubble)
+        }
+
+        hide()
+        target = owner
+        bubble.textContent = text
+        bubble.removeAttribute('hidden')
+
+        if (!owner.hasAttribute('aria-describedby')) {
+            owner.setAttribute('aria-describedby', 'trama-tooltip')
+            describes = true
+        }
+
+        place()
+    }
+
+    document.addEventListener('mouseover', (event) => show(event.target))
+    document.addEventListener('mouseout', (event) => {
+        if (target !== null && !target.contains(event.relatedTarget)) {
+            hide()
+        }
+    })
+    document.addEventListener('focusin', (event) => {
+        if (event.target.matches(':focus-visible')) {
+            show(event.target)
+        }
+    })
+    document.addEventListener('focusout', hide)
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            hide()
+        }
+    })
+    // The page moves under it: it follows what it explains.
+    window.addEventListener('scroll', place, { passive: true })
+
+    return { hide }
+})()

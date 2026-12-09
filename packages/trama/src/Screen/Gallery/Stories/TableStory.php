@@ -63,6 +63,29 @@ final class TableStory extends Story
                 pageSize: 5,
             ),
             StoryCase::table(
+                'A column that wraps: a long title breaks in lines',
+                fn () => [
+                    $this->column->text('title')->wrap(),
+                    $this->column->text('state'),
+                ],
+                rows: [
+                    ['id' => 1, 'title' => 'Free the shuttle before each pass, so the thread does not catch on the long runs of the north workshop', 'state' => 'Open'],
+                    ['id' => 2, 'title' => 'Try a wider warp', 'state' => 'Draft'],
+                ],
+                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
+            ),
+            StoryCase::table(
+                'Pages whose size the person chooses',
+                fn () => [
+                    $this->column->text('name')->sortable(),
+                    $this->column->text('email'),
+                ],
+                rows: $this->manyRows(),
+                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
+                pageSize: 5,
+                sizes: [5, 10, 25],
+            ),
+            StoryCase::table(
                 'In pages by cursor',
                 fn () => [
                     $this->column->text('name'),
@@ -72,6 +95,17 @@ final class TableStory extends Story
                 emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
                 pageSize: 5,
                 byCursor: true,
+            ),
+            StoryCase::table(
+                'Without controls of its pages',
+                fn () => [
+                    $this->column->text('name'),
+                    $this->column->text('email'),
+                ],
+                rows: $this->manyRows(),
+                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
+                pageSize: 4,
+                controls: false,
             ),
             StoryCase::table(
                 'With no rows',

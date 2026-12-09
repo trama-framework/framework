@@ -61,7 +61,7 @@ final readonly class SessionGuard
         $key = PanelRoutes::key($panel);
         $session = $this->sessions->of($request, $key);
 
-        if ($session !== null && $this->secondsLeft($session) < $authenticator->refreshWhenSecondsLeft()) {
+        if ($session !== null && $this->secondsLeft($session) < $authenticator->resolvedConfig()->session->resolvedRefreshWhenSecondsLeft()) {
             $session = $this->renewed($request, $key, $authenticator, $recording);
         }
 

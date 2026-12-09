@@ -42,6 +42,7 @@ final readonly class TableRenderer
      * @param  Pagination|CursorPagination|null  $pagination  what the source answered about pages: its type decides what is drawn, and null draws nothing
      * @param  ?string  $addressPrefix  what comes before the names the table uses in the address of its page, or null when it keeps nothing there
      * @param  ?TableFiltersViewData  $filters  the row of filters above the table, or null for a table with none
+     * @param  ?PageSizesViewData  $sizes  the sizes of a page the person may choose, or null when they do not choose
      */
     public function render(
         array $columns,
@@ -53,6 +54,7 @@ final readonly class TableRenderer
         Pagination|CursorPagination|null $pagination = null,
         ?string $addressPrefix = null,
         ?TableFiltersViewData $filters = null,
+        ?PageSizesViewData $sizes = null,
     ): View {
         $headers = [];
 
@@ -74,7 +76,8 @@ final readonly class TableRenderer
             $cells = [];
 
             foreach ($columns as $index => $column) {
-                $cells[] = $draw[$index]($column->viewData(data_get($row, $column->name)));
+                // A text column reads more of the row than its value: the address of its avatar, and its shape.
+                $cells[] = $draw[$index]($column instanceof TextColumn ? $column->cellOf($row) : $column->viewData(data_get($row, $column->name)));
             }
 
             $id = $row instanceof Model ? $row->id : ($row['id'] ?? $position);
@@ -91,9 +94,10 @@ final readonly class TableRenderer
                 rows: $drawn,
                 emptyState: $emptyState,
                 pagination: match (true) {
-                    $pagination instanceof Pagination => $this->numberedPages($pagination, count($drawn)),
-                    $pagination instanceof CursorPagination => $this->pagesByCursor($pagination),
-                    default => null,
+                    $pagination instanceof Pagination => $this->numberedPages($pagination, count($drawn), $sizes),
+                    $pagination instanceof CursorPagination => $this->pagesByCursor($pagination, $sizes, $drawn !== []),
+                    // A list the API did not cut in pages: it fits in this size, and may stop fitting in a smaller one.
+                    default => $this->pagesByCursor(new CursorPagination(null, null), $sizes, $drawn !== []),
                 },
                 addressPrefix: $addressPrefix,
                 filters: $filters,
@@ -102,10 +106,40 @@ final readonly class TableRenderer
     }
 
     /**
+     * The skeleton of a table that loads apart: its real header and grey rows,
+     * as many as a page of it has, in the frame it will have. What does not
+     * depend on the records is already there: the names of the columns and of
+     * the filters. Nothing in it can be clicked.
+     *
+     * @param  list<Column<object>>  $columns
+     * @param  list<string>  $filters  the label of each filter the table declares
+     * @param  bool  $footer  whether the table will have controls of its pages under it
+     * @param  bool  $labelsInside  whether the labels of the filters stand inside their boxes
+     * @param  bool  $actions  whether "Apply" stands under the filters: when they do not apply as they change
+     */
+    public function skeleton(array $columns, int $rows, array $filters, bool $footer, string $loading, bool $labelsInside = false, bool $actions = false): View
+    {
+        /** @var view-string $view */
+        $view = 'trama::table.skeleton';
+
+        return $this->view->make($view, [
+            'data' => new TableSkeletonViewData(
+                columns: array_map(static fn (Column $column): array => ['label' => $column->resolvedLabel(), 'sortable' => $column->isSortable()], $columns),
+                rows: max(1, $rows),
+                filters: $filters,
+                footer: $footer,
+                loading: $loading,
+                labelsInside: $labelsInside,
+                actions: $actions,
+            ),
+        ]);
+    }
+
+    /**
      * Numbers and a total: the API counted, so any page is a click away.
      * Nothing is drawn for a list with no records.
      */
-    private function numberedPages(Pagination $pagination, int $shown): ?PaginationViewData
+    private function numberedPages(Pagination $pagination, int $shown, ?PageSizesViewData $sizes): ?PaginationViewData
     {
         if ($pagination->total < 1) {
             return null;
@@ -139,16 +173,20 @@ final readonly class TableRenderer
             nextLabel: $this->text('next'),
             next: $current < $last ? new ServerCall(self::PAGE_METHOD, (string) ($current + 1)) : null,
             items: $items,
+            sizes: $sizes,
+            sizesLabel: $this->text('per_page'),
         );
     }
 
     /**
      * Previous and next, and nothing else: the API says where they are, and
-     * not how many pages there are. Nothing is drawn for a list of one page.
+     * not how many pages there are. Nothing is drawn for a list of one page,
+     * unless the person may choose the size of a page: a list that fits in
+     * one page may stop fitting in a smaller one.
      */
-    private function pagesByCursor(CursorPagination $pagination): ?PaginationViewData
+    private function pagesByCursor(CursorPagination $pagination, ?PageSizesViewData $sizes, bool $hasRows): ?PaginationViewData
     {
-        if ($pagination->previous === null && $pagination->next === null) {
+        if ($pagination->previous === null && $pagination->next === null && ($sizes === null || ! $hasRows)) {
             return null;
         }
 
@@ -160,6 +198,8 @@ final readonly class TableRenderer
             nextLabel: $this->text('next'),
             next: $pagination->next === null ? null : new ServerCall(self::CURSOR_METHOD, $pagination->next),
             items: [],
+            sizes: $sizes,
+            sizesLabel: $this->text('per_page'),
         );
     }
 

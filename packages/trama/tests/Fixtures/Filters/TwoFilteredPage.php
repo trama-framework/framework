@@ -12,8 +12,8 @@ final class TwoFilteredPage extends FilteredPages
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(WholeListTable::class),
-            $block->table(BlockedFirstTable::class),
+            $block->table(WholeListTable::class)->withPage(),
+            $block->table(BlockedFirstTable::class)->withPage(),
         ];
     }
 }

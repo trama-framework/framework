@@ -7,6 +7,7 @@ namespace Trama\Screen\Gallery\Stories;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
+use Trama\Screen\Icon\Icon;
 
 /**
  * @internal
@@ -36,6 +37,13 @@ final class TextFieldStory extends Story
                 ->required()),
             StoryCase::field('With an error', fn () => $this->field->text('taxId')->required()),
             StoryCase::field('Disabled', fn () => $this->field->text('reference')->disabled()),
+            StoryCase::field('With a hint: an (i) by the label, its text in the tooltip', fn () => $this->field->text('slug')
+                ->hint('Lower case letters and dashes: it goes in the address.')),
+            StoryCase::field('With a prefix and a suffix', fn () => $this->field->text('price')
+                ->prefix('R$')
+                ->suffix('/mês')),
+            StoryCase::field('With an icon before the value', fn () => $this->field->text('search')
+                ->prefixIcon(Icon::MagnifyingGlass)),
         ];
     }
 
@@ -47,6 +55,9 @@ final class TextFieldStory extends Story
             'company' => '',
             'taxId' => '12.345',
             'reference' => 'ORD-2026-0042',
+            'slug' => 'acme-loom',
+            'price' => '1.204,00',
+            'search' => '',
         ];
     }
 

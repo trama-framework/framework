@@ -1,0 +1,506 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\Size;
+use Trama\Screen\Table\TableConfig;
+use Trama\Tests\Fixtures\Configured\SizedTable;
+use Trama\Tests\Fixtures\Data\Customer;
+use Trama\Tests\Fixtures\Data\CustomerSource;
+use Trama\Tests\Fixtures\Layout\LayoutPanel;
+use Trama\Tests\Fixtures\Pages\CustomerTable;
+use Trama\Tests\Fixtures\Pages\EventTable;
+use Trama\Tests\Fixtures\PlainPanel;
+
+/*
+ * Columns, sections, blocks that load apart and blocks that fail, in a real
+ * browser, against the demo API, on fixture pages.
+ */
+
+beforeEach(function (): void {
+    config()->set('app.debug', true);
+    config()->set('session.driver', 'file');
+    config()->set('cache.default', 'file');
+    Cache::flush();
+
+    Route::middleware('web')->group(LayoutPanel::routes());
+    Route::group([], PlainPanel::routes());
+});
+
+/** Signs in on the way to a page of the layout panel. */
+function openTheLayout(string $address, int $width = 1280): mixed
+{
+    return visit($address)
+        ->resize($width, 900)
+        ->assertPathIs('/layout/login')
+        ->fill('email', 'ana@example.com')
+        ->fill('password', 'trama-demo')
+        ->click('button[type=submit]')
+        ->assertPathIs($address);
+}
+
+/** How many requests Livewire sent from here on, counted as each one leaves. */
+function livewireRequests(mixed $page): int
+{
+    return (int) $page->script('(() => { if (window.__tramaUpdates === undefined) { window.__tramaUpdates = 0; window.Livewire.hook("request", () => { window.__tramaUpdates++ }) } return window.__tramaUpdates })()');
+}
+
+/** Waits until the page says this is true. */
+function until(mixed $page, string $condition, string $what): void
+{
+    foreach (range(1, 120) as $try) {
+        if ($page->script($condition) === true) {
+            return;
+        }
+
+        usleep(50_000);
+    }
+
+    throw new LogicException("The page never got to this: {$what}. It shows: ".substr((string) $page->script('document.querySelector(".fi-page-content")?.innerText ?? ""'), 0, 600));
+}
+
+/**
+ * Where each block of the page is, in the page, in the order they are written.
+ *
+ * @return list<array{left: int, top: int, width: int, height: int}>
+ */
+function blocksPlaced(mixed $page): array
+{
+    return (array) $page->script(<<<'JS'
+        [...document.querySelectorAll('[wire\\:snapshot]')].filter((block) => block.matches('.fi-page-content *')).map((block) => {
+            const box = block.getBoundingClientRect()
+
+            return { left: Math.round(box.left), top: Math.round(box.top + window.scrollY), width: Math.round(box.width), height: Math.round(box.height) }
+        })
+    JS);
+}
+
+it('places columns side by side in their proportions on a wide screen, and stacks them in the written order on a narrow one', function (): void {
+    $page = openTheLayout('/layout/wrapped');
+
+    until($page, 'document.querySelectorAll(".fi-ta-row").length > 0', 'the tables drew their rows');
+
+    [$customers, $display, $events] = blocksPlaced($page);
+    $columns = $page->script('[...document.querySelectorAll(".trama-columns > *")].map((column) => column.getBoundingClientRect().width)');
+
+    // Two columns, the first twice as wide as the second, apart by the gap; the last table under both, as wide as the page.
+    expect($customers['top'])->toBe($display['top'])
+        ->and($display['left'])->toBeGreaterThan($customers['left'] + $customers['width'])
+        ->and($columns)->toHaveCount(2)
+        ->and(abs($columns[0] - 2 * $columns[1]))->toBeLessThan(2)
+        ->and($events['top'])->toBeGreaterThan($customers['top'] + $customers['height'])
+        ->and($page->script('document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
+
+    $page->resize(390, 844);
+    usleep(300_000);
+
+    [$customers, $display, $events] = blocksPlaced($page);
+
+    expect($customers['left'])->toBe($display['left'])
+        ->and($display['top'])->toBeGreaterThan($customers['top'] + $customers['height'] - 1)
+        ->and($events['top'])->toBeGreaterThan($display['top'] + $display['height'] - 1)
+        ->and($page->script('document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('loads a block only when it enters the visible area, one request each, and nothing moves when its records arrive', function (): void {
+    config()->set('layout-blocks', static fn ($block): array => [
+        $block->table(CustomerTable::class)->withPage(),
+        $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
+            $display->value('Name', $customer?->name)->size(Size::Large),
+            $display->value('Email', $customer?->email),
+        ])->record(CustomerSource::class, '1'),
+        $block->table(EventTable::class),
+    ]);
+
+    $page = openTheLayout('/layout/any');
+
+    until($page, 'window.Livewire !== undefined && document.querySelectorAll(".trama-skeleton").length === 2', 'the two skeletons are drawn');
+    livewireRequests($page);
+    usleep(500_000);
+
+    // Below the first table: nothing was asked for them yet.
+    expect(livewireRequests($page))->toBe(0);
+
+    $before = blocksPlaced($page);
+    $labelsBefore = $page->script('[...document.querySelectorAll(".trama-display-label, .fi-ta-header-cell")].map((label) => Math.round(label.getBoundingClientRect().top + window.scrollY))');
+
+    $page->script('window.scrollTo(0, document.documentElement.scrollHeight)');
+
+    until($page, 'document.querySelectorAll(".trama-skeleton").length === 0 && document.querySelector(".trama-display").innerText.includes("Ada Lovelace")', 'the two blocks loaded');
+
+    expect(livewireRequests($page))->toBe(2)
+        ->and($page->script('[...document.querySelectorAll(".trama-display-label, .fi-ta-header-cell")].map((label) => Math.round(label.getBoundingClientRect().top + window.scrollY))'))->toBe($labelsBefore);
+
+    $after = blocksPlaced($page);
+
+    // The display and the table keep their place and their height: what is under them does not move.
+    foreach ([1, 2] as $block) {
+        expect($after[$block]['top'])->toBe($before[$block]['top'])
+            ->and(abs($after[$block]['height'] - $before[$block]['height']))->toBeLessThanOrEqual(1);
+    }
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('draws the other blocks when one fails, and draws that one when the person tries again and the API answers', function (): void {
+    $answered = 0;
+
+    Http::fake(['*/events*' => function () use (&$answered) {
+        return $answered++ === 0
+            ? Http::response(['title' => 'Database exploded'], 500)
+            : Http::response(['items' => [['id' => 'e1', 'description' => 'Came back', 'customer' => ['id' => '1', 'label' => 'Ada Lovelace']]], '_meta' => ['pagination' => ['next_cursor' => null, 'previous_cursor' => null, 'page_size' => 10]]]);
+    }]);
+
+    $page = openTheLayout('/layout/three');
+
+    $page->assertSeeIn('.trama-block-failed', 'Something went wrong.')
+        ->assertSeeIn('.trama-block-failed', 'If you need help, quote the code')
+        ->assertDontSee('Database exploded')
+        ->assertSee('Ada Lovelace')
+        ->assertSee('Alan Turing');
+
+    // The button does something once Livewire took the three blocks in hand.
+    until($page, 'window.Livewire !== undefined && window.Livewire.all().length === 3', 'Livewire took the blocks in hand');
+
+    $page->click('.trama-block-failed-retry');
+
+    until($page, 'document.querySelector(".trama-block-failed") === null && document.body.innerText.includes("Came back")', 'the block drew once the API answered');
+
+    $page->assertSee('Ada Lovelace')
+        ->assertSee('Alan Turing')
+        ->assertNoJavaScriptErrors();
+});
+
+it('paints the sidebar down to the foot of a story longer than the screen', function (string $scheme): void {
+    $page = visit('/admin/_trama/gallery/table', ['colorScheme' => $scheme])->resize(1280, 900);
+
+    $painted = $page->script(<<<'JS'
+        (() => {
+            const layout = document.querySelector('.fi-layout')
+            const sidebar = document.querySelector('.fi-main-sidebar')
+
+            return {
+                longer: document.documentElement.scrollHeight > window.innerHeight + 200,
+                toTheFoot: Math.round(layout.getBoundingClientRect().bottom + window.scrollY) >= document.documentElement.scrollHeight - 1,
+                band: getComputedStyle(layout).backgroundImage.startsWith('linear-gradient'),
+                sameSurface: getComputedStyle(layout).getPropertyValue('--trama-sidebar-surface').trim() !== '' && getComputedStyle(sidebar).backgroundColor !== 'rgba(0, 0, 0, 0)',
+                width: Math.round(sidebar.getBoundingClientRect().width),
+            }
+        })()
+    JS);
+
+    expect($painted)->toBe(['longer' => true, 'toTheFoot' => true, 'band' => true, 'sameSurface' => true, 'width' => 320]);
+})->with(['light', 'dark']);
+
+it('draws the initials where a picture does not load, and keeps a picture that does', function (): void {
+    $page = visit('/admin/_trama/gallery/avatar')->resize(1280, 900);
+
+    $page->assertSee('A picture that does not load');
+
+    foreach (range(1, 120) as $try) {
+        if ($page->script('document.querySelectorAll(\'img[src="/_trama/no-such-avatar.png"]\').length === 0') === true) {
+            break;
+        }
+
+        usleep(50_000);
+    }
+
+    expect($page->script(<<<'JS'
+        (() => {
+            const broken = [...document.querySelectorAll('.trama-avatar')].filter((avatar) => avatar.parentElement.innerText.includes('Grace Hopper'))
+            const loaded = [...document.querySelectorAll('.trama-avatar img')].filter((picture) => picture.getAttribute('src').startsWith('data:'))
+
+            return {
+                // The address answers 404: the picture is gone, and the initials are what is seen.
+                pictureGone: document.querySelectorAll('img[src="/_trama/no-such-avatar.png"]').length === 0,
+                initials: broken.map((avatar) => avatar.innerText.trim()),
+                initialsSeen: broken.every((avatar) => avatar.querySelector('.trama-avatar-initials').getBoundingClientRect().width > 0),
+                // A picture that loads stays, over its initials.
+                picturesKept: loaded.length > 0 && loaded.every((picture) => picture.complete && picture.naturalWidth > 0),
+                hidden: [...document.querySelectorAll('.trama-avatar')].every((avatar) => avatar.getAttribute('aria-hidden') === 'true'),
+            }
+        })()
+    JS))->toBe(['pictureGone' => true, 'initials' => ['GH'], 'initialsSeen' => true, 'picturesKept' => true, 'hidden' => true]);
+
+    $page->assertNoJavaScriptErrors();
+});
+
+/**
+ * Records, from now on, each time a block of the page is marked busy: which
+ * block, what it says to a screen reader, whether its content is out of
+ * reach, its bar, and whether another block was busy with it. A click waits
+ * for the page to settle, so what was seen meanwhile is read afterwards.
+ */
+function watchBusy(mixed $page): void
+{
+    $page->script(<<<'JS'
+        (() => {
+            window.__tramaBusy = []
+            new MutationObserver((changes) => changes.forEach((change) => {
+                const block = change.target
+
+                if (block.classList?.contains('trama-busy') && !block.__tramaSeenBusy) {
+                    block.__tramaSeenBusy = true
+                    const bar = getComputedStyle(block, '::before')
+
+                    window.__tramaBusy.push({
+                        name: block.getAttribute('wire:name') ?? '',
+                        skeleton: block.classList.contains('trama-skeleton') || block.querySelector('.trama-skeleton') !== null,
+                        ariaBusy: block.getAttribute('aria-busy'),
+                        inert: block.firstElementChild?.hasAttribute('inert') ?? false,
+                        bar: bar.height + ' ' + bar.animationName,
+                        others: document.querySelectorAll('.trama-busy').length - 1,
+                    })
+                } else if (block.classList && !block.classList.contains('trama-busy')) {
+                    block.__tramaSeenBusy = false
+                }
+            })).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true })
+        })()
+    JS);
+}
+
+it('says a table is busy while a slow answer is on its way, that table alone, and stops when it arrives', function (): void {
+    // Every answer of the events is slow, the first one included: the page waits for it, and so does the next page.
+    Http::fake(['*/events*' => function () {
+        usleep(900_000);
+
+        return Http::response(['items' => [['id' => 'e1', 'description' => 'Came back', 'customer' => ['id' => '1', 'label' => 'Ada Lovelace']]], '_meta' => ['pagination' => ['next_cursor' => '2', 'previous_cursor' => null, 'page_size' => 10]]]);
+    }]);
+    config()->set('layout-blocks', static fn ($block): array => [
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])->record(CustomerSource::class, '1')->withPage(),
+        $block->table(EventTable::class)->withPage(),
+    ]);
+
+    $page = openTheLayout('/layout/any');
+    until($page, 'window.Livewire !== undefined && window.Livewire.all().length === 2', 'Livewire took the blocks in hand');
+    watchBusy($page);
+
+    $page->click('.fi-pagination-next-btn');
+    until($page, 'window.__tramaBusy.length > 0 && document.querySelector(".trama-busy") === null', 'the table said it was busy, and the answer arrived');
+
+    // While it waited: the table alone, busy for a screen reader, its controls out of reach, and a bar along its top that moves.
+    expect($page->script('window.__tramaBusy'))->toBe([['name' => 'trama-table-block', 'skeleton' => false, 'ariaBusy' => 'true', 'inert' => true, 'bar' => '2px trama-busy', 'others' => 0]])
+        // Once it arrived, nothing of it is left.
+        ->and($page->script('document.querySelector(".fi-ta").getAttribute("aria-busy")'))->toBeNull()
+        ->and($page->script('document.querySelector(".fi-ta-ctn").hasAttribute("inert")'))->toBeFalse();
+
+    // A picture of how it looks while busy, for whoever reviews it: a click waits for the answer, so the mark is set by hand.
+    if (is_dir(__DIR__.'/Screenshots/9b6')) {
+        $page->script('document.querySelector(".fi-ta").classList.add("trama-busy")');
+        $page->page()->screenshot(fullPage: false, filename: '9b6/table-busy');
+        $page->script('document.querySelector(".fi-ta").classList.remove("trama-busy")');
+    }
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('shows nothing busy for a quick answer', function (): void {
+    Http::fake(['*/events*' => Http::response(['items' => [['id' => 'e1', 'description' => 'Came back', 'customer' => ['id' => '1', 'label' => 'Ada Lovelace']]], '_meta' => ['pagination' => ['next_cursor' => '2', 'previous_cursor' => '1', 'page_size' => 10]]])]);
+    config()->set('layout-blocks', static fn ($block): array => [$block->table(EventTable::class)->withPage()]);
+
+    $page = openTheLayout('/layout/any');
+    until($page, 'window.Livewire !== undefined && window.Livewire.all().length === 1', 'Livewire took the block in hand');
+    watchBusy($page);
+
+    // How long each request of the block took, from the moment it left to the moment its answer was drawn.
+    $page->script('(() => { window.__tramaTook = []; window.Livewire.hook("commit", ({ succeed }) => { const left = performance.now(); succeed(() => window.__tramaTook.push(performance.now() - left)) }) })()');
+
+    // A machine under load may take longer than 150 ms for any answer: the clicks go on until one answer was quick.
+    foreach (range(1, 8) as $try) {
+        $page->script('window.__tramaBusy = []');
+        $page->click($try % 2 === 1 ? '.fi-pagination-next-btn' : '.fi-pagination-previous-btn');
+        until($page, "window.__tramaTook.length === {$try}", 'the answer was drawn');
+
+        if ($page->script("window.__tramaTook[{$try} - 1] < 120") === true) {
+            expect($page->script('window.__tramaBusy'))->toBe([]);
+
+            return;
+        }
+    }
+
+    throw new LogicException('No answer came under 120 ms in eight tries: this machine is too slow to tell a quick answer from a slow one.');
+});
+
+it('says a block is busy during its first load when it comes into sight, and during "Try again"', function (): void {
+    $answers = 0;
+    Http::fake(['*/events*' => function () use (&$answers) {
+        usleep(700_000);
+
+        return $answers++ === 0 ? Http::response(['title' => 'Database exploded'], 500) : Http::response(['items' => [], '_meta' => ['pagination' => ['next_cursor' => null, 'previous_cursor' => null, 'page_size' => 10]]]);
+    }]);
+    // The events below a long list of customers: they load when the person scrolls to them.
+    config()->set('layout-blocks', static fn ($block): array => [$block->table(CustomerTable::class)->withPage(), $block->table(EventTable::class)]);
+
+    $page = openTheLayout('/layout/any');
+    until($page, 'window.Livewire !== undefined && document.querySelector(".trama-skeleton") !== null', 'the skeleton of the events is drawn');
+    watchBusy($page);
+
+    $page->script('document.querySelector(".trama-skeleton").scrollIntoView()');
+    until($page, 'document.querySelector(".trama-block-failed") !== null', 'the events failed');
+
+    $page->click('.trama-block-failed-retry');
+    until($page, 'document.querySelector(".trama-block-failed") === null && document.querySelector(".trama-busy") === null', 'the events drew');
+
+    expect(array_map(static fn (array $busy): array => [$busy['skeleton'], $busy['ariaBusy'], $busy['bar']], $page->script('window.__tramaBusy')))->toBe([
+        // Its first load: the skeleton, with its bar.
+        [true, 'true', '2px trama-busy'],
+        // "Try again".
+        [false, 'true', '2px trama-busy'],
+    ]);
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('gives every field of the filters one height in a grid of cells, the (i) by the label, and the buttons under them', function (string $scheme): void {
+    $page = visit('/admin/_trama/gallery/table-filters', ['colorScheme' => $scheme])->resize(1680, 900);
+    until($page, 'document.querySelector(".trama-hint") !== null && window.Livewire !== undefined', 'the filters are drawn');
+
+    $row = $page->script(<<<'JS'
+        (() => {
+            const filters = document.querySelector('.trama-ta-filters')
+            const grid = filters.querySelector('.trama-ta-filters-fields')
+            const controls = [...grid.querySelectorAll(':scope > .fi-fo-field .fi-input-wrp')].map((control) => control.getBoundingClientRect())
+            const buttons = filters.querySelector('.trama-ta-filters-buttons').getBoundingClientRect()
+
+            return {
+                count: controls.length,
+                heights: [...new Set(controls.map((control) => Math.round(control.height)))].length,
+                tops: [...new Set(controls.map((control) => Math.round(control.top)))].length,
+                buttonsUnder: buttons.top >= Math.max(...controls.map((control) => control.bottom)),
+            }
+        })()
+    JS);
+
+    expect($row)->toBe(['count' => 3, 'heights' => 1, 'tops' => 1, 'buttonsUnder' => true]);
+
+    if (is_dir(__DIR__.'/Screenshots/9b6')) {
+        $page->page()->screenshot(fullPage: false, filename: "9b6/filters-{$scheme}");
+    }
+})->with(['light', 'dark']);
+
+it('draws a flush section with its block from edge to edge: no padding, no frame of the block, a line between two', function (): void {
+    $page = visit('/admin/_trama/gallery/layout')->resize(1280, 900);
+    $page->assertSee('A flush section with two blocks');
+
+    $flush = $page->script(<<<'JS'
+        (() => {
+            const sections = [...document.querySelectorAll('.trama-section-flush')]
+            const body = sections[2].querySelector('.fi-section-content')
+            const table = sections[0].querySelector('.fi-ta-ctn')
+
+            return {
+                count: sections.length,
+                padding: getComputedStyle(sections[0].querySelector('.fi-section-content')).paddingTop,
+                tableEdges: Math.round(table.getBoundingClientRect().width) === Math.round(sections[0].querySelector('.fi-section-content').getBoundingClientRect().width),
+                tableShadow: getComputedStyle(table).boxShadow,
+                line: getComputedStyle(body.children[1]).borderTopWidth,
+            }
+        })()
+    JS);
+
+    expect($flush)->toBe(['count' => 3, 'padding' => '0px', 'tableEdges' => true, 'tableShadow' => 'none', 'line' => '1px']);
+
+    if (is_dir(__DIR__.'/Screenshots/9b6')) {
+        $page->page()->screenshot(fullPage: true, filename: '9b6/flush-sections');
+    }
+});
+
+it('shows the tooltip of an (i) on hover and on focus by the keyboard, read as its description, and closes it with Escape', function (string $scheme): void {
+    $page = visit('/admin/_trama/gallery/text-field', ['colorScheme' => $scheme])->resize(1280, 900);
+    until($page, 'document.querySelector(".trama-hint") !== null', 'the (i) is drawn');
+
+    if (is_dir(__DIR__.'/Screenshots/9b6') && $scheme === 'light') {
+        $page->page()->screenshot(fullPage: true, filename: '9b6/fields-hint-prefix-suffix');
+    }
+
+    $page->hover('.trama-hint');
+    until($page, 'document.querySelector("#trama-tooltip:not([hidden])") !== null', 'the tooltip opened');
+
+    expect($page->script('document.querySelector("#trama-tooltip").innerText'))->toBe('Lower case letters and dashes: it goes in the address.')
+        ->and($page->script('document.querySelector("#trama-tooltip").getAttribute("role")'))->toBe('tooltip')
+        ->and($page->script('document.querySelector(".trama-hint").getAttribute("aria-describedby")'))->toBe('slug-hint');
+
+    if (is_dir(__DIR__.'/Screenshots/9b6')) {
+        $page->page()->screenshot(fullPage: false, filename: "9b6/tooltip-open-{$scheme}");
+    }
+
+    $page->script('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))');
+
+    expect($page->script('document.querySelector("#trama-tooltip").hidden'))->toBeTrue();
+
+    // By the keyboard: the focus that shows, as the Tab key gives it.
+    $page->script('document.querySelector(".trama-hint").focus({ focusVisible: true })');
+    until($page, 'document.querySelector("#trama-tooltip:not([hidden])") !== null', 'the tooltip opened on focus');
+
+    $page->script('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))');
+
+    expect($page->script('document.querySelector("#trama-tooltip").hidden'))->toBeTrue()
+        // The (i) keeps its own description when the tooltip closes.
+        ->and($page->script('document.querySelector(".trama-hint").getAttribute("aria-describedby")'))->toBe('slug-hint');
+
+    $page->assertNoJavaScriptErrors();
+})->with(['light', 'dark']);
+
+it('keeps a long chosen value on one line in a box of one height, ending in an ellipsis, whole in a tooltip', function (): void {
+    $page = visit('/admin/_trama/gallery/select')->resize(1280, 900);
+    until($page, 'document.querySelectorAll(".fi-select-input-value-ctn > span").length > 2', 'the selects are drawn');
+
+    $long = $page->script(<<<'JS'
+        (() => {
+            const value = [...document.querySelectorAll('.fi-select-input-value-ctn > span')].find((span) => span.textContent.includes('the-weaving-machine'))
+            const box = value.closest('.fi-input-wrp')
+            const short = [...document.querySelectorAll('.fi-select-input-value-ctn > span')].find((span) => span.textContent.trim() === 'Company').closest('.fi-input-wrp')
+
+            return {
+                oneLine: value.getBoundingClientRect().height < 30,
+                cut: value.scrollWidth > value.clientWidth,
+                ellipsis: getComputedStyle(value).textOverflow,
+                sameHeight: Math.round(box.getBoundingClientRect().height) === Math.round(short.getBoundingClientRect().height),
+            }
+        })()
+    JS);
+
+    expect($long)->toBe(['oneLine' => true, 'cut' => true, 'ellipsis' => 'ellipsis', 'sameHeight' => true]);
+
+    $page->script('(() => { const value = [...document.querySelectorAll(".fi-select-input-value-ctn > span")].find((span) => span.textContent.includes("the-weaving-machine")); value.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })) })()');
+    until($page, 'document.querySelector("#trama-tooltip:not([hidden])") !== null', 'the tooltip opened');
+
+    expect($page->script('document.querySelector("#trama-tooltip").innerText'))->toBe('acme/the-weaving-machine-of-the-north-workshop-and-its-many-threads');
+
+    if (is_dir(__DIR__.'/Screenshots/9b6')) {
+        $page->page()->screenshot(fullPage: false, filename: '9b6/select-long-value');
+    }
+});
+
+it('keeps the first row of a table where its skeleton drew it, with the labels of its filters above or inside', function (bool $inside): void {
+    Http::fake(['*/customers*' => function () {
+        usleep(900_000);
+
+        return Http::response(['items' => [['id' => '1', 'name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'blocked' => false, 'billing_address' => ['zip_code' => '1', 'street' => 'S', 'city' => 'Lisbon'], 'group' => null, 'created_at' => '2026-01-01T09:00:00Z']], '_meta' => ['pagination' => ['total' => 1, 'page' => 1, 'page_size' => 10, 'total_pages' => 1]]]);
+    }]);
+    config()->set('sized-table', static function (TableConfig $config) use ($inside): TableConfig {
+        $config->pagination->size(10);
+
+        if ($inside) {
+            $config->filters->applyOnChange()->labelsInside();
+        }
+
+        return $config;
+    });
+    config()->set('layout-blocks', static fn ($block): array => [$block->table(SizedTable::class)]);
+
+    $page = openTheLayout('/layout/any');
+    until($page, 'document.querySelector(".trama-skeleton .fi-ta-row") !== null', 'the skeleton is drawn');
+
+    $before = $page->script('Math.round(document.querySelector(".fi-ta-row").getBoundingClientRect().top + window.scrollY)');
+
+    until($page, 'document.querySelector(".trama-skeleton") === null', 'the table loaded');
+
+    expect($page->script('Math.round(document.querySelector(".fi-ta-row").getBoundingClientRect().top + window.scrollY)'))->toBe($before);
+})->with(['labels above' => [false], 'labels inside' => [true]]);

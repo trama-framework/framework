@@ -19,7 +19,7 @@ final class VipPage extends Page
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(GroupTable::class),
+            $block->table(GroupTable::class)->withPage(),
         ];
     }
 }

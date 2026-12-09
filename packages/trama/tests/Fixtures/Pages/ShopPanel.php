@@ -10,8 +10,13 @@ use Trama\Screen\Menu\MenuFactory;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Resource\RouteFactory;
 use Trama\Tests\Fixtures\Auth\DemoAuthenticator;
+use Trama\Tests\Fixtures\Configured\SizedPage;
+use Trama\Tests\Fixtures\Displays\CustomerCardPage;
+use Trama\Tests\Fixtures\Filters\ShopChosenPage;
 use Trama\Tests\Fixtures\Filters\ShopFilteredPage;
 use Trama\Tests\Fixtures\Icons\AcmeIcon;
+use Trama\Tests\Fixtures\Layout\ShopLazyPage;
+use Trama\Tests\Fixtures\Layout\ShopSectionPage;
 
 /** A panel with a resource, a page of no resource and a menu. */
 final class ShopPanel extends Panel
@@ -44,6 +49,11 @@ final class ShopPanel extends Panel
             $route->page('/reports/groups', GroupListPage::class),
             $route->page('/empty', EmptyPage::class),
             $route->page('/filtered', ShopFilteredPage::class),
+            $route->page('/chosen', ShopChosenPage::class),
+            $route->page('/card', CustomerCardPage::class),
+            $route->page('/section', ShopSectionPage::class),
+            $route->page('/lazy', ShopLazyPage::class),
+            $route->page('/sized', SizedPage::class),
         ];
     }
 

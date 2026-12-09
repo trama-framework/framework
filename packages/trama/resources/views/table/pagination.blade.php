@@ -14,7 +14,10 @@
 @if ($data->previous !== null)
 <button type="button" rel="prev" {{ $data->previous->writeClickAttribute() }} class="fi-btn fi-size-md fi-pagination-previous-btn">{{ $data->previousLabel }}</button>
 @endif
-@if ($data->overview !== null)
+@if ($data->sizes !== null)
+{{-- How many, then which ones: the size of a page the person chose, before the line that says what is shown. --}}
+<div class="trama-pagination-summary"><label class="trama-pagination-size"><span class="trama-pagination-size-label">{{ $data->sizesLabel }}</span><span class="fi-input-wrp"><select id="{{ $data->sizes->id }}" class="fi-select-input" wire:change="{{ $data->sizes->method }}($event.target.value)">@foreach ($data->sizes->sizes as $size)<option value="{{ $size }}" @selected($size === $data->sizes->current)>{{ $size }}</option>@endforeach</select></span></label>@if ($data->overview !== null)<span class="fi-pagination-overview">{{ $data->overview }}</span>@endif</div>
+@elseif ($data->overview !== null)
 <span class="fi-pagination-overview">{{ $data->overview }}</span>
 @endif
 @if ($data->next !== null)

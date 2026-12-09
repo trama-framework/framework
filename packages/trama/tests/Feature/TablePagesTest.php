@@ -20,6 +20,7 @@ use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\Table\EmptyStateViewData;
+use Trama\Screen\Table\TableConfig;
 use Trama\Screen\Table\TableRenderer;
 use Trama\Tests\Fixtures\Pages\CustomerListPage;
 use Trama\Tests\Fixtures\Pages\CustomerTable;
@@ -550,14 +551,15 @@ it('keeps a good cursor of the address, and remembers where it came from', funct
     expect($state)->toMatchArray(['cursor' => $cursor, 'cursorIsFromTheAddress' => true]);
 });
 
-it('still fails when the API refuses a cursor it handed to the table itself', function (): void {
+it('still fails, alone, when the API refuses a cursor it handed to the table itself', function (): void {
     $html = (string) $this->get('/tables/activity')->getContent();
     $cursor = nextCursorIn($html);
 
     // The API gave this cursor a moment ago, and now refuses it: a fault of the API, not something a stranger typed.
     Http::fake(['*/events*' => Http::response(['type' => 'about:blank', 'title' => 'Bad Request', 'status' => 400, 'detail' => 'This cursor is not one this list gave.'], 400)]);
 
-    clickOn(tableBlocksOf($html)[0], 'goToCursor', $cursor)->assertStatus(500);
+    expect((string) clickOn(tableBlocksOf($html)[0], 'goToCursor', $cursor)->assertOk()->json('components.0.effects.html'))
+        ->toContain('class="trama-block-failed"', '<h2 class="fi-empty-state-heading">Something went wrong.</h2>');
 
     Http::assertSentCount(1);
 });
@@ -565,7 +567,7 @@ it('still fails when the API refuses a cursor it handed to the table itself', fu
 it('never takes for a refused cursor an answer that is about something else', function (int $status): void {
     Http::fake(['*/events*' => Http::response(['type' => 'about:blank', 'title' => 'No', 'status' => $status, 'detail' => 'No.'], $status)]);
 
-    $this->get('/tables/activity?cursor=abc')->assertStatus(500);
+    expect((string) $this->get('/tables/activity?cursor=abc')->assertOk()->getContent())->toContain('class="trama-block-failed"');
 
     // Asked once, or as often as a call that failed is repeated: never once more without the cursor.
     Http::assertNotSent(fn (Request $request): bool => ! str_contains($request->url(), 'cursor=abc'));
@@ -574,10 +576,11 @@ it('never takes for a refused cursor an answer that is about something else', fu
     'the API failed' => [500],
 ]);
 
-it('fails as any list does when the API refuses it with no cursor of the address in it', function (): void {
+it('fails as any list does, alone, when the API refuses it with no cursor of the address in it', function (): void {
     Http::fake(['*/events*' => Http::response(['type' => 'about:blank', 'title' => 'Bad Request', 'status' => 400, 'detail' => 'No.'], 400)]);
 
-    $this->get('/tables/activity')->assertStatus(500);
+    expect((string) $this->get('/tables/activity')->assertOk()->getContent())
+        ->toContain('class="trama-block-failed"', '<h2 class="fi-empty-state-heading">Something went wrong.</h2>');
 
     Http::assertSentCount(1);
 });
@@ -657,9 +660,9 @@ it('builds an empty state from a title, and adds a description and an icon to it
         ->and($full->icon)->toBe(Icon::Users);
 });
 
-it('has pages of 25 records until a table says otherwise', function (): void {
-    expect((new CustomerTable)->pageSize())->toBe(25)
-        ->and((new EventTable)->pageSize())->toBe(10);
+it('has pages of 25 records until a table says otherwise in config()', function (): void {
+    expect((new CustomerTable)->config(new TableConfig)->pagination->resolvedSize())->toBe(25)
+        ->and((new EventTable)->config(new TableConfig)->pagination->resolvedSize())->toBe(10);
 });
 
 // Guarded, and with nothing of a record in its state
@@ -697,7 +700,7 @@ it('keeps nothing of a record in its state after a page change and a sort', func
         sort($names);
 
         // The filters are the one thing that is not a single value: the text of each, by its name. This table declares none.
-        expect($names)->toBe(['addressPrefix', 'cursor', 'cursorIsFromTheAddress', 'filters', 'page', 'pageClass', 'pageRoute', 'panelClass', 'sortedBy', 'sortedDescending', 'tableClass'])
+        expect($names)->toBe(['addressPrefix', 'cursor', 'cursorIsFromTheAddress', 'filters', 'page', 'pageClass', 'pageRoute', 'panelClass', 'size', 'sortedBy', 'sortedDescending', 'tableClass'])
             ->and($state['filters'])->toBe([[], ['s' => 'arr']])
             ->and(array_filter(array_diff_key($state, ['filters' => 0]), static fn (mixed $value): bool => ! is_scalar($value) && $value !== null))->toBe([])
             ->and($snapshot)->not->toContain('Lovelace', 'Dijkstra', '@example.com', 'Lisbon', 'Retail');
@@ -715,6 +718,7 @@ it('keeps nothing of a record in its state after a page change and a sort', func
         'sortedDescending' => false,
         'cursorIsFromTheAddress' => false,
         'filters' => [[], ['s' => 'arr']],
+        'size' => null,
     ]);
 });
 

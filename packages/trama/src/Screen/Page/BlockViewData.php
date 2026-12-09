@@ -13,7 +13,7 @@ namespace Trama\Screen\Page;
 final readonly class BlockViewData
 {
     /**
-     * @param  array<string, string>  $parameters
+     * @param  array<string, mixed>  $parameters
      * @param  string  $key  tells the blocks of one page apart
      */
     public function __construct(

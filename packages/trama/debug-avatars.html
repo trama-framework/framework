@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html
+    lang="en"
+    dir="ltr"
+    class="fi"
+>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="csrf-token" content="QWXKP6uSzjr1MRdxtJEKyqEuR7tkjhde5h2hlUyW" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+        <title>Dashboard - GitHub</title>
+
+        <style>
+            [x-cloak=''],
+            [x-cloak='x-cloak'],
+            [x-cloak='1'] {
+                display: none !important;
+            }
+
+            [x-cloak='inline-flex'] {
+                display: inline-flex !important;
+            }
+
+            @media (max-width: 1023px) {
+                [x-cloak='-lg'] {
+                    display: none !important;
+                }
+            }
+
+            @media (min-width: 1024px) {
+                [x-cloak='lg'] {
+                    display: none !important;
+                }
+            }
+        </style>
+
+        <link rel="stylesheet" href="http://localhost/trama/assets/panel.css?v=d9413009b9cf" />
+
+        <style>
+            @font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url('http://localhost/trama/assets/fonts/inter.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-display:swap;font-weight:100 900;src:url('http://localhost/trama/assets/fonts/inter-ext.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-display:swap;font-weight:100 800;src:url('http://localhost/trama/assets/fonts/jetbrains-mono.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-display:swap;font-weight:100 800;src:url('http://localhost/trama/assets/fonts/jetbrains-mono-ext.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--danger-50:oklch(0.971 0.013 17.38);--danger-100:oklch(0.936 0.032 17.717);--danger-200:oklch(0.885 0.062 18.334);--danger-300:oklch(0.808 0.114 19.571);--danger-400:oklch(0.704 0.191 22.216);--danger-500:oklch(0.637 0.237 25.331);--danger-600:oklch(0.577 0.245 27.325);--danger-700:oklch(0.505 0.213 27.518);--danger-800:oklch(0.444 0.177 26.899);--danger-900:oklch(0.396 0.141 25.723);--danger-950:oklch(0.258 0.092 26.042);--gray-50:oklch(0.985 0.001 106.423);--gray-100:oklch(0.961 0.003 106.449);--gray-200:oklch(0.884 0.007 106.537);--gray-300:oklch(0.819 0.007 106.551);--gray-400:oklch(0.715 0 89.876);--gray-500:oklch(0.556 0 89.876);--gray-600:oklch(0.475 0 89.876);--gray-700:oklch(0.36 0 89.876);--gray-800:oklch(0.301 0 89.876);--gray-900:oklch(0.205 0 89.876);--gray-950:oklch(0.145 0 89.876);--info-50:oklch(0.97 0.014 254.604);--info-100:oklch(0.932 0.032 255.585);--info-200:oklch(0.882 0.059 254.128);--info-300:oklch(0.809 0.105 251.813);--info-400:oklch(0.707 0.165 254.624);--info-500:oklch(0.623 0.214 259.815);--info-600:oklch(0.546 0.245 262.881);--info-700:oklch(0.488 0.243 264.376);--info-800:oklch(0.424 0.199 265.638);--info-900:oklch(0.379 0.146 265.522);--info-950:oklch(0.282 0.091 267.935);--primary-50:oklch(0.988 0.03 114.964);--primary-100:oklch(0.972 0.064 116.06);--primary-200:oklch(0.951 0.119 117.575);--primary-300:oklch(0.932 0.149 119.464);--primary-400:oklch(0.896 0.199 121.773);--primary-500:oklch(0.81 0.193 123.748);--primary-600:oklch(0.684 0.166 124.718);--primary-700:oklch(0.56 0.133 124.845);--primary-800:oklch(0.475 0.107 124.639);--primary-900:oklch(0.423 0.09 124.674);--primary-950:oklch(0.287 0.064 125.591);--success-50:oklch(0.982 0.018 155.826);--success-100:oklch(0.962 0.044 156.743);--success-200:oklch(0.925 0.084 155.995);--success-300:oklch(0.871 0.15 154.449);--success-400:oklch(0.792 0.209 151.711);--success-500:oklch(0.723 0.219 149.579);--success-600:oklch(0.627 0.194 149.214);--success-700:oklch(0.527 0.154 150.069);--success-800:oklch(0.448 0.119 151.328);--success-900:oklch(0.393 0.095 152.535);--success-950:oklch(0.266 0.065 152.934);--warning-50:oklch(0.987 0.022 95.277);--warning-100:oklch(0.962 0.059 95.617);--warning-200:oklch(0.924 0.12 95.746);--warning-300:oklch(0.879 0.169 91.605);--warning-400:oklch(0.828 0.189 84.429);--warning-500:oklch(0.769 0.188 70.08);--warning-600:oklch(0.666 0.179 58.318);--warning-700:oklch(0.555 0.163 48.998);--warning-800:oklch(0.473 0.137 46.201);--warning-900:oklch(0.414 0.112 45.904);--warning-950:oklch(0.279 0.077 45.635);--font-family:'Inter';--font-family-heading:'JetBrains Mono';--font-family-mono:'JetBrains Mono';--sidebar-width:20rem;--sidebar-collapsed-width:4.5rem}
+
+            :root {
+                --default-theme-mode: system;
+            }
+
+            html.fi {
+                --livewire-progress-bar-color: var(--primary-500);
+            }
+        </style>
+
+        <script>
+            localStorage.setItem(
+                'filament:theme:mode',
+                                    localStorage.getItem('filament:theme:mode') ?? 'system'                            )
+
+            const loadDarkMode = () => {
+                const mode = localStorage.getItem('filament:theme:mode')
+
+                document.documentElement.classList.toggle(
+                    'dark',
+                    mode === 'dark' ||
+                        (mode === 'system' &&
+                            window.matchMedia('(prefers-color-scheme: dark)').matches),
+                )
+            }
+
+            loadDarkMode()
+
+            document.addEventListener('livewire:navigated', loadDarkMode)
+        </script>
+
+                                    <script src="http://localhost/trama/assets/support.js?v=6e31a8debf55" defer></script>
+                            <script src="http://localhost/trama/assets/panel.js?v=dce10ffca664" defer></script>
+                            <script src="http://localhost/trama/assets/trama.js?v=8b37b6f993d1" defer></script>
+            
+            <!-- Livewire Styles --><style >[wire\:loading][wire\:loading], [wire\:loading\.delay][wire\:loading\.delay], [wire\:loading\.list-item][wire\:loading\.list-item], [wire\:loading\.inline-block][wire\:loading\.inline-block], [wire\:loading\.inline][wire\:loading\.inline], [wire\:loading\.block][wire\:loading\.block], [wire\:loading\.flex][wire\:loading\.flex], [wire\:loading\.table][wire\:loading\.table], [wire\:loading\.grid][wire\:loading\.grid], [wire\:loading\.inline-flex][wire\:loading\.inline-flex] {display: none;}[wire\:loading\.delay\.none][wire\:loading\.delay\.none], [wire\:loading\.delay\.shortest][wire\:loading\.delay\.shortest], [wire\:loading\.delay\.shorter][wire\:loading\.delay\.shorter], [wire\:loading\.delay\.short][wire\:loading\.delay\.short], [wire\:loading\.delay\.default][wire\:loading\.delay\.default], [wire\:loading\.delay\.long][wire\:loading\.delay\.long], [wire\:loading\.delay\.longer][wire\:loading\.delay\.longer], [wire\:loading\.delay\.longest][wire\:loading\.delay\.longest] {display: none;}[wire\:offline][wire\:offline] {display: none;}[wire\:dirty]:not(textarea):not(input):not(select) {display: none;}:root {--livewire-progress-bar-color: #2299dd;}[x-cloak="x-cloak"],[x-cloak=""] {display: none !important;}[wire\:cloak="wire:cloak"],[wire\:cloak=""] {display: none !important;}dialog#livewire-error::backdrop {background-color: rgba(0, 0, 0, .6);}</style>
+            </head>
+
+    <body class="fi-body fi-panel-github fi-body-has-navigation fi-body-has-topbar">
+        <a
+        x-data="{}"
+        x-bind:inert="$store.sidebar.isOpenMobile"
+        href="#fi-main-content"
+        class="fi-skip-link fi-sr-only"
+    >
+        Skip to content
+    </a>
+
+    <div
+    x-data="filamentSidebarBackground"
+    x-bind:inert="$store.sidebar.isOpenMobile && ! hasOpenModal"
+    class="fi-topbar-ctn"
+>
+    <nav aria-label="Top bar" class="fi-topbar">
+                <button
+                class="fi-icon-btn fi-size-md fi-topbar-open-sidebar-btn" title="Open the sidebar" aria-label="Open the sidebar" type="button" wire:loading.attr="aria-disabled" wire:loading.class="fi-disabled" x-cloak="x-cloak" x-data="{}" aria-controls="fi-main-sidebar" x-bind:aria-expanded="$store.sidebar.isOpen" x-on:click="$store.sidebar.open($event.currentTarget)" x-show="! $store.sidebar.isOpen"
+>
+    
+    <svg class="fi-icon fi-size-lg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+</svg>
+
+    </button>
+
+        <button
+                class="fi-icon-btn fi-size-md fi-topbar-close-sidebar-btn" title="Close the sidebar" aria-label="Close the sidebar" type="button" wire:loading.attr="aria-disabled" wire:loading.class="fi-disabled" x-cloak="x-cloak" x-data="{}" aria-controls="fi-main-sidebar" x-bind:aria-expanded="$store.sidebar.isOpen" x-on:click="$store.sidebar.close()" x-show="$store.sidebar.isOpen"
+>
+    
+    <svg class="fi-icon fi-size-lg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+</svg>
+
+    </button>
+        
+        <div class="fi-topbar-start">
+            <a href="http://localhost/github">
+            <div class="fi-logo">GitHub</div>
+    </a>
+        </div>
+
+        <div class="fi-topbar-end">
+                            <div
+    x-data="filamentDropdown({ isMenu: true })"
+    class="fi-dropdown"
+>
+    <div
+        x-on:mousedown="$event.button === 0 && toggle($event)"
+        class="fi-dropdown-trigger"
+    >
+        <button
+                class="fi-icon-btn fi-size-md" title="Theme" aria-label="Theme" type="button" wire:loading.attr="aria-disabled" wire:loading.class="fi-disabled"
+>
+    
+    <svg class="fi-icon fi-size-lg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M4.098 19.902a3.75 3.75 0 0 0 5.304 0l6.401-6.402M6.75 21A3.75 3.75 0 0 1 3 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 0 0 3.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008Z"/>
+</svg>
+
+    </button>
+    </div>
+
+            <div
+            x-cloak
+            x-float.placement.bottom-end.flip.teleport.offset="{ offset: 8,  }"
+            x-ref="panel"
+            x-transition:enter-start="fi-opacity-0"
+            x-transition:leave-end="fi-opacity-0"
+                            role="menu"
+                                    class="fi-dropdown-panel "
+            style=""
+        >
+            <div
+        x-data="{ theme: null }"
+        x-init="
+            $watch('theme', () => {
+                $dispatch('theme-changed', theme)
+            })
+
+            theme = localStorage.getItem('filament:theme:mode') || 'system'        "
+        role="group"
+        aria-label="Theme"
+        class="fi-theme-switcher"
+    >
+                    <button
+                aria-label="Light theme"
+                role="menuitemradio"
+                tabindex="-1"
+                type="button"
+                x-on:click="(theme = 'light') && close()"
+                x-tooltip="{
+                    content: 'Light theme',
+                    theme: $store.theme,
+                }"
+                x-bind:aria-checked="theme === 'light' ? 'true' : 'false'"
+                x-bind:class="{ 'fi-active': theme === 'light' }"
+                class="fi-theme-switcher-btn"
+            >
+                <svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path d="M10 2a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 10 2ZM10 15a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 10 15ZM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM15.657 5.404a.75.75 0 1 0-1.06-1.06l-1.061 1.06a.75.75 0 0 0 1.06 1.06l1.06-1.06ZM6.464 14.596a.75.75 0 1 0-1.06-1.06l-1.06 1.06a.75.75 0 0 0 1.06 1.06l1.06-1.06ZM18 10a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 18 10ZM5 10a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1 0-1.5h1.5A.75.75 0 0 1 5 10ZM14.596 15.657a.75.75 0 0 0 1.06-1.06l-1.06-1.061a.75.75 0 1 0-1.06 1.06l1.06 1.06ZM5.404 6.464a.75.75 0 0 0 1.06-1.06l-1.06-1.06a.75.75 0 1 0-1.061 1.06l1.06 1.06Z"/>
+</svg>
+            </button>
+                    <button
+                aria-label="Dark theme"
+                role="menuitemradio"
+                tabindex="-1"
+                type="button"
+                x-on:click="(theme = 'dark') && close()"
+                x-tooltip="{
+                    content: 'Dark theme',
+                    theme: $store.theme,
+                }"
+                x-bind:aria-checked="theme === 'dark' ? 'true' : 'false'"
+                x-bind:class="{ 'fi-active': theme === 'dark' }"
+                class="fi-theme-switcher-btn"
+            >
+                <svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M7.455 2.004a.75.75 0 0 1 .26.77 7 7 0 0 0 9.958 7.967.75.75 0 0 1 1.067.853A8.5 8.5 0 1 1 6.647 1.921a.75.75 0 0 1 .808.083Z" clip-rule="evenodd"/>
+</svg>
+            </button>
+                    <button
+                aria-label="Same theme as the system"
+                role="menuitemradio"
+                tabindex="-1"
+                type="button"
+                x-on:click="(theme = 'system') && close()"
+                x-tooltip="{
+                    content: 'Same theme as the system',
+                    theme: $store.theme,
+                }"
+                x-bind:aria-checked="theme === 'system' ? 'true' : 'false'"
+                x-bind:class="{ 'fi-active': theme === 'system' }"
+                class="fi-theme-switcher-btn"
+            >
+                <svg class="fi-icon fi-size-md" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M2 4.25A2.25 2.25 0 0 1 4.25 2h11.5A2.25 2.25 0 0 1 18 4.25v8.5A2.25 2.25 0 0 1 15.75 15h-3.105a3.501 3.501 0 0 0 1.1 1.677A.75.75 0 0 1 13.26 18H6.74a.75.75 0 0 1-.484-1.323A3.501 3.501 0 0 0 7.355 15H4.25A2.25 2.25 0 0 1 2 12.75v-8.5Zm1.5 0a.75.75 0 0 1 .75-.75h11.5a.75.75 0 0 1 .75.75v7.5a.75.75 0 0 1-.75.75H4.25a.75.75 0 0 1-.75-.75v-7.5Z" clip-rule="evenodd"/>
+</svg>
+            </button>
+            </div>
+        </div>
+    </div>
+            
+                            <div
+    x-data="filamentDropdown({ isMenu: true })"
+    class="fi-dropdown fi-user-menu"
+>
+    <div
+        x-on:mousedown="$event.button === 0 && toggle($event)"
+        class="fi-dropdown-trigger"
+    >
+        <button type="button" aria-label="Your account" class="fi-user-menu-trigger trama-user-menu-trigger">
+            <span aria-hidden="true" class="trama-user-initials">AA</span>
+        </button>
+    </div>
+
+            <div
+            x-cloak
+            x-float.placement.bottom-end.flip.teleport.offset="{ offset: 8,  }"
+            x-ref="panel"
+            x-transition:enter-start="fi-opacity-0"
+            x-transition:leave-end="fi-opacity-0"
+                            role="menu"
+                                    class="fi-dropdown-panel "
+            style=""
+        >
+            <div class="trama-user-menu-who">
+        <span class="trama-user-menu-name">Ana of Acme</span>
+        <span class="trama-user-menu-email"></span>
+    </div>
+
+    <form method="POST" action="http://localhost/github/logout" class="trama-user-menu-out">
+        <input type="hidden" name="_token" value="QWXKP6uSzjr1MRdxtJEKyqEuR7tkjhde5h2hlUyW" autocomplete="off">
+        <button type="submit" class="trama-user-menu-sign-out">Sign out</button>
+    </form>
+        </div>
+    </div>
+                    </div>
+    </nav>
+</div>
+
+    <div class="fi-layout">
+                    <div
+                x-cloak
+                x-data="{}"
+                x-on:click="$store.sidebar.close()"
+                x-show="$store.sidebar.isOpen"
+                x-transition.opacity.300ms
+                class="fi-sidebar-close-overlay"
+            ></div>
+
+            <div
+    x-data="filamentSidebar({
+        hasTopNavigation: false,
+        isSidebarCollapsibleOnDesktop: false,
+        isSidebarFullyCollapsibleOnDesktop: false,
+    })"
+    x-cloak="-lg"
+    x-bind:class="{ 'fi-sidebar-open': $store.sidebar.isOpen }"
+    x-bind:inert="isHidden"
+    x-effect="focusInitialNavigation()"
+    x-on:keydown.tab="handleTab($event)"
+    x-on:keydown.escape.document="handleEscape($event)"
+    id="fi-main-sidebar"
+    class="fi-sidebar fi-main-sidebar"
+>
+    <div class="fi-sidebar-header-ctn">
+        <header class="fi-sidebar-header">
+            <div class="fi-sidebar-header-logo-ctn">
+                <a href="http://localhost/github">
+            <div class="fi-logo">GitHub</div>
+    </a>
+            </div>
+        </header>
+    </div>
+
+    <nav aria-label="Sidebar navigation" class="fi-sidebar-nav">
+        <ul class="fi-sidebar-nav-groups"><li class="fi-sidebar-group">
+    <ul class="fi-sidebar-group-items"><li class="fi-sidebar-item fi-sidebar-item-has-url fi-active">
+    <a href="http://localhost/github"  aria-current="page"  class="fi-sidebar-item-btn">
+        <svg class="fi-icon fi-size-lg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/>
+</svg>
+
+        <span class="fi-sidebar-item-label">Dashboard</span>
+    </a>
+</li>
+                    <li class="fi-sidebar-item fi-sidebar-item-has-url">
+    <a href="http://localhost/github/repositories"  class="fi-sidebar-item-btn">
+        <svg class="fi-icon fi-size-lg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 0 0-1.883 2.542l.857 6a2.25 2.25 0 0 0 2.227 1.932H19.05a2.25 2.25 0 0 0 2.227-1.932l.857-6a2.25 2.25 0 0 0-1.883-2.542m-16.5 0V6A2.25 2.25 0 0 1 6 3.75h3.879a1.5 1.5 0 0 1 1.06.44l2.122 2.12a1.5 1.5 0 0 0 1.06.44H18A2.25 2.25 0 0 1 20.25 9v.776"/>
+</svg>
+
+        <span class="fi-sidebar-item-label">Repositories</span>
+    </a>
+</li>
+                    <li class="fi-sidebar-item fi-sidebar-item-has-url">
+    <a href="http://localhost/github/issues"  class="fi-sidebar-item-btn">
+        <svg class="fi-icon fi-size-lg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon">
+  <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155"/>
+</svg>
+
+        <span class="fi-sidebar-item-label">Issues</span>
+    </a>
+</li></ul>
+</li></ul>
+    </nav>
+
+    </div>
+        
+        <div
+            x-data="filamentSidebarBackground"
+            x-bind:inert="$store.sidebar.isOpenMobile && ! hasOpenModal"
+            x-bind:style="'display: flex; opacity:1;'"
+            class="fi-main-ctn"
+        >
+            <main id="fi-main-content" tabindex="-1" class="fi-main fi-width-7xl">
+                <div class="fi-page">
+        <div class="fi-page-header-main-ctn">
+            <header class="fi-header">
+                <div>
+                    <h1 class="fi-header-heading">Dashboard</h1>
+                </div>
+            </header>
+
+            <div class="fi-page-main">
+                <div class="fi-page-content">
+                    <div wire:key="block-0" wire:snapshot="{&quot;data&quot;:{&quot;position&quot;:0,&quot;panelClass&quot;:&quot;App\\Panels\\GitHubPanel&quot;,&quot;pageClass&quot;:&quot;App\\GitHub\\Dashboard\\DashboardPage&quot;,&quot;pageRoute&quot;:&quot;github&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;QfuyDSB0N7jr7HSUcfi5&quot;,&quot;name&quot;:&quot;trama-display-block&quot;,&quot;path&quot;:&quot;github&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;origin&quot;:&quot;http:\/\/localhost&quot;,&quot;route&quot;:{&quot;uri&quot;:&quot;github&quot;,&quot;domain&quot;:null},&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;c895bb9c2e8b78569e84641ac92a96e4dd3d4a7d29ead69e5f1cb0eb739fc645&quot;}" wire:effects="[]" wire:id="QfuyDSB0N7jr7HSUcfi5" wire:name="trama-display-block" class="trama-display" >
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    <dl class="trama-display-values">
+        <!--[if BLOCK]><![endif]-->            <div class="trama-display-value">
+                <dt class="trama-display-label">Signed in as</dt>
+                <dd class="trama-display-text trama-display-size-large trama-display-weight-bold trama-display-color-default"><!--[if BLOCK]><![endif]--><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img src="https://avatars.example.com/u/9001" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>Ana of Acme<!--[if ENDBLOCK]><![endif]--></dd>
+            </div>
+                    <div class="trama-display-value">
+                <dt class="trama-display-label">Login</dt>
+                <dd class="trama-display-text trama-display-size-medium trama-display-weight-normal trama-display-color-muted"><!--[if BLOCK]><![endif]-->acme-ana<!--[if ENDBLOCK]><![endif]--></dd>
+            </div>
+                    <div class="trama-display-value">
+                <dt class="trama-display-label">Public repositories</dt>
+                <dd class="trama-display-text trama-display-size-extra-large trama-display-weight-normal trama-display-color-default"><!--[if BLOCK]><![endif]-->3<!--[if ENDBLOCK]><![endif]--></dd>
+            </div>
+                    <div class="trama-display-value">
+                <dt class="trama-display-label">Followers</dt>
+                <dd class="trama-display-text trama-display-size-extra-large trama-display-weight-normal trama-display-color-default"><!--[if BLOCK]><![endif]-->5<!--[if ENDBLOCK]><![endif]--></dd>
+            </div>
+                    <div class="trama-display-value">
+                <dt class="trama-display-label">Following</dt>
+                <dd class="trama-display-text trama-display-size-extra-large trama-display-weight-normal trama-display-color-default"><!--[if BLOCK]><![endif]-->4<!--[if ENDBLOCK]><![endif]--></dd>
+            </div>
+                    <div class="trama-display-value">
+                <dt class="trama-display-label">On GitHub since</dt>
+                <dd class="trama-display-text trama-display-size-medium trama-display-weight-normal trama-display-color-muted"><!--[if BLOCK]><![endif]-->Mar 2025<!--[if ENDBLOCK]><![endif]--></dd>
+            </div>
+        <!--[if ENDBLOCK]><![endif]-->    </dl>
+</div>
+                <div class="trama-columns" style="--trama-columns: minmax(0, 2fr) minmax(0, 1fr)">
+            <section class="fi-section fi-section-has-header trama-section">
+            <header class="fi-section-header">
+                <h2 class="fi-section-header-heading">Repositories in sight</h2>
+            </header>
+
+            <div class="fi-section-content-ctn">
+                <div class="fi-section-content trama-section-content">
+                    <div wire:key="block-1" wire:snapshot="{&quot;data&quot;:{&quot;tableClass&quot;:&quot;App\\GitHub\\Repositories\\RecentRepositoryTable&quot;,&quot;addressPrefix&quot;:&quot;&quot;,&quot;page&quot;:1,&quot;cursor&quot;:null,&quot;sortedBy&quot;:null,&quot;sortedDescending&quot;:false,&quot;cursorIsFromTheAddress&quot;:false,&quot;size&quot;:null,&quot;filters&quot;:[[],{&quot;s&quot;:&quot;arr&quot;}],&quot;panelClass&quot;:&quot;App\\Panels\\GitHubPanel&quot;,&quot;pageClass&quot;:&quot;App\\GitHub\\Dashboard\\DashboardPage&quot;,&quot;pageRoute&quot;:&quot;github&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;PrGC0dAoWaNUTFqbiFBK&quot;,&quot;name&quot;:&quot;trama-table-block&quot;,&quot;path&quot;:&quot;github&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;origin&quot;:&quot;http:\/\/localhost&quot;,&quot;route&quot;:{&quot;uri&quot;:&quot;github&quot;,&quot;domain&quot;:null},&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;0c93b90aeaee51a176a268358d86920271cbb96b23653c3f247107407a604db8&quot;}" wire:effects="[]" wire:id="PrGC0dAoWaNUTFqbiFBK" wire:name="trama-table-block" class="fi-ta"  data-trama-table-address="" >
+    <div class="fi-ta-ctn">
+        <div class="fi-ta-main">
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            <div class="fi-ta-content-ctn fi-fixed-positioning-context">
+                <!--[if BLOCK]><![endif]-->                    <table class="fi-ta-table">
+                        <thead>
+                            <tr>
+                                
+<!--[if BLOCK]><![endif]--><th scope="col"  class="fi-ta-header-cell">
+<!--[if BLOCK]><![endif]-->Repository
+<!--[if ENDBLOCK]><![endif]--></th>
+<th scope="col"  class="fi-ta-header-cell">
+<!--[if BLOCK]><![endif]-->Language
+<!--[if ENDBLOCK]><![endif]--></th>
+<th scope="col"  class="fi-ta-header-cell">
+<!--[if BLOCK]><![endif]-->Last push
+<!--[if ENDBLOCK]><![endif]--></th>
+<!--[if ENDBLOCK]><![endif]-->                            </tr>
+                        </thead>
+
+                        <tbody>
+                            
+<!--[if BLOCK]><![endif]--><tr class="fi-ta-row" wire:key="row-4101"><!--[if BLOCK]><![endif]--><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-avatar trama-avatar-rounded" aria-hidden="true"><span class="trama-avatar-initials">AL</span><img src="https://avatars.example.com/u/7000" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>acme/loom</div>
+</div></td><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm">PHP</div>
+</div></td><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm">2026-12-01 10:22</div>
+</div></td><!--[if ENDBLOCK]><![endif]--></tr>
+<tr class="fi-ta-row" wire:key="row-4103"><!--[if BLOCK]><![endif]--><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-avatar trama-avatar-rounded" aria-hidden="true"><span class="trama-avatar-initials">AS</span><img src="https://avatars.example.com/u/7000" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>acme/shuttle</div>
+</div></td><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm">TypeScript</div>
+</div></td><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm">2026-11-18 07:05</div>
+</div></td><!--[if ENDBLOCK]><![endif]--></tr>
+<tr class="fi-ta-row" wire:key="row-4104"><!--[if BLOCK]><![endif]--><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-avatar trama-avatar-rounded" aria-hidden="true"><span class="trama-avatar-initials">AW</span><img src="https://avatars.example.com/u/7000" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>acme/warp</div>
+</div></td><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm">Go</div>
+</div></td><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm">2026-10-03 21:40</div>
+</div></td><!--[if ENDBLOCK]><![endif]--></tr>
+<tr class="fi-ta-row" wire:key="row-4105"><!--[if BLOCK]><![endif]--><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-avatar trama-avatar-rounded" aria-hidden="true"><span class="trama-avatar-initials">AW</span><img src="https://avatars.example.com/u/7000" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>acme/weft</div>
+</div></td><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm">PHP</div>
+</div></td><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm">2026-09-14 12:00</div>
+</div></td><!--[if ENDBLOCK]><![endif]--></tr>
+<tr class="fi-ta-row" wire:key="row-4102"><!--[if BLOCK]><![endif]--><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span><img src="https://avatars.example.com/u/9001" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>acme-ana/notes</div>
+</div></td><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm"></div>
+</div></td><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm"></div>
+</div></td><!--[if ENDBLOCK]><![endif]--></tr>
+<!--[if ENDBLOCK]><![endif]-->                        </tbody>
+                    </table>
+                <!--[if ENDBLOCK]><![endif]-->            </div>
+
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->        </div>
+    </div>
+</div>
+                    </div>
+            </div>
+        </section>
+                <section class="fi-section fi-section-has-header trama-section">
+            <header class="fi-section-header">
+                <h2 class="fi-section-header-heading">Organisations</h2>
+            </header>
+
+            <div class="fi-section-content-ctn">
+                <div class="fi-section-content trama-section-content">
+                    <div wire:key="block-2" wire:snapshot="{&quot;data&quot;:{&quot;tableClass&quot;:&quot;App\\GitHub\\Organisations\\OrganisationTable&quot;,&quot;addressPrefix&quot;:&quot;organisation_&quot;,&quot;page&quot;:1,&quot;cursor&quot;:null,&quot;sortedBy&quot;:null,&quot;sortedDescending&quot;:false,&quot;cursorIsFromTheAddress&quot;:false,&quot;size&quot;:null,&quot;filters&quot;:[[],{&quot;s&quot;:&quot;arr&quot;}],&quot;panelClass&quot;:&quot;App\\Panels\\GitHubPanel&quot;,&quot;pageClass&quot;:&quot;App\\GitHub\\Dashboard\\DashboardPage&quot;,&quot;pageRoute&quot;:&quot;github&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;gYnsIDPLip3Isghf3Pue&quot;,&quot;name&quot;:&quot;trama-table-block&quot;,&quot;path&quot;:&quot;github&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;origin&quot;:&quot;http:\/\/localhost&quot;,&quot;route&quot;:{&quot;uri&quot;:&quot;github&quot;,&quot;domain&quot;:null},&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;842e2c9dc2729acce72830bec916ad6c5e73a89a027be29b5751d1f1d62140b3&quot;}" wire:effects="[]" wire:id="gYnsIDPLip3Isghf3Pue" wire:name="trama-table-block" class="fi-ta"  data-trama-table-address="organisation_" >
+    <div class="fi-ta-ctn">
+        <div class="fi-ta-main">
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            <div class="fi-ta-content-ctn fi-fixed-positioning-context">
+                <!--[if BLOCK]><![endif]-->                    <table class="fi-ta-table">
+                        <thead>
+                            <tr>
+                                
+<!--[if BLOCK]><![endif]--><th scope="col"  class="fi-ta-header-cell">
+<!--[if BLOCK]><![endif]-->Organisation
+<!--[if ENDBLOCK]><![endif]--></th>
+<th scope="col"  class="fi-ta-header-cell">
+<!--[if BLOCK]><![endif]-->Description
+<!--[if ENDBLOCK]><![endif]--></th>
+<!--[if ENDBLOCK]><![endif]-->                            </tr>
+                        </thead>
+
+                        <tbody>
+                            
+<!--[if BLOCK]><![endif]--><tr class="fi-ta-row" wire:key="row-7000"><!--[if BLOCK]><![endif]--><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-avatar trama-avatar-rounded" aria-hidden="true"><span class="trama-avatar-initials">A</span><img src="https://avatars.example.com/u/7000" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>acme</div>
+</div></td><td class="fi-ta-cell"><div class="fi-ta-col">
+
+<div class="fi-ta-text fi-ta-text-item fi-size-sm">Looms, shuttles and thread.</div>
+</div></td><!--[if ENDBLOCK]><![endif]--></tr>
+<!--[if ENDBLOCK]><![endif]-->                        </tbody>
+                    </table>
+                <!--[if ENDBLOCK]><![endif]-->            </div>
+
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->        </div>
+    </div>
+</div>
+                    </div>
+            </div>
+        </section>
+            </div>
+                <div class="trama-columns" style="--trama-columns: minmax(0, 1fr) minmax(0, 1fr)">
+            <section class="fi-section fi-section-has-header trama-section">
+            <header class="fi-section-header">
+                <h2 class="fi-section-header-heading">Commits</h2>
+            </header>
+
+            <div class="fi-section-content-ctn">
+                <div class="fi-section-content trama-section-content">
+                    <div wire:key="block-3" wire:snapshot="{&quot;data&quot;:{&quot;tableClass&quot;:&quot;App\\GitHub\\Commits\\CommitTable&quot;,&quot;addressPrefix&quot;:&quot;commit_&quot;,&quot;page&quot;:1,&quot;cursor&quot;:null,&quot;sortedBy&quot;:null,&quot;sortedDescending&quot;:false,&quot;cursorIsFromTheAddress&quot;:false,&quot;size&quot;:null,&quot;filters&quot;:[[],{&quot;s&quot;:&quot;arr&quot;}],&quot;panelClass&quot;:&quot;App\\Panels\\GitHubPanel&quot;,&quot;pageClass&quot;:&quot;App\\GitHub\\Dashboard\\DashboardPage&quot;,&quot;pageRoute&quot;:&quot;github&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;ah0P80Nmh6V0dOgnVwtF&quot;,&quot;name&quot;:&quot;trama-table-block&quot;,&quot;path&quot;:&quot;github&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;origin&quot;:&quot;http:\/\/localhost&quot;,&quot;route&quot;:{&quot;uri&quot;:&quot;github&quot;,&quot;domain&quot;:null},&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;lazyLoaded&quot;:false,&quot;lazyIsolated&quot;:true,&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;c64b663c66971bc1091961779c510e6fc467fe26fc55631a83a358f6482d7838&quot;}" wire:effects="[]" wire:id="ah0P80Nmh6V0dOgnVwtF" wire:name="trama-table-block" x-intersect="$wire.__lazyLoad(&#039;eyJkYXRhIjp7ImZvck1vdW50IjpbeyJwYW5lbENsYXNzIjoiQXBwXFxQYW5lbHNcXEdpdEh1YlBhbmVsIiwicGFnZUNsYXNzIjoiQXBwXFxHaXRIdWJcXERhc2hib2FyZFxcRGFzaGJvYXJkUGFnZSIsInRhYmxlQ2xhc3MiOiJBcHBcXEdpdEh1YlxcQ29tbWl0c1xcQ29tbWl0VGFibGUiLCJhZGRyZXNzUHJlZml4IjoiY29tbWl0XyIsInBhZ2VSb3V0ZSI6ImdpdGh1YiIsInF1ZXJ5IjpbW10seyJzIjoiYXJyIn1dfSx7InMiOiJhcnIifV0sImZvckNvbXBvbmVudCI6InRyYW1hLXRhYmxlLWJsb2NrIn0sIm1lbW8iOnsiaWQiOiJDc0pJenhmbFF4c1l5enFFZlprRCIsIm5hbWUiOiJfX21vdW50UGFyYW1zQ29udGFpbmVyIiwicGF0aCI6ImdpdGh1YiIsIm1ldGhvZCI6IkdFVCIsIm9yaWdpbiI6Imh0dHA6XC9cL2xvY2FsaG9zdCIsInJvdXRlIjp7InVyaSI6ImdpdGh1YiIsImRvbWFpbiI6bnVsbH0sInJlbGVhc2UiOiJhLWEtYSJ9LCJjaGVja3N1bSI6IjE1N2U5YWIyMzBmMTk3YzBmNjUwZmVhNDgwNDI1ODJiMzEzYmI3MGY3NTMxNWI5YTYzZWM3NDUzODk2NGQ2ODIifQ==&#039;)" class="fi-ta trama-skeleton" aria-busy="true">
+    <span class="fi-sr-only" role="status">Loading</span>
+    <div class="fi-ta-ctn" aria-hidden="true">
+        <div class="fi-ta-main">
+                            <div class="trama-ta-filters">
+                    <div class="trama-ta-filters-fields">
+                                                    <div class="fi-fo-field">
+                                <div class="fi-fo-field-label-col"><div class="fi-fo-field-label-ctn"><span class="fi-fo-field-label"><span class="fi-fo-field-label-content">Repository</span></span></div></div>
+                                <div class="fi-fo-field-content-col"><div class="fi-input-wrp trama-skeleton-input"></div></div>
+                            </div>
+                                            </div>
+                </div>
+            
+            <div class="fi-ta-content-ctn">
+                <table class="fi-ta-table">
+                    <thead>
+                        <tr>
+<th scope="col" class="fi-ta-header-cell">
+Message
+</th>
+<th scope="col" class="fi-ta-header-cell">
+Author
+</th>
+<th scope="col" class="fi-ta-header-cell">
+When
+</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+                    </div>
+    </div>
+</div>
+                    </div>
+            </div>
+        </section>
+                <section class="fi-section fi-section-has-header trama-section">
+            <header class="fi-section-header">
+                <h2 class="fi-section-header-heading">Pull requests</h2>
+            </header>
+
+            <div class="fi-section-content-ctn">
+                <div class="fi-section-content trama-section-content">
+                    <div wire:key="block-4" wire:snapshot="{&quot;data&quot;:{&quot;tableClass&quot;:&quot;App\\GitHub\\PullRequests\\PullRequestTable&quot;,&quot;addressPrefix&quot;:&quot;pull_request_&quot;,&quot;page&quot;:1,&quot;cursor&quot;:null,&quot;sortedBy&quot;:null,&quot;sortedDescending&quot;:false,&quot;cursorIsFromTheAddress&quot;:false,&quot;size&quot;:null,&quot;filters&quot;:[[],{&quot;s&quot;:&quot;arr&quot;}],&quot;panelClass&quot;:&quot;App\\Panels\\GitHubPanel&quot;,&quot;pageClass&quot;:&quot;App\\GitHub\\Dashboard\\DashboardPage&quot;,&quot;pageRoute&quot;:&quot;github&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;HqSrb8rdzCnxP5MJ9hae&quot;,&quot;name&quot;:&quot;trama-table-block&quot;,&quot;path&quot;:&quot;github&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;origin&quot;:&quot;http:\/\/localhost&quot;,&quot;route&quot;:{&quot;uri&quot;:&quot;github&quot;,&quot;domain&quot;:null},&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;lazyLoaded&quot;:false,&quot;lazyIsolated&quot;:true,&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;131e0bacd4e8fb85958201eb7905b11b2b38034236a102b367c9dbaf958574f4&quot;}" wire:effects="[]" wire:id="HqSrb8rdzCnxP5MJ9hae" wire:name="trama-table-block" x-intersect="$wire.__lazyLoad(&#039;eyJkYXRhIjp7ImZvck1vdW50IjpbeyJwYW5lbENsYXNzIjoiQXBwXFxQYW5lbHNcXEdpdEh1YlBhbmVsIiwicGFnZUNsYXNzIjoiQXBwXFxHaXRIdWJcXERhc2hib2FyZFxcRGFzaGJvYXJkUGFnZSIsInRhYmxlQ2xhc3MiOiJBcHBcXEdpdEh1YlxcUHVsbFJlcXVlc3RzXFxQdWxsUmVxdWVzdFRhYmxlIiwiYWRkcmVzc1ByZWZpeCI6InB1bGxfcmVxdWVzdF8iLCJwYWdlUm91dGUiOiJnaXRodWIiLCJxdWVyeSI6W1tdLHsicyI6ImFyciJ9XX0seyJzIjoiYXJyIn1dLCJmb3JDb21wb25lbnQiOiJ0cmFtYS10YWJsZS1ibG9jayJ9LCJtZW1vIjp7ImlkIjoienI3NzhHZG9kN1RFTFlBaTZ6bDgiLCJuYW1lIjoiX19tb3VudFBhcmFtc0NvbnRhaW5lciIsInBhdGgiOiJnaXRodWIiLCJtZXRob2QiOiJHRVQiLCJvcmlnaW4iOiJodHRwOlwvXC9sb2NhbGhvc3QiLCJyb3V0ZSI6eyJ1cmkiOiJnaXRodWIiLCJkb21haW4iOm51bGx9LCJyZWxlYXNlIjoiYS1hLWEifSwiY2hlY2tzdW0iOiIwNzc2MmZkNTYxZTY3YWFlMDk3OTMwMDI4MWMwZjI4MDUxYjUzYjBkY2JlNDUyY2U1MjI0MmU0ZjE2ZjI0MDMyIn0=&#039;)" class="fi-ta trama-skeleton" aria-busy="true">
+    <span class="fi-sr-only" role="status">Loading</span>
+    <div class="fi-ta-ctn" aria-hidden="true">
+        <div class="fi-ta-main">
+                            <div class="trama-ta-filters">
+                    <div class="trama-ta-filters-fields">
+                                                    <div class="fi-fo-field">
+                                <div class="fi-fo-field-label-col"><div class="fi-fo-field-label-ctn"><span class="fi-fo-field-label"><span class="fi-fo-field-label-content">Repository</span></span></div></div>
+                                <div class="fi-fo-field-content-col"><div class="fi-input-wrp trama-skeleton-input"></div></div>
+                            </div>
+                                            </div>
+                </div>
+            
+            <div class="fi-ta-content-ctn">
+                <table class="fi-ta-table">
+                    <thead>
+                        <tr>
+<th scope="col" class="fi-ta-header-cell">
+Title
+</th>
+<th scope="col" class="fi-ta-header-cell">
+Author
+</th>
+<th scope="col" class="fi-ta-header-cell">
+State
+</th>
+<th scope="col" class="fi-ta-header-cell">
+Updated
+</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+<tr class="fi-ta-row"><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td><td class="fi-ta-cell"><div class="fi-ta-col"><div class="fi-ta-text fi-ta-text-item fi-size-sm"><span class="trama-skeleton-bar">&nbsp;</span></div></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+                    </div>
+    </div>
+</div>
+                    </div>
+            </div>
+        </section>
+            </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+            </main>
+        </div>
+    </div>
+
+            
+        <div x-data class="trama-plugin-footers"><div data-trama-plugin-footer="0"><div
+    x-data="tramaDebugBar(50)"
+    x-on:trama-debug-update.window="arrived($event)"
+    x-on:keydown.escape.window="closeWithTheKeyboard()"
+    x-bind:class="{ 'trama-debug-open': open }"
+    class="trama-debug"
+>
+    <div x-cloak x-show="open" id="trama-debug-panel" class="trama-debug-panel">
+        <div
+            x-on:pointerdown="dragStarted($event)"
+            x-on:pointermove="dragged($event)"
+            x-on:pointerup="dragEnded($event)"
+            x-on:pointercancel="dragEnded($event)"
+            x-on:dblclick="heightAsItStarts($event)"
+            class="trama-debug-panel-head"
+        >
+            <div
+                x-ref="handle"
+                x-on:keydown.up.prevent="taller()"
+                x-on:keydown.down.prevent="shorter()"
+                x-bind:aria-valuenow="height"
+                x-bind:aria-valuemin="lowest()"
+                x-bind:aria-valuetext="height + '% of the window'"
+                role="separator"
+                aria-orientation="horizontal"
+                aria-valuemax="90"
+                aria-controls="trama-debug-entries"
+                aria-label="Height of the debug panel. Drag it, or use the up and down arrows."
+                title="Drag to change the height. Double click to put it back."
+                tabindex="0"
+                class="trama-debug-handle"
+            ></div>
+
+            <div class="trama-debug-buttons">
+                <button
+                    x-on:click="foldOrUnfold()"
+                    x-bind:aria-label="folded ? 'Unfold every entry' : 'Fold every entry'"
+                    x-bind:title="folded ? 'Unfold every entry' : 'Fold every entry'"
+                    type="button"
+                    aria-label="Fold every entry"
+                    title="Fold every entry"
+                    class="trama-debug-button trama-debug-fold"
+                >
+                    <span x-show="! folded"><svg class="fi-icon fi-size-sm" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M2.22 2.22a.75.75 0 0 1 1.06 0L5.5 4.44V2.75a.75.75 0 0 1 1.5 0v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5h1.69L2.22 3.28a.75.75 0 0 1 0-1.06Zm10.5 0a.75.75 0 1 1 1.06 1.06L11.56 5.5h1.69a.75.75 0 0 1 0 1.5h-3.5A.75.75 0 0 1 9 6.25v-3.5a.75.75 0 0 1 1.5 0v1.69l2.22-2.22ZM2.75 9h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-1.69l-2.22 2.22a.75.75 0 0 1-1.06-1.06l2.22-2.22H2.75a.75.75 0 0 1 0-1.5ZM9 9.75A.75.75 0 0 1 9.75 9h3.5a.75.75 0 0 1 0 1.5h-1.69l2.22 2.22a.75.75 0 1 1-1.06 1.06l-2.22-2.22v1.69a.75.75 0 0 1-1.5 0v-3.5Z" clip-rule="evenodd"/>
+</svg></span>
+                    <span x-cloak x-show="folded"><svg class="fi-icon fi-size-sm" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M2.75 9a.75.75 0 0 1 .75.75v1.69l2.22-2.22a.75.75 0 0 1 1.06 1.06L4.56 12.5h1.69a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-3.5A.75.75 0 0 1 2.75 9ZM2.75 7a.75.75 0 0 0 .75-.75V4.56l2.22 2.22a.75.75 0 0 0 1.06-1.06L4.56 3.5h1.69a.75.75 0 0 0 0-1.5h-3.5a.75.75 0 0 0-.75.75v3.5c0 .414.336.75.75.75ZM13.25 9a.75.75 0 0 0-.75.75v1.69l-2.22-2.22a.75.75 0 1 0-1.06 1.06l2.22 2.22H9.75a.75.75 0 0 0 0 1.5h3.5a.75.75 0 0 0 .75-.75v-3.5a.75.75 0 0 0-.75-.75ZM13.25 7a.75.75 0 0 1-.75-.75V4.56l-2.22 2.22a.75.75 0 1 1-1.06-1.06l2.22-2.22H9.75a.75.75 0 0 1 0-1.5h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-.75.75Z" clip-rule="evenodd"/>
+</svg></span>
+                </button>
+
+                <span class="trama-debug-separator" aria-hidden="true"></span>
+
+                <button x-on:click="close()" type="button" aria-label="Close the debug panel" title="Close the debug panel" class="trama-debug-button trama-debug-close">
+                    <svg class="fi-icon fi-size-sm" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z"/>
+</svg>
+                </button>
+            </div>
+        </div>
+
+        
+        <div x-ref="entries" x-on:toggle.capture="foldedOrNot()" id="trama-debug-entries" class="trama-debug-entries">
+            <div id="trama-debug-newest" hidden></div>
+
+            <details class="trama-debug-entry" >
+    <summary class="trama-debug-entry-title">
+        <span>GET /github</span>
+                <span class="trama-debug-entry-summary">7.8 ms, 3 API calls</span>
+    </summary>
+
+    <details class="trama-debug-section" open>
+        <summary class="trama-debug-heading">Request</summary>
+
+        <dl class="trama-debug-facts">
+                            <dt>Trace id</dt>
+                <dd>5d9aefc0e4d42d66dc21a2c47b0b6e56</dd>
+                            <dt>Request</dt>
+                <dd>GET /github</dd>
+                            <dt>Panel</dt>
+                <dd>App\Panels\GitHubPanel</dd>
+                            <dt>Page</dt>
+                <dd>App\GitHub\Dashboard\DashboardPage</dd>
+                            <dt>Time</dt>
+                <dd>7.8 ms</dd>
+                            <dt>Ended</dt>
+                <dd>Drawn</dd>
+                            <dt>Signed in</dt>
+                <dd>Ana of Acme &lt;&gt;, id 9001</dd>
+                            <dt>Scopes</dt>
+                <dd>repo, read:org</dd>
+                            <dt>Token ends</dt>
+                <dd>The API does not say</dd>
+                    </dl>
+    </details>
+
+            <details class="trama-debug-section" >
+            <summary class="trama-debug-heading">Request headers</summary>
+
+                            <table class="trama-debug-table">
+                    <thead>
+                        <tr>
+                                                            <th scope="col">Header</th>
+                                                            <th scope="col">Value</th>
+                                                    </tr>
+                    </thead>
+                    <tbody>
+                                                    <tr class="">
+                                                                    <td>Accept</td>
+                                                                    <td>text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8</td>
+                                
+                                
+                                                            </tr>
+                                                    <tr class="">
+                                                                    <td>Accept-Language</td>
+                                                                    <td>en-us,en;q=0.5</td>
+                                
+                                
+                                                            </tr>
+                                                    <tr class="">
+                                                                    <td>User-Agent</td>
+                                                                    <td>Symfony</td>
+                                
+                                
+                                                            </tr>
+                                            </tbody>
+                </table>
+                    </details>
+            <details class="trama-debug-section"  open >
+            <summary class="trama-debug-heading">Blocks</summary>
+
+                            <table class="trama-debug-table">
+                    <thead>
+                        <tr>
+                                                            <th scope="col">Block</th>
+                                                            <th scope="col">Time</th>
+                                                            <th scope="col">API calls</th>
+                                                    </tr>
+                    </thead>
+                    <tbody>
+                                                    <tr class="">
+                                                                    <td>DashboardPage::display(0)</td>
+                                                                    <td>0.6 ms</td>
+                                                                    <td>GET /user 200</td>
+                                
+                                
+                                                            </tr>
+                                                    <tr class="">
+                                                                    <td>RecentRepositoryTable</td>
+                                                                    <td>0.8 ms</td>
+                                                                    <td>GET /user/repos?sort=pushed&amp;direction=desc&amp;per_page=6 200</td>
+                                
+                                
+                                                            </tr>
+                                                    <tr class="">
+                                                                    <td>OrganisationTable</td>
+                                                                    <td>0.4 ms</td>
+                                                                    <td>GET /user/orgs?per_page=6 200</td>
+                                
+                                
+                                                            </tr>
+                                            </tbody>
+                </table>
+                    </details>
+            <details class="trama-debug-section"  open >
+            <summary class="trama-debug-heading">Middleware</summary>
+
+                            <table class="trama-debug-table">
+                    <thead>
+                        <tr>
+                                                            <th scope="col">Middleware</th>
+                                                            <th scope="col">Declared in</th>
+                                                            <th scope="col">Answer</th>
+                                                    </tr>
+                    </thead>
+                    <tbody>
+                                                    <tr class="trama-debug-good">
+                                                                    <td>Trama\Screen\Auth\RequireSession</td>
+                                                                    <td>panel</td>
+                                                                    <td>Passed</td>
+                                
+                                
+                                                            </tr>
+                                            </tbody>
+                </table>
+                    </details>
+            <details class="trama-debug-section"  open >
+            <summary class="trama-debug-heading">API calls</summary>
+
+                            <table class="trama-debug-table">
+                    <thead>
+                        <tr>
+                                                            <th scope="col">Source</th>
+                                                            <th scope="col">Method</th>
+                                                            <th scope="col">Path</th>
+                                                            <th scope="col">Status</th>
+                                                            <th scope="col">Time</th>
+                                                            <th scope="col">Tries</th>
+                                                            <th scope="col">Problem</th>
+                                                            <th scope="col">Span</th>
+                                                            <th scope="col">Answer</th>
+                                                            <th scope="col">Headers</th>
+                                                    </tr>
+                    </thead>
+                    <tbody>
+                                                    <tr class="trama-debug-good">
+                                                                    <td>AccountSource</td>
+                                                                    <td>GET</td>
+                                                                    <td>/user</td>
+                                                                    <td>200</td>
+                                                                    <td>0.3 ms</td>
+                                                                    <td>1</td>
+                                                                    <td></td>
+                                                                    <td>a6b833b99ee40dba</td>
+                                
+                                
+                                                                    <td class="trama-debug-folded"> <details><summary>1 record, 487 B</summary> <div>Fields: login, id, node_id, avatar_url, gravatar_id, url, html_url, type, site_admin, name, company, blog, location, email, hireable, bio, public_repos, public_gists, followers, following, created_at, updated_at</div>  <div>Can: the API does not say</div>  <div>Size: 487 bytes</div> </details> </td>
+                                                                    <td class="trama-debug-folded"> <details><summary>3 headers</summary> <div>Sent Accept: application/json</div>  <div>Sent traceparent: 00-5d9aefc0e4d42d66dc21a2c47b0b6e56-a6b833b99ee40dba-01</div>  <div>Answered Content-Type: application/json</div> </details> </td>
+                                                            </tr>
+                                                    <tr class="trama-debug-good">
+                                                                    <td>RecentRepositorySource</td>
+                                                                    <td>GET</td>
+                                                                    <td>/user/repos?sort=pushed&amp;direction=desc&amp;per_page=6</td>
+                                                                    <td>200</td>
+                                                                    <td>0.2 ms</td>
+                                                                    <td>1</td>
+                                                                    <td></td>
+                                                                    <td>ed5b8c6611b6cb6b</td>
+                                
+                                
+                                                                    <td class="trama-debug-folded"> <details><summary>5 records, 4.5 KB</summary> <div>Records: 5</div>  <div>Pagination: not cut in pages</div>  <div>Fields: id, node_id, name, full_name, owner, private, html_url, description, fork, url, homepage, language, forks_count, stargazers_count, watchers_count, size, default_branch, open_issues_count, topics, has_issues, archived, disabled, visibility, pushed_at, created_at, updated_at, permissions</div>  <div>Can: the API does not say</div>  <div>Size: 4,616 bytes</div> </details> </td>
+                                                                    <td class="trama-debug-folded"> <details><summary>3 headers</summary> <div>Sent Accept: application/json</div>  <div>Sent traceparent: 00-5d9aefc0e4d42d66dc21a2c47b0b6e56-ed5b8c6611b6cb6b-01</div>  <div>Answered Content-Type: application/json</div> </details> </td>
+                                                            </tr>
+                                                    <tr class="trama-debug-good">
+                                                                    <td>OrganisationSource</td>
+                                                                    <td>GET</td>
+                                                                    <td>/user/orgs?per_page=6</td>
+                                                                    <td>200</td>
+                                                                    <td>0.2 ms</td>
+                                                                    <td>1</td>
+                                                                    <td></td>
+                                                                    <td>6d344a3f5c94bc0d</td>
+                                
+                                
+                                                                    <td class="trama-debug-folded"> <details><summary>1 record, 190 B</summary> <div>Records: 1</div>  <div>Pagination: not cut in pages</div>  <div>Fields: login, id, node_id, url, avatar_url, description</div>  <div>Can: the API does not say</div>  <div>Size: 190 bytes</div> </details> </td>
+                                                                    <td class="trama-debug-folded"> <details><summary>3 headers</summary> <div>Sent Accept: application/json</div>  <div>Sent traceparent: 00-5d9aefc0e4d42d66dc21a2c47b0b6e56-6d344a3f5c94bc0d-01</div>  <div>Answered Content-Type: application/json</div> </details> </td>
+                                                            </tr>
+                                            </tbody>
+                </table>
+                    </details>
+            <details class="trama-debug-section"  open >
+            <summary class="trama-debug-heading">Log</summary>
+
+                            <table class="trama-debug-table">
+                    <thead>
+                        <tr>
+                                                            <th scope="col">Level</th>
+                                                            <th scope="col">Event</th>
+                                                            <th scope="col">Fields</th>
+                                                    </tr>
+                    </thead>
+                    <tbody>
+                                                    <tr class="">
+                                                                    <td>info</td>
+                                                                    <td>api_call</td>
+                                                                    <td>trace_id=5d9aefc0e4d42d66dc21a2c47b0b6e56 source=App\GitHub\Account\AccountSource method=GET path=/user status=200 latency_ms=0 tries=1</td>
+                                
+                                
+                                                            </tr>
+                                                    <tr class="">
+                                                                    <td>info</td>
+                                                                    <td>api_call</td>
+                                                                    <td>trace_id=5d9aefc0e4d42d66dc21a2c47b0b6e56 source=App\GitHub\Repositories\RecentRepositorySource method=GET path=/user/repos status=200 latency_ms=0 tries=1</td>
+                                
+                                
+                                                            </tr>
+                                                    <tr class="">
+                                                                    <td>info</td>
+                                                                    <td>api_call</td>
+                                                                    <td>trace_id=5d9aefc0e4d42d66dc21a2c47b0b6e56 source=App\GitHub\Organisations\OrganisationSource method=GET path=/user/orgs status=200 latency_ms=0 tries=1</td>
+                                
+                                
+                                                            </tr>
+                                            </tbody>
+                </table>
+                    </details>
+    </details>
+
+
+            <p
+                x-cloak
+                x-show="left > 0"
+                x-text="(left === 1 ? '1 older block update' : left + ' older block updates') + ' left the page. The last 50 are kept.'"
+                class="trama-debug-left"
+            ></p>
+        </div>
+    </div>
+
+    
+    <div x-on:click="barClicked($event)" class="trama-debug-bar">
+        <button
+            x-cloak
+            x-ref="toggle"
+            x-on:click="open = ! open"
+            x-bind:aria-expanded="open.toString()"
+            type="button"
+            aria-controls="trama-debug-panel"
+            class="trama-debug-toggle"
+        >
+            <svg class="fi-icon fi-size-sm" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path d="M11.983 1.364a.75.75 0 0 0-1.281.78c.096.158.184.321.264.489a5.48 5.48 0 0 1-.713.386A2.993 2.993 0 0 0 8 2c-.898 0-1.703.394-2.253 1.02a5.485 5.485 0 0 1-.713-.387c.08-.168.168-.33.264-.489a.75.75 0 1 0-1.28-.78c-.245.401-.45.83-.61 1.278a.75.75 0 0 0 .239.84 7 7 0 0 0 1.422.876A3.01 3.01 0 0 0 5 5c0 .126.072.24.183.3.386.205.796.37 1.227.487-.126.165-.227.35-.297.549A10.418 10.418 0 0 1 3.51 5.5a10.686 10.686 0 0 1-.008-.733.75.75 0 0 0-1.5-.033 12.222 12.222 0 0 0 .041 1.31.75.75 0 0 0 .4.6A11.922 11.922 0 0 0 6.199 7.87c.04.084.088.166.14.243l-.214.031-.027.005c-1.299.207-2.529.622-3.654 1.211a.75.75 0 0 0-.4.6 12.148 12.148 0 0 0 .197 3.443.75.75 0 0 0 1.47-.299 10.551 10.551 0 0 1-.2-2.6c.352-.167.714-.314 1.085-.441-.063.3-.096.614-.096.936 0 2.21 1.567 4 3.5 4s3.5-1.79 3.5-4c0-.322-.034-.636-.097-.937.372.128.734.275 1.085.442a10.703 10.703 0 0 1-.199 2.6.75.75 0 1 0 1.47.3 12.049 12.049 0 0 0 .197-3.443.75.75 0 0 0-.4-.6 11.921 11.921 0 0 0-3.671-1.215l-.011-.002a11.95 11.95 0 0 0-.213-.03c.052-.078.1-.16.14-.244 1.336-.202 2.6-.623 3.755-1.227a.75.75 0 0 0 .4-.6 12.178 12.178 0 0 0 .041-1.31.75.75 0 0 0-1.5.033 11.061 11.061 0 0 1-.008.733c-.815.386-1.688.67-2.602.836-.07-.2-.17-.384-.297-.55.43-.117.842-.282 1.228-.488A.34.34 0 0 0 11 5c0-.22-.024-.435-.069-.642a7 7 0 0 0 1.422-.876.75.75 0 0 0 .24-.84 6.97 6.97 0 0 0-.61-1.278Z"/>
+</svg>
+            <span>Debug</span>
+            <span class="trama-debug-chevron"><svg class="fi-icon fi-size-sm" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" data-slot="icon">
+  <path fill-rule="evenodd" d="M11.78 9.78a.75.75 0 0 1-1.06 0L8 7.06 5.28 9.78a.75.75 0 0 1-1.06-1.06l3.25-3.25a.75.75 0 0 1 1.06 0l3.25 3.25a.75.75 0 0 1 0 1.06Z" clip-rule="evenodd"/>
+</svg></span>
+        </button>
+
+        <span class="trama-debug-bar-title">GET /github</span>
+        <span class="trama-debug-bar-summary">7.8 ms, 3 API calls</span>
+
+        <span
+            x-cloak
+            x-show="updates > 0"
+            x-text="updates === 1 ? '1 block update' : updates + ' block updates'"
+            class="trama-debug-bar-summary"
+        ></span>
+
+        
+                    <a href="http://localhost/github/_trama/gallery" class="trama-debug-gallery">Gallery</a>
+            </div>
+</div></div></div>
+
+                    <!-- Livewire Scripts -->
+<script src="http://localhost/livewire-d0224077/livewire.min.js?id=eb714c1b"   data-csrf="QWXKP6uSzjr1MRdxtJEKyqEuR7tkjhde5h2hlUyW" data-module-url="http://localhost/livewire-d0224077" data-update-uri="http://localhost/livewire-d0224077/update" data-navigate-once="true"></script>
+            </body>
+</html>

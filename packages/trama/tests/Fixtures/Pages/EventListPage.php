@@ -18,7 +18,7 @@ final class EventListPage extends Page
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(EventTable::class),
+            $block->table(EventTable::class)->withPage(),
         ];
     }
 }

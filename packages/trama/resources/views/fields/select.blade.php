@@ -2,15 +2,17 @@
     A choice of one option from a fixed list.
     Ported from the select of Filament's forms package (inherited/README.md). The
     control itself is drawn by the inherited Select class, which resources/js/select.js
-    connects to the field.
+    connects to the field. What Trama says of its list (that it shows the first ones) is in the tooltip of its (i).
 --}}
 @php /** @var \Trama\Screen\Form\SelectFieldViewData $data */ @endphp
 
-<x-trama::fields.wrapper :field="$data->field">
+<x-trama::fields.wrapper :field="$data->field" :note="$data->note">
     <x-trama-inherited::input.wrapper
         :disabled="$data->field->disabled"
         :valid="$data->field->errors === []"
-        class="fi-fo-select"
+        :prefix="$data->field->prefix"
+        :suffix="$data->field->suffix"
+        @class(['fi-fo-select', 'trama-has-hint-inside' => $data->field->labelInside && ($data->field->hint !== null || $data->note !== null)])
     >
         <div
             wire:ignore
@@ -26,15 +28,22 @@
                     'aria-invalid' => $data->field->errors !== [] ? 'true' : null,
                     'aria-describedby' => $data->field->errors !== [] ? "{$data->field->name}-error" : null,
                 ]),
+                searchable: @js($data->searchable),
                 texts: @js([
                     'placeholder' => $data->placeholder,
                     'clear' => $data->clearLabel,
                     'noOptions' => $data->noOptionsMessage,
+                    'searchPrompt' => $data->searchPrompt,
+                    'noSearchResults' => $data->noSearchResultsMessage,
                 ]),
             })"
             class="fi-select-input"
         >
             <div x-ref="select"></div>
         </div>
+
+        @if ($data->field->labelInside)
+            <x-trama::fields.hint :field="$data->field" :note="$data->note" />
+        @endif
     </x-trama-inherited::input.wrapper>
 </x-trama::fields.wrapper>

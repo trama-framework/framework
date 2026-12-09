@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Data;
 
+use ReflectionClass;
 use Trama\Data\Api\Api;
 use Trama\Data\Api\ApiContract;
 use Trama\Data\Api\ApiList;
@@ -71,6 +72,32 @@ abstract class ApiSource extends Source
     protected function autoConvertToSnakeCase(): bool
     {
         return true;
+    }
+
+    /**
+     * The contract of the API a source class talks to, with no source built:
+     * a source is built for somebody signed in, and its contract is known
+     * before anybody is. apiContract() reads nothing of the source.
+     *
+     * @internal Read by a table, where its configuration is checked.
+     *
+     * @param  class-string<self<Model>>  $sourceClass
+     * @return class-string<ApiContract>
+     */
+    final public static function contractOf(string $sourceClass): string
+    {
+        return new ReflectionClass($sourceClass)->newInstanceWithoutConstructor()->apiContract();
+    }
+
+    /**
+     * The most records the API of this source answers in one page, as its
+     * contract says.
+     *
+     * @internal Read by a select that takes its options from this source.
+     */
+    final public function largestPageSize(): int
+    {
+        return $this->api->largestPageSize();
     }
 
     /**

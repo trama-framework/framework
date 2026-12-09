@@ -12,7 +12,7 @@ final class BlockedFirstPage extends FilteredPages
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(BlockedFirstTable::class),
+            $block->table(BlockedFirstTable::class)->withPage(),
         ];
     }
 }

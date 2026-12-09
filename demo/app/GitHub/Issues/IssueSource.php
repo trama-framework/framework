@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\GitHub\Issues;
+
+use App\GitHub\GitHubApiContract;
+use DateTimeZone;
+use Trama\Data\ApiSource;
+use Trama\Data\Criteria;
+use Trama\Data\DataContext;
+use Trama\Data\ModelCollection;
+use Trama\Data\Payload;
+
+/**
+ * The issues of whoever is signed in, across every repository they see.
+ *
+ * GitHub answers pull requests in this list too, because for it a pull
+ * request is an issue. They are shown, each said to be what it is: leaving
+ * them out here would make pages of uneven sizes, since GitHub counts them
+ * in each page it cuts.
+ *
+ * @extends ApiSource<Issue>
+ */
+final class IssueSource extends ApiSource
+{
+    protected function apiContract(): string
+    {
+        return GitHubApiContract::class;
+    }
+
+    /** The repository of this list, while it is asked: null for the issues of every repository. */
+    private ?string $repository = null;
+
+    protected function path(DataContext $context): ?string
+    {
+        return $this->repository === null ? '/issues' : '/repos/'.implode('/', array_map(rawurlencode(...), explode('/', $this->repository, 2))).'/issues';
+    }
+
+    /**
+     * For GitHub, saying nothing is not asking for everything: with no
+     * "state" it answers the open ones, and with no "filter" the ones
+     * assigned to the person. So a filter the person left blank is sent as
+     * "all". And it sorts by "updated", which is not "updated_at".
+     *
+     * GET /issues cannot be narrowed to one repository. With a repository
+     * chosen, the list is GET /repos/{owner}/{repo}/issues, which has the
+     * same "state", "sort" and "direction", and no "filter": whose issues
+     * they are is said there by the login of a person, in "assignee",
+     * "creator" or "mentioned". GitHub is then asked who the person is.
+     */
+    public function list(Criteria $criteria): ModelCollection
+    {
+        $filters = ['filter' => 'all', 'state' => 'all', ...$criteria->filters];
+        $repository = $filters['repository'] ?? null;
+        unset($filters['repository']);
+
+        if (is_string($repository) && $repository !== '' && str_contains($repository, '/')) {
+            $this->repository = $repository;
+            $whose = $filters['filter'];
+            unset($filters['filter']);
+
+            $by = ['assigned' => 'assignee', 'created' => 'creator', 'mentioned' => 'mentioned'][is_string($whose) ? $whose : ''] ?? null;
+
+            if ($by !== null) {
+                $filters[$by] = $this->api->getOne('/user')->attributes['login'] ?? '';
+            }
+        }
+
+        try {
+            return parent::list(new Criteria(
+                filters: $filters,
+                orderBy: $criteria->orderBy === 'updatedAt' ? 'updated' : $criteria->orderBy,
+                orderDir: $criteria->orderDir,
+                page: $criteria->page,
+                pageSize: $criteria->pageSize,
+                parentModel: $criteria->parentModel,
+                cursor: $criteria->cursor,
+            ));
+        } finally {
+            $this->repository = null;
+        }
+    }
+
+    protected function toModel(Payload $payload): Issue
+    {
+        return new Issue(
+            id: $payload->string('id'),
+            title: $payload->string('title'),
+            // The list of one repository does not repeat it in each issue.
+            repository: $payload->nullableNested('repository')?->string('fullName') ?? $this->repository ?? '',
+            // Only a pull request has this key.
+            kind: $payload->nullableNested('pullRequest') === null ? 'Issue' : 'Pull request',
+            state: ucfirst($payload->string('state')),
+            updatedAt: $payload->dateTime('updatedAt')->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i'),
+            meta: $payload->meta(),
+        );
+    }
+}

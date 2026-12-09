@@ -22,6 +22,11 @@ final class CountingBlock extends BlockComponent
         $this->count++;
     }
 
+    protected function skeleton(array $params, string $loading): View
+    {
+        return view()->file(__DIR__.'/counting-block.blade.php', ['count' => 0]);
+    }
+
     protected function draw(): View
     {
         return view()->file(__DIR__.'/counting-block.blade.php', ['count' => $this->count]);

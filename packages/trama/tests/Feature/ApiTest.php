@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Trama\Data\Api\Api;
+use Trama\Data\Api\ApiConfig;
 use Trama\Data\Api\ApiContract;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\ConflictException;
@@ -38,7 +39,8 @@ function api(?Session $session = null, ?ApiContract $contract = null, ?Recording
     return new Api(
         app(Factory::class),
         app(Translator::class),
-        $contract ?? app(TramaApiContract::class),
+        $contract ??= app(TramaApiContract::class),
+        $contract->config(new ApiConfig),
         $session ?? DemoApi::signIn(DemoApi::EVERYTHING),
         $recording ?? aRecording(),
         'Acme\\CustomerSource',
@@ -147,9 +149,11 @@ it('throws when the API does not answer at all', function (): void {
             return 'http://127.0.0.1:1';
         }
 
-        public function timeoutInSeconds(): int
+        public function config(ApiConfig $config): ApiConfig
         {
-            return 1;
+            $config->calls->timeout(1);
+
+            return $config;
         }
     };
 
@@ -198,9 +202,11 @@ it('does not try again when the contract turns it off', function (): void {
             return 'http://api.test';
         }
 
-        public function readRetries(): int
+        public function config(ApiConfig $config): ApiConfig
         {
-            return 0;
+            $config->calls->readRetries(0);
+
+            return $config;
         }
     };
 

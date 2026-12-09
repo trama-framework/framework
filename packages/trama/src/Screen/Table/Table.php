@@ -21,7 +21,7 @@ abstract class Table
     /**
      * The source that gives the rows.
      *
-     * @return class-string<Source<Model>>
+     * @return class-string<Source<covariant Model>>
      */
     abstract public function source(): string;
 
@@ -47,12 +47,14 @@ abstract class Table
     }
 
     /**
-     * How many records a page has. The source is asked for pages of this
-     * size, and the person does not change it on the screen.
+     * The choices of the table: how many records a page has, whether the
+     * person moves between pages, and when the filters apply. It receives
+     * them with every default set, and returns them with what differs
+     * changed. The default changes nothing.
      */
-    public function pageSize(): int
+    public function config(TableConfig $config): TableConfig
     {
-        return 25;
+        return $config;
     }
 
     /**

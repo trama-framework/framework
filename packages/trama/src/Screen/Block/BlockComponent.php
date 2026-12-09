@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Block;
 
 use Closure;
+use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -12,6 +13,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Mechanisms\DataStore;
 use LogicException;
+use Trama\Data\Api\ApiException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\ApiSource;
 use Trama\Data\DataContext;
@@ -69,6 +71,17 @@ use Trama\Screen\Plugin\PluginFooters;
  * to an API, and nothing of another block of the same request. The plugins of
  * the panel are asked what they show for it, and that travels in the answer
  * of the block, with no request of its own.
+ *
+ * A block that loads apart is not mounted while its page opens: Livewire
+ * draws its skeleton (placeholder()), and mounts it in a request of its own
+ * when it enters the visible area. What it is mounted with is kept, signed,
+ * in the skeleton: the route of the page among it.
+ *
+ * When an API the block reads fails, the block alone fails: it draws, in its
+ * place, the message the API wrote or a generic one with the code to quote to
+ * support, and a button to try again. The other blocks go on. An API that
+ * refuses the token is not this: the rules of a session apply. An error that
+ * did not come from an API is a defect of the project, and goes up.
  *
  * @internal
  */
@@ -128,6 +141,8 @@ abstract class BlockComponent extends Component
 
     private PanelPages $pages;
 
+    private Translator $translator;
+
     private ?Recording $recording = null;
 
     /** Whether the record is the one of this block alone, and not the one of the page that is opening. */
@@ -136,9 +151,10 @@ abstract class BlockComponent extends Component
     /** @var list<MiddlewareStep> what each middleware of the page answered for this block, when a plugin reads it */
     private array $steps = [];
 
-    final public function boot(Instantiator $instantiator, PageGuard $guard, SessionGuard $sessions, Sources $sources, Request $request, DataStore $store, Recordings $recordings, PluginFooters $footers, LedHere $ledHere, DebugSwitch $debug, IconRenderer $icons, PanelPages $pages): void
+    final public function boot(Instantiator $instantiator, PageGuard $guard, SessionGuard $sessions, Sources $sources, Request $request, DataStore $store, Recordings $recordings, PluginFooters $footers, LedHere $ledHere, DebugSwitch $debug, IconRenderer $icons, PanelPages $pages, Translator $translator): void
     {
         $this->pages = $pages;
+        $this->translator = $translator;
         $this->recordings = $recordings;
         $this->footers = $footers;
         $this->ledHere = $ledHere;
@@ -167,6 +183,12 @@ abstract class BlockComponent extends Component
             $drawn = $this->stopped ? null : $this->draw();
         } catch (BlockStopped) {
             // Stopped while it was working: its session ended, and the page was asked again.
+        } catch (UnauthenticatedException $refused) {
+            // Refused with nobody signed in: not a failure of this block, see afterTheApiRefused().
+            throw $refused;
+        } catch (ApiException $failed) {
+            // The API failed: this block alone says so, in its place. Anything else goes up.
+            $drawn = $this->failure($failed);
         }
 
         // Mounted while its page opens: what it did from enter() to here is its part of the record of the page.
@@ -220,6 +242,59 @@ abstract class BlockComponent extends Component
         return is_string($name) ? $name : static::class;
     }
 
+    /** The API failed: the block says so in its own place, with a button that asks again for this block alone. */
+    private function failure(ApiException $failed): View
+    {
+        return $this->make(BlockFailure::class)->render($failed, $this->recording()->traceId);
+    }
+
+    /**
+     * What a block that loads apart shows until it is loaded: its skeleton,
+     * in the shape it will have. Livewire asks for it while the page opens,
+     * before the block is mounted, with what the block will be mounted with.
+     * Nothing is read from an API for it.
+     *
+     * @param  array<array-key, mixed>  $params
+     */
+    final public function placeholder(array $params): View
+    {
+        // Not mounted, so not booted either: the services come from the container, once.
+        app()->call([$this, 'boot']);
+
+        if (method_exists($this, 'booted')) {
+            app()->call([$this, 'booted']);
+        }
+
+        $panelClass = $params['panelClass'] ?? null;
+        $pageClass = $params['pageClass'] ?? null;
+
+        if (! is_string($panelClass) || ! is_subclass_of($panelClass, Panel::class) || ! is_string($pageClass) || ! is_subclass_of($pageClass, Page::class)) {
+            throw new LogicException('A block was started without the panel and the page it belongs to.');
+        }
+
+        $this->panelClass = $panelClass;
+        $this->pageClass = $pageClass;
+
+        // The page is opening, and has passed its middleware: whoever it found is who the skeleton is drawn for.
+        $this->session = $this->request->attributes->has(CurrentSession::FOUND) ? CurrentSession::from($this->request) : null;
+
+        return $this->skeleton($params, $this->text('loading'));
+    }
+
+    /**
+     * The skeleton of the block, drawn by placeholder().
+     *
+     * @param  array<array-key, mixed>  $params  what the block will be mounted with
+     */
+    abstract protected function skeleton(array $params, string $loading): View;
+
+    private function text(string $key): string
+    {
+        $text = $this->translator->get("trama::layout.block.{$key}");
+
+        return is_string($text) ? $text : $key;
+    }
+
     /** A middleware of the page refused this block: it says so, in its own place. */
     private function refusal(): View
     {
@@ -237,12 +312,13 @@ abstract class BlockComponent extends Component
      *
      * @param  class-string<Panel>  $panelClass
      * @param  class-string<Page>  $pageClass
+     * @param  string  $pageRoute  for a block that loads apart, the route its page was drawn on, kept signed in its skeleton; empty otherwise
      */
-    final protected function enter(string $panelClass, string $pageClass): void
+    final protected function enter(string $panelClass, string $pageClass, string $pageRoute = ''): void
     {
         $this->panelClass = $panelClass;
         $this->pageClass = $pageClass;
-        $this->pageRoute = $this->routeItIsDrawnOn();
+        $this->pageRoute = $this->routeItIsDrawnOn($pageRoute);
         $this->isMounting = true;
 
         $this->passTheGuard();
@@ -257,16 +333,21 @@ abstract class BlockComponent extends Component
     /**
      * The route the block is being placed on: the one the router matched,
      * when it is a route of the page of the block, which is so while that
-     * page opens. A block placed anywhere else, or loaded in a request of its
-     * own, takes the first route the panel registered for its page. Nothing
-     * of it comes from the browser.
+     * page opens. A block that loads apart takes the route its page was drawn
+     * on, which its skeleton kept signed, when the panel still has it for
+     * that page. A block placed anywhere else takes the first route the panel
+     * registered for its page. Nothing of it comes from the browser.
      */
-    private function routeItIsDrawnOn(): string
+    private function routeItIsDrawnOn(string $drawnOn): string
     {
         $matched = $this->request->route();
 
         if ($matched instanceof Route && $this->isOfThePage($matched)) {
             return $matched->uri();
+        }
+
+        if ($drawnOn !== '' && is_subclass_of($this->panelClass, Panel::class) && is_subclass_of($this->pageClass, Page::class) && $this->pages->routeAt($this->panelClass, $this->pageClass, $drawnOn) !== null) {
+            return $drawnOn;
         }
 
         return is_subclass_of($this->panelClass, Panel::class) && is_subclass_of($this->pageClass, Page::class)
@@ -385,6 +466,12 @@ abstract class BlockComponent extends Component
         $matched = $this->request->route();
 
         return $matched instanceof Route && $this->isOfThePage($matched) ? $this->request->query->all() : [];
+    }
+
+    /** The request this block works in: what is read for it during the request is kept there, and with nothing else. */
+    final protected function request(): Request
+    {
+        return $this->request;
     }
 
     /**

@@ -16,9 +16,7 @@
 
             <div class="fi-page-main">
                 <div class="fi-page-content">
-                    @foreach ($data->blocks as $block)
-                        @livewire($block->component, $block->parameters, key($block->key))
-                    @endforeach
+                    @include('trama::page.blocks', ['blocks' => $data->blocks])
                 </div>
             </div>
         </div>

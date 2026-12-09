@@ -28,18 +28,6 @@ abstract class FormAuthenticator extends Authenticator
     abstract protected function path(): string;
 
     /**
-     * The fields of the login page that have to be filled before the API is
-     * asked. A login page of a project that asks for something else, such as
-     * one token, says so here.
-     *
-     * @return list<string>
-     */
-    public function requiredFields(): array
-    {
-        return ['email', 'password'];
-    }
-
-    /**
      * The view of the login page. It receives a LoginViewData, and sends
      * "email" and "password" by POST to the address in it.
      */

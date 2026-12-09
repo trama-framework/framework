@@ -12,12 +12,14 @@ use Illuminate\Routing\Router;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Env;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Livewire;
 use Livewire\Mechanisms\DataStore;
 use Trama\Data\Environment;
 use Trama\Inherited\Support\SupportServiceProvider;
 use Trama\Screen\Assets\AssetFiles;
 use Trama\Screen\Block\BlockComponent;
+use Trama\Screen\Block\DisplayBlockComponent;
 use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Block\WhatWasAsked;
 use Trama\Screen\Gallery\GalleryStory;
@@ -74,6 +76,7 @@ final class TramaServiceProvider extends ServiceProvider
 
         Livewire::component('trama-gallery-story', GalleryStory::class);
         Livewire::component(TableBlockComponent::NAME, TableBlockComponent::class);
+        Livewire::component(DisplayBlockComponent::NAME, DisplayBlockComponent::class);
 
         // A block that a middleware of its page sent elsewhere runs nothing the browser asked for.
         // The store is asked for when a call arrives, from the application that serves that request.
@@ -82,7 +85,17 @@ final class TramaServiceProvider extends ServiceProvider
                 return;
             }
 
+            // Livewire asks a block for its skeleton while its page opens. Asked from the browser, it is not a method of the block.
+            if ($method === 'placeholder') {
+                throw new MethodNotFoundException('placeholder');
+            }
+
             $store = app(DataStore::class);
+
+            // A block that has not loaded yet is a skeleton: it is asked to load, and nothing else. Livewire marks it so.
+            if ($method !== '__lazyLoad' && $store->get($component, 'isLazyLoadHydrating') === true) {
+                throw new MethodNotFoundException(is_string($method) ? $method : '');
+            }
 
             // What was asked of the block is noted for the record of this update: of several methods, the first.
             if (is_string($method) && ! $store->has($component, BlockComponent::ASKED)) {

@@ -17,6 +17,7 @@ return [
         'clear' => 'Clear filters',
     ],
     'pagination' => [
+        'per_page' => 'Per page',
         'label' => 'Pagination navigation',
         'overview' => '{1} Showing 1 result|[2,*] Showing :first to :last of :total results',
         'previous' => 'Previous',

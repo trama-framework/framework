@@ -10,6 +10,7 @@ export default function tramaSelect({
     selectedLabel,
     disabled,
     accessibility,
+    searchable = false,
     texts,
 }) {
     return {
@@ -30,7 +31,11 @@ export default function tramaSelect({
                 canSelectPlaceholder: true,
                 hasDynamicOptions: false,
                 hasDynamicSearchResults: false,
-                isSearchable: false,
+                // A search inside the list the select already has: it asks nothing of the server.
+                isSearchable: searchable,
+                searchPrompt: texts.searchPrompt,
+                searchLabel: texts.searchPrompt,
+                noSearchResultsMessage: texts.noSearchResults,
                 isMultiple: false,
                 placeholder: texts.placeholder,
                 clearButtonLabel: texts.clear,

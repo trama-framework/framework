@@ -105,11 +105,13 @@ final readonly class LoginController
         $email = is_string($email) ? trim($email) : '';
         $password = is_string($password) ? $password : '';
 
-        foreach ($authenticator->requiredFields() as $field) {
+        $required = $authenticator->resolvedConfig()->form->resolvedRequiredFields();
+
+        foreach ($required as $field) {
             $value = $request->input($field);
 
             if (! is_string($value) || trim($value) === '') {
-                return $this->back($request, $panel, $email, $this->text($authenticator->requiredFields() === ['email', 'password'] ? 'required' : 'required_fields'), $redirectTo);
+                return $this->back($request, $panel, $email, $this->text($required === ['email', 'password'] ? 'required' : 'required_fields'), $redirectTo);
             }
         }
 

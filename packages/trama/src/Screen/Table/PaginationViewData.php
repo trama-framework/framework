@@ -19,6 +19,8 @@ final readonly class PaginationViewData
      * @param  ?ServerCall  $previous  what leads to the previous page, or null when there is none
      * @param  ?ServerCall  $next  what leads to the next page, or null when there is none
      * @param  list<PaginationItemViewData>  $items  the numbered pages, or none for pages by cursor
+     * @param  ?PageSizesViewData  $sizes  the sizes the person may choose, drawn before the overview, or null
+     * @param  string  $sizesLabel  the label of the select of the sizes
      */
     public function __construct(
         public string $label,
@@ -28,5 +30,7 @@ final readonly class PaginationViewData
         public string $nextLabel,
         public ?ServerCall $next,
         public array $items,
+        public ?PageSizesViewData $sizes = null,
+        public string $sizesLabel = '',
     ) {}
 }

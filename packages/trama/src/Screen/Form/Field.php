@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Form;
 
+use Trama\Screen\Icon\Icon;
+
 /**
  * One field of a form.
  *
@@ -18,6 +20,16 @@ abstract class Field
     private bool $disabled = false;
 
     private ?string $replacedView = null;
+
+    private ?string $hint = null;
+
+    private ?string $prefix = null;
+
+    private ?string $suffix = null;
+
+    private ?Icon $prefixIcon = null;
+
+    private ?Icon $suffixIcon = null;
 
     final public function __construct(public readonly string $name) {}
 
@@ -44,6 +56,84 @@ abstract class Field
      * @return TViewData
      */
     abstract public function viewData(FieldViewData $field): object;
+
+    /**
+     * A short text that explains the field: an (i) next to its label, with
+     * the text in a tooltip. What Trama has to say of the field goes in the
+     * same tooltip, under it.
+     */
+    public function hint(string $text): static
+    {
+        $this->hint = $text;
+
+        return $this;
+    }
+
+    /** A short text inside the box, before the value. It is only read: nothing happens on a click. */
+    public function prefix(string $text): static
+    {
+        $this->prefix = $text;
+
+        return $this;
+    }
+
+    /** A short text inside the box, after the value. It is only read: nothing happens on a click. */
+    public function suffix(string $text): static
+    {
+        $this->suffix = $text;
+
+        return $this;
+    }
+
+    /** An icon inside the box, before the value. It is only seen: nothing happens on a click. */
+    public function prefixIcon(Icon $icon): static
+    {
+        $this->prefixIcon = $icon;
+
+        return $this;
+    }
+
+    /** An icon inside the box, after the value. It is only seen: nothing happens on a click. */
+    public function suffixIcon(Icon $icon): static
+    {
+        $this->suffixIcon = $icon;
+
+        return $this;
+    }
+
+    /**
+     * The hint of the project, or null.
+     *
+     * @internal
+     */
+    final public function resolvedHint(): ?string
+    {
+        return $this->hint;
+    }
+
+    /**
+     * What stands inside the box before the value: a text, an icon, or nothing.
+     *
+     * @internal
+     *
+     * @return array{text: ?string, icon: ?Icon}
+     */
+    final public function resolvedPrefix(): array
+    {
+        return ['text' => $this->prefix, 'icon' => $this->prefixIcon];
+    }
+
+    /**
+     * What stands inside the box after the value: a text, an icon, or nothing.
+     *
+     * @internal
+     *
+     * @return array{text: ?string, icon: ?Icon}
+     */
+    final public function resolvedSuffix(): array
+    {
+        return ['text' => $this->suffix, 'icon' => $this->suffixIcon];
+    }
 
     /** The label of the field. Without it, the label is written from the name of the field. */
     public function label(string $label): static

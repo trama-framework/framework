@@ -53,7 +53,7 @@ final readonly class TableAddress
      * The values of one table, taken out of the query of an address.
      *
      * @param  array<array-key, mixed>  $query
-     * @return array{page: mixed, cursor: mixed, sort: mixed, dir: mixed, filter: mixed}
+     * @return array{page: mixed, cursor: mixed, sort: mixed, dir: mixed, filter: mixed, size: mixed}
      */
     public function of(array $query, string $prefix): array
     {
@@ -64,7 +64,21 @@ final readonly class TableAddress
             'dir' => $query[$prefix.'dir'] ?? null,
             // The filters, grouped: read by TableFilters, one declared filter at a time.
             'filter' => $query[$prefix.TableFilters::NAME] ?? null,
+            'size' => $query[$prefix.'size'] ?? null,
         ];
+    }
+
+    /**
+     * A size of a page: one of the sizes the table lets the person choose,
+     * written in digits. Anything else is not one.
+     *
+     * @param  list<int>  $sizes
+     */
+    public function size(mixed $value, array $sizes): ?int
+    {
+        $size = $this->page($value);
+
+        return $size !== null && in_array($size, $sizes, true) ? $size : null;
     }
 
     /**

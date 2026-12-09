@@ -71,7 +71,7 @@ it('shows under each case the code that drew it', function (string $story): void
             ->and($code)->not->toContain('StoryCase')
             ->and(substr_count($code, '('))->toBe(substr_count($code, ')'))
             ->and(substr_count($code, '['))->toBe(substr_count($code, ']'))
-            ->and($code)->toMatch('/^(\$field|\$column|\[)/');
+            ->and($code)->toMatch('/^(\$field|\$column|\$block|\[|ApiException::)/');
     }
 })->with(fn () => everyStory());
 

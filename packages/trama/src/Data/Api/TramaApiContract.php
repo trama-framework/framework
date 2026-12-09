@@ -24,25 +24,15 @@ class TramaApiContract implements ApiContract
         return $this->environment->string('TRAMA_API_URL');
     }
 
-    public function timeoutInSeconds(): int
+    /** Every choice at its default: a call waits 10 seconds, a read is tried again once, a page has up to 100 records, and no name of a query is hidden. */
+    public function config(ApiConfig $config): ApiConfig
     {
-        return 10;
-    }
-
-    public function readRetries(): int
-    {
-        return 1;
+        return $config;
     }
 
     public function headers(Session $session): array
     {
         return ['Authorization' => "Bearer {$session->token}"];
-    }
-
-    /** No name is hidden: nothing this contract writes in a query is a secret. */
-    public function hiddenQueryNames(): array
-    {
-        return [];
     }
 
     /**

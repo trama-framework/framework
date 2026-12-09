@@ -30,5 +30,9 @@ return [
     ],
     'block' => [
         'refused' => 'Você não tem acesso a isto.',
+        'failed' => 'Algo deu errado.',
+        'failed_help' => 'Se precisar de ajuda, informe o código',
+        'try_again' => 'Tentar de novo',
+        'loading' => 'Carregando',
     ],
 ];

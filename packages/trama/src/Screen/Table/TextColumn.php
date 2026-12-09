@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
+use Closure;
+use LogicException;
 use Trama\Data\Ref;
+use Trama\Screen\Avatar;
+use Trama\Screen\Badge;
+use Trama\Screen\Color;
+use Trama\Screen\Shape;
 
 /**
  * A column that shows a value as text. A reference to another record is
@@ -14,6 +20,107 @@ use Trama\Data\Ref;
  */
 class TextColumn extends Column
 {
+    private ?string $avatarProperty = null;
+
+    private Shape|Closure $avatarShape = Shape::Circle;
+
+    private Color|Closure|null $badge = null;
+
+    private bool $wraps = false;
+
+    /**
+     * The text breaks in lines where it needs to, instead of staying on one
+     * line and widening the table: for a title or a message.
+     */
+    public function wrap(): static
+    {
+        $this->wraps = true;
+
+        return $this;
+    }
+
+    /**
+     * The text of each row drawn as a badge: in a small rounded label, on a
+     * background of its colour, so a state reads at a glance. The colour
+     * holds for every row, unless it is a function, which receives the row
+     * and answers its colour. A missing value draws no badge, and a short
+     * dash takes its place.
+     *
+     * @param  Color|Closure(never): Color  $color  a function receives the row, of the type the source answers
+     */
+    public function badge(Color|Closure $color): static
+    {
+        $this->badge = $color;
+
+        return $this;
+    }
+
+    /**
+     * A picture before the text of each row, at its size: an avatar, at the
+     * address the property of the row gives (dots reach nested values). The
+     * shape holds for every row, unless it is a function, which receives the
+     * row and answers its shape. With no address, or a picture that does not
+     * load, the initials of the text are drawn in its place; with Shape::None,
+     * nothing. The picture is decoration: a screen reader reads the text.
+     *
+     * @param  Shape|Closure(never): Shape  $shape  a function receives the row, of the type the source answers
+     */
+    public function avatar(string $property, Shape|Closure $shape = Shape::Circle): static
+    {
+        $this->avatarProperty = $property;
+        $this->avatarShape = $shape;
+
+        return $this;
+    }
+
+    /**
+     * What the view of a cell receives, for one row: the text of its value
+     * and, for a column with an avatar, the avatar of that row.
+     *
+     * @internal Called by the renderer of a table.
+     */
+    final public function cellOf(mixed $row): TextCellViewData
+    {
+        $cell = $this->viewData(data_get($row, $this->name));
+        $badge = $this->badgeOf($row, $cell->text);
+
+        if ($this->avatarProperty === null) {
+            return $badge === null && ! $this->wraps ? $cell : new TextCellViewData($cell->text, null, $badge, $this->wraps);
+        }
+
+        $url = data_get($row, $this->avatarProperty);
+        $shape = $this->avatarShape instanceof Closure ? ($this->avatarShape)($row) : $this->avatarShape;
+
+        if (! $shape instanceof Shape) {
+            throw new LogicException("The column [{$this->name}] has an avatar whose function answered something that is not a Shape: a ".get_debug_type($shape).'.');
+        }
+
+        return new TextCellViewData($cell->text, Avatar::of(is_string($url) ? $url : null, $shape, $cell->text), $badge, $this->wraps);
+    }
+
+    /**
+     * The classes of the badge of one row, or null when the column has no
+     * badge. A missing value has the badge of a missing value: its short dash.
+     */
+    private function badgeOf(mixed $row, string $text): ?string
+    {
+        if ($this->badge === null) {
+            return null;
+        }
+
+        if ($text === '') {
+            return TextCellViewData::MISSING;
+        }
+
+        $color = $this->badge instanceof Closure ? ($this->badge)($row) : $this->badge;
+
+        if (! $color instanceof Color) {
+            throw new LogicException("The column [{$this->name}] has a badge whose function answered something that is not a Color: a ".get_debug_type($color).'.');
+        }
+
+        return Badge::classOf($color);
+    }
+
     public function view(): string
     {
         return 'trama::table.columns.text';

@@ -12,7 +12,7 @@ final class WholeListPage extends FilteredPages
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(WholeListTable::class),
+            $block->table(WholeListTable::class)->withPage(),
         ];
     }
 }

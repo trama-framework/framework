@@ -191,11 +191,11 @@ it('refuses what is not a filter, naming the table and the field', function (Clo
 })->with([
     'a field that is neither a text nor a select' => [
         fn (): array => [new ToggleField('blocked')],
-        'The table [{table}] lists the field [blocked], a ['.ToggleField::class.'] in filters(). A filter is a text or a select with a fixed list: a TextField, a SelectField, or a class that extends one of them.',
+        'The table [{table}] lists the field [blocked], a ['.ToggleField::class.'] in filters(). A filter is a text or a select: a TextField, a SelectField, or a class that extends one of them.',
     ],
     'something that is not a field' => [
         fn (): array => [(new ColumnFactory)->text('name')],
-        'The table [{table}] lists a [Trama\\Screen\\Table\\TextColumn] in filters(). A filter is a text or a select with a fixed list: a TextField, a SelectField, or a class that extends one of them.',
+        'The table [{table}] lists a [Trama\\Screen\\Table\\TextColumn] in filters(). A filter is a text or a select: a TextField, a SelectField, or a class that extends one of them.',
     ],
     'two filters of the same name' => [
         fn (FieldFactory $field): array => [$field->text('name'), $field->select('name')],
@@ -227,7 +227,7 @@ it('refuses a table with a wrong filter when a page that places it opens, before
 it('draws the filters in a row above the table, each field with its label, a select with "Any" at the top, then "Apply"', function (): void {
     $html = (string) $this->get('/filtered/whole')->assertOk()->getContent();
 
-    expect($html)->toContain('class="trama-ta-filters"', 'Name has', 'Blocked', 'trama-ta-filters-apply')
+    expect($html)->toContain('class="fi-ta-filters-above-content-ctn trama-ta-filters"', 'Name has', 'Blocked', 'trama-ta-filters-apply')
         ->and(preg_match('/trama-ta-filters-apply".{0,900}?\sApply\s/s', $html))->toBe(1)
         ->and($html)
         // Bound to the page, not to the server: nothing is asked while a field changes.

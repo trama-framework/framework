@@ -19,7 +19,7 @@ final class LimitedPage extends Page
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(PickyTable::class),
+            $block->table(PickyTable::class)->withPage(),
         ];
     }
 }

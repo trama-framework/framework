@@ -7,6 +7,7 @@ namespace Trama\Tests\Fixtures\Filters;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\Table;
+use Trama\Screen\Table\TableConfig;
 use Trama\Tests\Fixtures\Data\CustomerSource;
 
 /** The customers, filtered by name and by whether they are blocked, with "Blocked" selected when the screen opens. */
@@ -35,8 +36,10 @@ final class BlockedFirstTable extends Table
         ];
     }
 
-    public function pageSize(): int
+    public function config(TableConfig $config): TableConfig
     {
-        return 5;
+        $config->pagination->size(5);
+
+        return $config;
     }
 }

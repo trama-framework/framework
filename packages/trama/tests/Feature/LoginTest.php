@@ -355,7 +355,7 @@ it('confirms a token and says who the person is', function (): void {
     $session = $authenticator->login(new Credentials(DemoApi::READ_ONLY, PASSWORD));
 
     expect($authenticator->current($session->token)->user->name)->toBe('Rui Lima')
-        ->and($authenticator->refreshWhenSecondsLeft())->toBe(300)
+        ->and($authenticator->resolvedConfig()->session->resolvedRefreshWhenSecondsLeft())->toBe(300)
         ->and($authenticator)->toBeInstanceOf(Authenticator::class);
 });
 
@@ -363,7 +363,7 @@ it('reads the time before the end from the environment', function (): void {
     $_ENV['TRAMA_REFRESH_WHEN_SECONDS_LEFT'] = '600';
 
     try {
-        expect(app(DemoAuthenticator::class)->refreshWhenSecondsLeft())->toBe(600);
+        expect(app(DemoAuthenticator::class)->resolvedConfig()->session->resolvedRefreshWhenSecondsLeft())->toBe(600);
     } finally {
         unset($_ENV['TRAMA_REFRESH_WHEN_SECONDS_LEFT']);
     }

@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Screen\Page;
+
+use Illuminate\Contracts\Support\Htmlable;
+
+/**
+ * A section of a page, as its view receives it: its title and its blocks.
+ *
+ * @internal
+ */
+final readonly class SectionViewData
+{
+    /**
+     * @param  list<BlockViewData|ColumnsViewData|SectionViewData|Htmlable>  $blocks  what the gallery drew itself comes drawn
+     * @param  bool  $flush  whether its blocks fill its body from edge to edge, with no frame of their own
+     */
+    public function __construct(
+        public string $title,
+        public array $blocks,
+        public bool $flush = false,
+    ) {}
+}

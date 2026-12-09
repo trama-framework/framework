@@ -121,23 +121,30 @@ it('shows at the foot of the customers what happened in the request, once the de
 
     $page->click('.trama-debug-toggle')->assertVisible('#trama-debug-panel');
 
-    // The page had no problem, so its entry is born folded, and its title says what it is, the time and the calls.
+    // The table loads after its page, in a request of its own: one update of a block, with the call to the API.
+    untilTheBarCounted($page, 1);
+
+    // The page had no problem, so its entry is born folded, and its title says what it is, the time and the calls:
+    // none, the table asked for its records as it loaded.
     expect($page->script('document.querySelector("#trama-debug-entries > details.trama-debug-entry").open'))->toBeFalse()
-        ->and($page->script('document.querySelector("#trama-debug-entries > details.trama-debug-entry > summary").innerText'))->toMatch('/^GET \/admin\/customers\s+[0-9.,]+ ms, 1 API call$/');
+        ->and($page->script('document.querySelector("#trama-debug-entries > details.trama-debug-entry > summary").innerText'))->toMatch('/^GET \/admin\/customers\s+[0-9.,]+ ms, 0 API calls$/')
+        ->and($page->script('document.querySelector("#trama-debug-entries .trama-debug-arrived summary").innerText'))->toMatch('/^Update of CustomerTable: load\(\)\s+[0-9.,]+ ms, 1 API call$/');
 
     // Nothing here had a problem, the request RequireSession sent to the login included: everything is born
     // folded, with no mark, and the button of the top bar unfolds it all.
-    expect($page->script('[...document.querySelectorAll("#trama-debug-entries details.trama-debug-entry")].map((entry) => entry.open)'))->toBe([false, false, false])
+    expect($page->script('[...document.querySelectorAll("#trama-debug-entries details.trama-debug-entry")].map((entry) => entry.open)'))->toBe([false, false, false, false])
         ->and($page->script('document.querySelectorAll("#trama-debug-entries .trama-debug-problem").length'))->toBe(0);
 
     $page->click('.trama-debug-fold');
 
-    // The request of this page: its route, the middleware and what it answered, who is signed in, and the call the table made.
+    // The request of this page: its route, the middleware and what it answered, who is signed in; and the load of the
+    // table, with the call it made.
     expect($page->script('document.querySelector("#trama-debug-entries > .trama-debug-entry").innerText'))
         ->toContain('GET /admin/customers')
         ->toContain('App\\Panels\\AdminPanel', 'App\\Customers\\CustomerListPage')
         ->toContain('Trama\\Screen\\Auth\\RequireSession', 'panel', 'Passed')
         ->toContain('ana@example.com')
+        ->and($page->script('document.querySelector("#trama-debug-entries .trama-debug-arrived").innerText'))
         ->toContain('CustomerSource', '/customers', '200')
         // And under it, the requests that led here: RequireSession sent the person to the login, and the login, with its call to the API, sent them back.
         ->and($page->script('[...document.querySelectorAll("#trama-debug-entries > .trama-debug-led-here")].map((entry) => entry.innerText).join(" | ")'))
@@ -148,11 +155,11 @@ it('shows at the foot of the customers what happened in the request, once the de
 
     // The update of a block arrives with the answer of that block, and is one more entry: no request of its own.
     $page->script('window.Livewire.all().find((component) => component.name === "trama-table-block").$wire.$refresh()');
-    $page->page()->waitForSelector('#trama-debug-entries .trama-debug-arrived', ['state' => 'attached']);
+    untilTheBarCounted($page, 2);
 
-    expect($page->script('document.querySelector("#trama-debug-entries .trama-debug-arrived").innerText'))->toContain('Update of CustomerTable');
+    expect($page->script('document.querySelector("#trama-debug-entries .trama-debug-arrived").innerText'))->toContain('Update of CustomerTable: $refresh()');
 
-    $page->assertSeeIn('.trama-debug-bar', '1 block update')
+    $page->assertSeeIn('.trama-debug-bar', '2 block updates')
         ->assertNoJavaScriptErrors();
 });
 
@@ -171,26 +178,27 @@ it('reads a page change and a sort differently in the debug panel, which is clos
     $page->page()->waitForSelector('.trama-debug-toggle:not([x-cloak])', ['state' => 'attached']);
     $page->click('.trama-debug-toggle')->assertVisible('#trama-debug-panel');
 
-    // The page that opened, unfolded: the call of its table with its query, and its blocks.
-    $page->click('#trama-debug-entries > details.trama-debug-entry > summary');
+    // The table, as it loaded after its page: the call of its table with its query.
+    untilTheBarCounted($page, 1);
 
-    expect($page->script('document.querySelector("#trama-debug-entries > .trama-debug-entry").innerText'))
-        ->toContain('Blocks', 'CustomerTable', 'GET /customers?blocked=false&page=1&page_size=25 200');
+    expect($page->script('document.querySelector("#trama-debug-entries .trama-debug-arrived").textContent.replace(/\\s+/g, " ")'))
+        ->toContain('Update of CustomerTable: load()', '/customers?blocked=false&page=1&page_size=25');
 
     // To the second page, with the pointer: the page leaves at its foot the room the open panel takes, so the pagination is never behind it.
     $page->click('.fi-pagination-items button[aria-label="Go to page 2"]');
-    untilTheBarCounted($page, 1);
+    untilTheBarCounted($page, 2);
     $page->page()->waitForSelector('.fi-pagination-item.fi-active button[aria-label="Go to page 2"]', ['state' => 'attached']);
 
     // Sorted by name.
-    $page->click('.fi-ta-header-cell-sort-btn[wire\\:click*="name"]');
+    // The open panel may cover the head of the table: the button is pressed where it is.
+    $page->script('document.querySelector(".fi-ta-header-cell-sort-btn[wire\\\\:click*=name]").click()');
     $page->page()->waitForSelector('.fi-ta-header-cell[aria-sort="ascending"]', ['state' => 'attached']);
-    untilTheBarCounted($page, 2);
+    untilTheBarCounted($page, 3);
 
     $updates = $page->script('[...document.querySelectorAll("#trama-debug-entries .trama-debug-arrived")].map((entry) => entry.textContent.replace(/\\s+/g, " "))');
 
-    // The newest first: the sort, then the page change.
-    expect($updates)->toHaveCount(2)
+    // The newest first: the sort, then the page change, then the load.
+    expect($updates)->toHaveCount(3)
         ->and($updates[1])->toContain('Update of CustomerTable: goToPage("2")', '/customers?blocked=false&page=2&page_size=25')
         ->not->toContain('sortBy', 'order_by')
         ->and($updates[0])->toContain('Update of CustomerTable: sortBy("name")', '/customers?blocked=false&order_by=name&order_dir=asc&page=1&page_size=25')
@@ -200,12 +208,13 @@ it('reads a page change and a sort differently in the debug panel, which is clos
     expect($page->script('[...document.querySelectorAll("#trama-debug-entries details.trama-debug-entry > summary > span:first-child")].map((title) => title.textContent)'))->toBe([
         'Update of CustomerTable: sortBy("name")',
         'Update of CustomerTable: goToPage("2")',
+        'Update of CustomerTable: load()',
         'GET /admin/customers',
         'POST /admin/login',
         'GET /admin/customers',
     ])
-        // Both updates had no problem: they were born folded.
-        ->and($page->script('[...document.querySelectorAll("#trama-debug-entries .trama-debug-arrived details.trama-debug-entry")].map((entry) => entry.open)'))->toBe([false, false]);
+        // The updates had no problem: they were born folded.
+        ->and($page->script('[...document.querySelectorAll("#trama-debug-entries .trama-debug-arrived details.trama-debug-entry")].map((entry) => entry.open)'))->toBe([false, false, false]);
 
     // The open panel has its height, the page leaves that room at its foot, and the list of the panel scrolls inside.
     expect($page->script('Math.abs(document.querySelector(".trama-debug").getBoundingClientRect().height - window.innerHeight * 0.7) <= 1'))->toBeTrue()
@@ -334,13 +343,13 @@ it('changes the height of the open debug panel by dragging its top bar, with the
         ->toBe(['separator', 'horizontal', '70', '13', '90', '0'])
         ->and($page->script('getComputedStyle(document.querySelector(".trama-debug-panel-head")).userSelect'))->toBe('none');
 
-    // Dragged up to the head of the table: the bar follows the pointer, and the panel is taller.
-    $page->drag('.trama-debug-handle', '.fi-ta-table thead');
+    // Dragged up to the filters of the table: the bar follows the pointer, and the panel is taller.
+    $page->drag('.trama-debug-handle', '.trama-ta-filters');
 
     $dragged = shareOfTheWindow($page);
 
     expect($dragged)->toBeGreaterThan(72.0)->toBeLessThan(90.0)
-        ->and($page->script('Math.abs((document.querySelector(".trama-debug-handle").getBoundingClientRect().top + document.querySelector(".trama-debug-handle").getBoundingClientRect().bottom) / 2 - (document.querySelector(".fi-ta-table thead").getBoundingClientRect().top + document.querySelector(".fi-ta-table thead").getBoundingClientRect().bottom) / 2) <= 12'))->toBeTrue()
+        ->and($page->script('Math.abs((document.querySelector(".trama-debug-handle").getBoundingClientRect().top + document.querySelector(".trama-debug-handle").getBoundingClientRect().bottom) / 2 - (document.querySelector(".trama-ta-filters").getBoundingClientRect().top + document.querySelector(".trama-ta-filters").getBoundingClientRect().bottom) / 2) <= 12'))->toBeTrue()
         ->and(heightSaid($page))->toBe([(int) round($dragged), (int) round($dragged), (int) round($dragged)])
         // Nothing was selected by the drag, and the page still leaves the room the panel takes.
         ->and($page->script('window.getSelection().toString()'))->toBe('')
@@ -401,40 +410,43 @@ it('folds and unfolds every entry of the debug panel at once, with one button th
     $page->page()->waitForSelector('.trama-debug-toggle:not([x-cloak])', ['state' => 'attached']);
     $page->click('.trama-debug-toggle')->assertVisible('#trama-debug-panel');
 
+    // The table loaded after its page: its load is one more entry.
+    untilTheBarCounted($page, 1);
+
     $open = '[...document.querySelectorAll("#trama-debug-entries details.trama-debug-entry")].map((entry) => entry.open)';
     $button = '["aria-label", "title"].map((name) => document.querySelector(".trama-debug-fold").getAttribute(name))';
 
-    // The page, the login and the request a middleware sent to the login had no problem: all are born folded,
+    // The load of the table, the page, the login and the request a middleware sent to the login had no problem: all are born folded,
     // so the button offers to unfold. The buttons of the bar are icons, with a name and no text.
-    expect($page->script($open))->toBe([false, false, false])
+    expect($page->script($open))->toBe([false, false, false, false])
         ->and($page->script($button))->toBe(['Unfold every entry', 'Unfold every entry'])
         ->and($page->script('[...document.querySelectorAll(".trama-debug-panel-head button")].map((button) => [button.innerText.trim(), button.querySelectorAll("svg").length > 0])'))->toBe([['', true], ['', true]])
         ->and($page->script('document.querySelectorAll(".trama-debug-buttons .trama-debug-separator").length'))->toBe(1);
 
     $page->click('.trama-debug-fold');
 
-    expect($page->script($open))->toBe([true, true, true])
+    expect($page->script($open))->toBe([true, true, true, true])
         ->and($page->script($button))->toBe(['Fold every entry', 'Fold every entry']);
 
     $page->click('.trama-debug-fold');
 
-    expect($page->script($open))->toBe([false, false, false])
+    expect($page->script($open))->toBe([false, false, false, false])
         ->and($page->script($button))->toBe(['Unfold every entry', 'Unfold every entry']);
 
     $page->click('.trama-debug-fold');
 
-    expect($page->script($open))->toBe([true, true, true])
+    expect($page->script($open))->toBe([true, true, true, true])
         ->and($page->script($button))->toBe(['Fold every entry', 'Fold every entry']);
 
     // The button always offers what does something: with every entry folded by hand, it offers to unfold.
-    foreach (range(1, 3) as $entry) {
+    foreach (range(1, 4) as $entry) {
         $page->click('#trama-debug-entries details.trama-debug-entry[open] > summary.trama-debug-entry-title >> nth=0');
     }
 
     // The bar hears of an entry folded by hand a moment after the click.
     $page->page()->waitForSelector('.trama-debug-fold[aria-label="Unfold every entry"]', ['state' => 'attached']);
 
-    expect($page->script($open))->toBe([false, false, false])
+    expect($page->script($open))->toBe([false, false, false, false])
         ->and($page->script($button))->toBe(['Unfold every entry', 'Unfold every entry']);
 
     // And an update that arrives folded changes nothing of that.
@@ -514,20 +526,21 @@ it('opens and closes the debug panel with a click anywhere on its bar at the foo
 
     expect($page->script($state))->toBe([true, 'true', true]);
 
-    $page->drag('.trama-debug-handle', '.fi-ta-table thead');
+    $page->drag('.trama-debug-handle', '.trama-ta-filters');
 
     expect($page->script($state))->toBe([true, 'true', true])
         ->and($page->script('window.Alpine.$data(document.querySelector(".trama-debug")).height'))->toBeGreaterThan(72)->toBeLessThan(90);
 
+    untilTheBarCounted($page, 1);
     $open = '[...document.querySelectorAll("#trama-debug-entries details.trama-debug-entry")].map((entry) => entry.open)';
 
     $page->click('.trama-debug-fold');
 
-    expect($page->script($open))->toBe([true, true, true])->and($page->script($state))->toBe([true, 'true', true]);
+    expect($page->script($open))->toBe([true, true, true, true])->and($page->script($state))->toBe([true, 'true', true]);
 
     $page->click('.trama-debug-fold');
 
-    expect($page->script($open))->toBe([false, false, false]);
+    expect($page->script($open))->toBe([false, false, false, false]);
 
     $page->click('.trama-debug-close');
     $page->page()->waitForSelector('#trama-debug-panel', ['state' => 'hidden']);
@@ -687,12 +700,12 @@ it('shows the support code at the foot of the sidebar of the demo, whole, in vie
     $page->assertNoJavaScriptErrors();
 });
 
-/** What the cell "Answer" of the first call of the page says, in sight and unfolded, once its entry is open. */
+/** What the cell "Answer" of the first call of the table says, in its load after the page, in sight and unfolded, once its entry is open. */
 function answerOfTheFirstCall(mixed $page): array
 {
     return (array) $page->script(<<<'JS'
         (() => {
-            const calls = [...document.querySelectorAll('#trama-debug-entries > details.trama-debug-entry details.trama-debug-section')].find((part) => part.querySelector('summary').textContent === 'API calls')
+            const calls = [...document.querySelectorAll('#trama-debug-entries .trama-debug-arrived details.trama-debug-section')].find((part) => part.querySelector('summary').textContent === 'API calls')
             const position = [...calls.querySelectorAll('thead th')].findIndex((heading) => heading.textContent === 'Answer')
             const answer = calls.querySelectorAll('tbody tr:first-child td')[position].querySelector('details')
             const inSight = answer.querySelector('summary').innerText.trim()
@@ -719,7 +732,8 @@ it('shows what the API answered to the list of the customers: how many records a
 
     $page->page()->waitForSelector('.trama-debug-toggle:not([x-cloak])', ['state' => 'attached']);
     $page->click('.trama-debug-toggle')->assertVisible('#trama-debug-panel');
-    $page->click('#trama-debug-entries > details.trama-debug-entry > summary');
+    untilTheBarCounted($page, 1);
+    $page->click('#trama-debug-entries .trama-debug-arrived summary.trama-debug-entry-title');
 
     [$inSight, $folded, $lines] = answerOfTheFirstCall($page);
 
@@ -750,7 +764,8 @@ it('shows what the API answered to the activity, a list paginated by cursor', fu
 
     $page->page()->waitForSelector('.trama-debug-toggle:not([x-cloak])', ['state' => 'attached']);
     $page->click('.trama-debug-toggle')->assertVisible('#trama-debug-panel');
-    $page->click('#trama-debug-entries > details.trama-debug-entry > summary');
+    untilTheBarCounted($page, 1);
+    $page->click('#trama-debug-entries .trama-debug-arrived summary.trama-debug-entry-title');
 
     [$inSight, $folded, $lines] = answerOfTheFirstCall($page);
 
@@ -799,6 +814,7 @@ it('marks the request of a person whose session had expired, on the page they re
 
     $page->page()->waitForSelector('.trama-debug-toggle:not([x-cloak])', ['state' => 'attached']);
     $page->click('.trama-debug-toggle')->assertVisible('#trama-debug-panel');
+    untilTheBarCounted($page, 1);
 
     $entries = $page->script(<<<'JS'
         [...document.querySelectorAll('#trama-debug-entries details.trama-debug-entry')].map((entry) => [
@@ -808,8 +824,9 @@ it('marks the request of a person whose session had expired, on the page they re
         ])
     JS);
 
-    // The page and the login are folded, with no mark. The request whose session had expired is unfolded, and says why.
+    // The load of the table, the page and the login are folded, with no mark. The request whose session had expired is unfolded, and says why.
     expect($entries)->toBe([
+        ['Update of CustomerTable: load()', false, null],
         ['GET /admin/customers', false, null],
         ['POST /admin/login', false, null],
         ['GET /admin/customers', true, 'The session ended: the token expired'],

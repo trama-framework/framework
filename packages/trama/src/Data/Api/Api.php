@@ -54,15 +54,27 @@ final readonly class Api
      *
      * @param  Recording  $recording  the record of the request the calls are made for
      * @param  string  $source  the class of the source that makes the calls
+     * @param  ApiConfig  $config  the choices of the contract, as it wrote them
      */
     public function __construct(
         private Factory $http,
         private Translator $translator,
         private ApiContract $contract,
+        private ApiConfig $config,
         private Session $session,
         private Recording $recording,
         private string $source,
     ) {}
+
+    /**
+     * The most records the API answers in one page, as its contract says.
+     *
+     * @internal Read by a select that takes its options from a source.
+     */
+    public function largestPageSize(): int
+    {
+        return $this->config->pagination->resolvedLargestSize();
+    }
 
     /**
      * One record.
@@ -139,8 +151,8 @@ final readonly class Api
     {
         $startedAt = (int) hrtime(true);
         $tries = 1;
-        $timeout = $this->contract->timeoutInSeconds();
-        $retriesLeft = $this->contract->readRetries();
+        $timeout = $this->config->calls->resolvedTimeout();
+        $retriesLeft = $this->config->calls->resolvedReadRetries();
         $spanIds = [$this->recording->newSpanId()];
         $response = $this->send($path, $query, $timeout, $spanIds[0]);
 
@@ -246,7 +258,7 @@ final readonly class Api
      */
     private function shownQuery(array $query): string
     {
-        $hidden = $this->contract->hiddenQueryNames();
+        $hidden = $this->config->query->resolvedHidden();
         $shown = [];
 
         foreach ($query as $name => $value) {

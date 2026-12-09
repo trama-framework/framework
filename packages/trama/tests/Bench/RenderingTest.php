@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Panels\GitHubPanel;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Trama\Data\Pagination;
@@ -14,6 +16,7 @@ use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Table\TableRenderer;
+use Trama\Tests\Fixtures\GitHubRecordings;
 use Trama\Tests\Fixtures\Pages\ShopPanel;
 use Trama\Tests\Fixtures\Plugins\DebugShopPanel;
 use Trama\Tests\Fixtures\Plugins\SilentShopPanel;
@@ -151,10 +154,21 @@ function benchPanel(): void
         ];
     }
 
-    Http::fake(['*/customers*' => Http::response([
-        'items' => $records,
-        '_meta' => ['pagination' => ['total' => 64, 'page' => 1, 'page_size' => 25, 'total_pages' => 3], 'can' => ['create' => true]],
-    ])]);
+    $github = new GitHubRecordings;
+
+    // GitHub is answered by its recordings, and the demo API by 25 customers, or the first of them.
+    Http::fake(static fn (Request $request) => match (true) {
+        str_starts_with($request->url(), 'https://api.github.com/') => $github->response($request),
+        str_contains($request->url(), '/customers/1') => Http::response($records[0]),
+        default => Http::response([
+            'items' => $records,
+            '_meta' => ['pagination' => ['total' => 64, 'page' => 1, 'page_size' => 25, 'total_pages' => 3], 'can' => ['create' => true]],
+        ]),
+    });
+
+    // The panel over GitHub, over its recorded answers.
+    Route::middleware('web')->group(GitHubPanel::routes());
+    session()->put(PanelSessions::key('github'), app(PanelSessions::class)->sealed(new Session('a-token', null, new User('9001', 'Ana of Acme', ''), ['repo', 'read:org'])));
 
     foreach (['shop', 'silent-shop', 'debug-shop', 'supported-shop'] as $panel) {
         session()->put(PanelSessions::key($panel), app(PanelSessions::class)->sealed(
@@ -245,7 +259,19 @@ it('draws within its budget', function (): void {
         'A sort of that table block, one request' => ['draw' => fn (): string => benchBlockUpdate($snapshot, 'sortBy', 'name'), 'milliseconds' => 6.0, 'bytes' => 20_000],
         // The same table with two filters, a text and a select: the row above it, and one of its buttons pressed.
         'Request to that page when its table declares two filters' => ['draw' => fn (): string => benchPage('/shop/filtered'), 'milliseconds' => 9.0, 'bytes' => 46_000],
+        // A select whose options are the records of a source: one more call when the page opens, and its options in the HTML.
+        'Request to that page when its table has a select with options from a source' => ['draw' => fn (): string => benchPage('/shop/chosen'), 'milliseconds' => 9.0, 'bytes' => 48_000],
         'The filters of that table cleared, one request' => ['draw' => fn (): string => benchBlockUpdate($filteredSnapshot, 'clearFilters'), 'milliseconds' => 6.0, 'bytes' => 25_500],
+        // A display of six values of one record: the call that finds it, and the values.
+        'Request to a page with one display of six values' => ['draw' => fn (): string => benchPage('/shop/card'), 'milliseconds' => 9.0, 'bytes' => 26_000],
+        // A section with two columns, two to one, each a display of the same record: the organisers around two blocks.
+        'Request to a page of a section with two columns, a display in each' => ['draw' => fn (): string => benchPage('/shop/section'), 'milliseconds' => 9.0, 'bytes' => 27_500],
+        // Two tables and a display that load apart: the page is drawn with their skeletons, and nothing is asked of an API.
+        'Request to a page of three blocks that load apart, drawn without them' => ['draw' => fn (): string => benchPage('/shop/lazy'), 'milliseconds' => 9.0, 'bytes' => 50_000],
+        // Two tables whose page sizes the person chooses: the select at the foot of each.
+        'Request to a page of two tables whose page sizes the person chooses' => ['draw' => fn (): string => benchPage('/shop/sized'), 'milliseconds' => 9.0, 'bytes' => 49_500],
+        // The dashboard over GitHub: a display, two tables and two that load apart, in columns and sections, over the recorded answers.
+        'Request to the dashboard of the panel over GitHub' => ['draw' => fn (): string => benchPage('/github'), 'milliseconds' => 9.0, 'bytes' => 54_500],
         // The debug plugin. Outside debug mode, naming it changes neither the page nor its size.
         'That page, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchPage('/silent-shop/customers'), 'milliseconds' => 9.0, 'bytes' => 43_000],
         'That update, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchBlockUpdate($silentSnapshot), 'milliseconds' => 6.0, 'bytes' => 20_000],

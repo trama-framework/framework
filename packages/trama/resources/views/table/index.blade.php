@@ -16,26 +16,37 @@
         <div class="fi-ta-main">
             @if ($data->filters !== null)
                 {{--
-                    The filters: a row above the table, always in sight. The fields are bound to the page, so nothing is
-                    asked of the server while one changes: "Apply" sends them all at once, and so does Enter in a text.
+                    The filters, above the table, always in sight, laid out as Filament lays out the filters above the
+                    content of a table (inherited/README.md): a grid of one column, then 2, 3, 4 and 5 as the table is
+                    wider (from 24, 42, 56 and 72rem of the table: a cell stays at least 12rem), each filter one cell,
+                    and under the grid "Apply" then "Clear". The fields are bound to the
+                    page, so nothing is asked of the server while one changes: "Apply" sends them all at once, and so
+                    does Enter in a text.
                 --}}
                 <div
-                    x-data="tramaTableFilters({ key: @js($data->filters->key), values: @js((object) $data->filters->values), method: @js($data->filters->applyMethod), before: @js($data->filters->applyArguments) })"
+                    x-data="tramaTableFilters({ key: @js($data->filters->key), values: @js((object) $data->filters->values), method: @js($data->filters->applyMethod), before: @js($data->filters->applyArguments), onChange: @js($data->filters->applyOnChange), selects: @js($data->filters->selects) })"
                     x-on:trama-table-filters.window="shown($event)"
                     x-on:keydown.enter="applyOnEnter($event)"
-                    class="trama-ta-filters"
+                    x-on:focusout="appliedOnLeaving($event)"
+                    class="fi-ta-filters-above-content-ctn trama-ta-filters"
                 >
-                    <div class="trama-ta-filters-fields">
-                        @foreach ($data->filters->fields as $field)
-                            {{ $field }}
-                        @endforeach
-                    </div>
+                    <div class="fi-ta-filters">
+                        <div class="fi-grid @sm:fi-grid-cols @2xl:fi-grid-cols @4xl:fi-grid-cols @6xl:fi-grid-cols trama-ta-filters-fields" style="--cols-default: repeat(1, minmax(0, 1fr)); --cols-csm: repeat(2, minmax(0, 1fr)); --cols-c2xl: repeat(3, minmax(0, 1fr)); --cols-c4xl: repeat(4, minmax(0, 1fr)); --cols-c6xl: repeat(5, minmax(0, 1fr))">
+                            @foreach ($data->filters->fields as $field)
+                                {{ $field }}
+                            @endforeach
+                        </div>
 
-                    <div class="trama-ta-filters-buttons">
-                        <x-trama-inherited::button type="button" x-on:click="apply()" color="primary" class="trama-ta-filters-apply">{{ $data->filters->applyLabel }}</x-trama-inherited::button>
+                        @if (! $data->filters->applyOnChange || $data->filters->clear !== null)
+                            <div class="fi-ta-filters-actions-ctn trama-ta-filters-buttons">
+                                @unless ($data->filters->applyOnChange)
+                                    <x-trama-inherited::button type="button" x-on:click="apply()" color="primary" class="trama-ta-filters-apply">{{ $data->filters->applyLabel }}</x-trama-inherited::button>
+                                @endunless
 
-                        @if ($data->filters->clear !== null)
-                            <button type="button" {{ $data->filters->clear->writeClickAttribute() }} class="fi-btn fi-size-md trama-ta-filters-clear">{{ $data->filters->clearLabel }}</button>
+                                @if ($data->filters->clear !== null)
+                                    <button type="button" {{ $data->filters->clear->writeClickAttribute() }} class="fi-btn fi-size-md trama-ta-filters-clear">{{ $data->filters->clearLabel }}</button>
+                                @endif
+                            </div>
                         @endif
                     </div>
                 </div>

@@ -18,8 +18,8 @@ final class TwoTablesPage extends Page
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(CustomerTable::class),
-            $block->table(EventTable::class),
+            $block->table(CustomerTable::class)->withPage(),
+            $block->table(EventTable::class)->withPage(),
         ];
     }
 }

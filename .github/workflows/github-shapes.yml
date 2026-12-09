@@ -1,0 +1,29 @@
+name: GitHub shapes
+
+# The tests of the panel over GitHub run over answers recorded by hand. This
+# asks the real API and compares the shape of what it answers with those
+# recordings. Red means GitHub changed an answer the demo reads.
+#
+# It needs a token of an account of GitHub in the secret SHAPES_GITHUB_TOKEN
+# (a name of a secret cannot start with GITHUB_). Without the secret it passes,
+# with a notice that says nothing was compared.
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shapes:
+    name: Recordings against the real API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker compose build php
+      - name: Compare
+        env:
+          SHAPES_GITHUB_TOKEN: ${{ secrets.SHAPES_GITHUB_TOKEN }}
+        run: docker compose run --rm -e SHAPES_GITHUB_TOKEN -w /app/demo php php bin/github-shapes.php

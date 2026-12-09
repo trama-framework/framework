@@ -230,6 +230,8 @@ it('keeps in the state of a table block the panel, the page, its route, the tabl
         'sortedBy' => null,
         'sortedDescending' => false,
         'cursorIsFromTheAddress' => false,
+        // The size of a page the person chose: none, the table gives it.
+        'size' => null,
         // The value of each filter the table declares: this one declares none.
         'filters' => [[], ['s' => 'arr']],
     ])->and($snapshot)->not->toContain('Ada Lovelace', 'ada.lovelace@example.com', 'Lisbon');

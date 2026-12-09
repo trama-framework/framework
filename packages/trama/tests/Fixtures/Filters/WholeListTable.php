@@ -10,6 +10,7 @@ use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\Table\Table;
+use Trama\Screen\Table\TableConfig;
 use Trama\Tests\Fixtures\Data\CustomerSource;
 
 /** The customers, filtered by name and by whether they are blocked, with nothing selected: the list opens whole. */
@@ -36,9 +37,11 @@ final class WholeListTable extends Table
         ];
     }
 
-    public function pageSize(): int
+    public function config(TableConfig $config): TableConfig
     {
-        return 5;
+        $config->pagination->size(5);
+
+        return $config;
     }
 
     public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState

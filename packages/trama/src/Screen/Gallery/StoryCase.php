@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Trama\Screen\Gallery;
 
 use Closure;
+use Trama\Data\Api\ApiException;
+use Trama\Screen\Block\Block;
+use Trama\Screen\Display\DisplayValue;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\TextField;
@@ -22,12 +25,16 @@ use Trama\Screen\Table\EmptyStateViewData;
 final readonly class StoryCase
 {
     /**
-     * @param  Closure(): (Field<object>|list<Column<object>>)  $build
+     * @param  Closure(): (Field<object>|list<Column<object>>|list<DisplayValue>|Block|ApiException)|Closure(?GalleryCity): list<DisplayValue>  $build
      * @param  list<array<string, mixed>>  $rows  for a table: its rows
      * @param  ?int  $pageSize  for a table: how many rows a page has, or null when the rows are not cut in pages
      * @param  bool  $byCursor  for a table cut in pages: whether the pages are found by cursor, and not by number
+     * @param  bool  $controls  for a table cut in pages: whether the person moves between them, or sees the first one only
      * @param  ?Closure(): list<TextField|SelectField>  $filters  for a table: its filters, or null when it has none
      * @param  array<string, string>  $filterValues  for a table with filters: what its address would say when the case opens
+     * @param  bool  $skeleton  for a table or a display: whether it is shown in its skeleton, as it loads
+     * @param  list<int>  $sizes  for a table cut in pages: the sizes of a page the person may choose, or none
+     * @param  bool  $labelsInside  for a table with filters: whether their labels stand inside the boxes
      */
     private function __construct(
         public string $name,
@@ -36,8 +43,12 @@ final readonly class StoryCase
         public ?EmptyStateViewData $emptyState,
         public ?int $pageSize = null,
         public bool $byCursor = false,
+        public bool $controls = true,
         public ?Closure $filters = null,
         public array $filterValues = [],
+        public bool $skeleton = false,
+        public array $sizes = [],
+        public bool $labelsInside = false,
     ) {}
 
     /**
@@ -53,10 +64,22 @@ final readonly class StoryCase
      * @param  list<array<string, mixed>>  $rows
      * @param  ?int  $pageSize  how many rows a page has, or null to show every row
      * @param  bool  $byCursor  whether the pages are found by cursor: previous and next, with no numbers and no total
+     * @param  bool  $controls  whether the person moves between the pages, or sees the first one only, with no way to another
+     * @param  list<int>  $sizes  the sizes of a page the person may choose, $pageSize among them, or none
      */
-    public static function table(string $name, Closure $build, array $rows, EmptyStateViewData $emptyState, ?int $pageSize = null, bool $byCursor = false): self
+    public static function table(string $name, Closure $build, array $rows, EmptyStateViewData $emptyState, ?int $pageSize = null, bool $byCursor = false, bool $controls = true, array $sizes = []): self
     {
-        return new self($name, $build, $rows, $emptyState, $pageSize, $byCursor);
+        return new self($name, $build, $rows, $emptyState, $pageSize, $byCursor, $controls, sizes: $sizes);
+    }
+
+    /**
+     * A display: the values it shows, built by the closure with a display factory.
+     *
+     * @param  Closure(): list<DisplayValue>  $build
+     */
+    public static function display(string $name, Closure $build): self
+    {
+        return new self($name, $build, [], null);
     }
 
     /**
@@ -66,9 +89,54 @@ final readonly class StoryCase
      * @param  Closure(): list<Column<object>>  $columns
      * @param  list<array<string, mixed>>  $rows
      * @param  array<string, string>  $filterValues  what the address would say when the case opens: nothing, for a screen that only opened
+     * @param  bool  $labelsInside  whether the labels of the filters stand inside their boxes
      */
-    public static function filteredTable(string $name, Closure $filters, Closure $columns, array $rows, EmptyStateViewData $emptyState, array $filterValues = []): self
+    public static function filteredTable(string $name, Closure $filters, Closure $columns, array $rows, EmptyStateViewData $emptyState, array $filterValues = [], bool $labelsInside = false): self
     {
-        return new self($name, $columns, $rows, $emptyState, filters: $filters, filterValues: $filterValues);
+        return new self($name, $columns, $rows, $emptyState, filters: $filters, filterValues: $filterValues, labelsInside: $labelsInside);
+    }
+
+    /**
+     * Blocks placed by organisers, columns and sections, as a page places
+     * them. The blocks inside are displays: the gallery draws them itself.
+     *
+     * @param  Closure(): Block  $build
+     */
+    public static function layout(string $name, Closure $build): self
+    {
+        return new self($name, $build, [], null);
+    }
+
+    /**
+     * The skeleton of a table that loads apart: its header, and grey rows as
+     * many as a page of it has.
+     *
+     * @param  Closure(): list<Column<object>>  $columns
+     */
+    public static function tableSkeleton(string $name, Closure $columns, int $pageSize): self
+    {
+        return new self($name, $columns, [], null, $pageSize, skeleton: true);
+    }
+
+    /**
+     * The skeleton of a display that loads apart: its function is called
+     * with no record, as a page calls it.
+     *
+     * @param  Closure(?GalleryCity): list<DisplayValue>  $build  called with null, as a page calls a display that loads apart
+     */
+    public static function displaySkeleton(string $name, Closure $build): self
+    {
+        return new self($name, $build, [], null, skeleton: true);
+    }
+
+    /**
+     * A block whose API failed with what the closure builds: what the block
+     * shows in its place.
+     *
+     * @param  Closure(): ApiException  $build
+     */
+    public static function failedBlock(string $name, Closure $build): self
+    {
+        return new self($name, $build, [], null);
     }
 }

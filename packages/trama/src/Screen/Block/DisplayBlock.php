@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Screen\Block;
+
+use Closure;
+use Trama\Data\Model;
+use Trama\Data\Source;
+use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\Display\DisplayValue;
+
+/**
+ * A block that shows the values of one record, read-only: each value a label
+ * and a text the project wrote. The block reads its record through a source,
+ * and asks it again each time it is drawn.
+ *
+ * A display loads when it is seen, and draws its skeleton meanwhile by
+ * calling its function with null for the record: the labels come out as they
+ * will be, and each value is a grey bar of the size it will have. So its
+ * function takes a record that may be null, and writes ?-> to read it. A
+ * display that comes with its page (withPage()) never receives null.
+ */
+final readonly class DisplayBlock extends Block
+{
+    /**
+     * @internal A project builds a block with the block factory.
+     *
+     * @param  Closure(DisplayFactory, ?Model): list<DisplayValue>  $values
+     * @param  ?class-string<Source<Model>>  $sourceClass  the source of the record, or null until record() is written
+     * @param  bool  $comesWithPage  whether it is ready with its page, and not loaded when it is seen
+     */
+    public function __construct(
+        public Closure $values,
+        public ?string $sourceClass = null,
+        public ?string $id = null,
+        public bool $comesWithPage = false,
+    ) {}
+
+    /**
+     * The record the display shows: the one a source finds by its id. The
+     * function of the display receives it as its second argument, with the
+     * class that source answers. Until a page has a record of its own, every
+     * display says which record it shows here.
+     *
+     * @param  class-string<Source<Model>>  $sourceClass
+     */
+    public function record(string $sourceClass, string $id): self
+    {
+        return new self($this->values, $sourceClass, $id, $this->comesWithPage);
+    }
+
+    public function withPage(): static
+    {
+        return new self($this->values, $this->sourceClass, $this->id, true);
+    }
+}

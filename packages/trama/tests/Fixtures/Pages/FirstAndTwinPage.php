@@ -18,8 +18,8 @@ final class FirstAndTwinPage extends Page
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(CustomerTable::class),
-            $block->table(CustomerTable::class),
+            $block->table(CustomerTable::class)->withPage(),
+            $block->table(CustomerTable::class)->withPage(),
         ];
     }
 }

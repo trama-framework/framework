@@ -9,19 +9,29 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use LogicException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Trama\Data\DataContext;
 use Trama\Data\Session;
 use Trama\Instantiator;
 use Trama\Screen\Auth\CurrentSession;
+use Trama\Screen\Block\Block;
 use Trama\Screen\Block\BlockFactory;
+use Trama\Screen\Block\ColumnsBlock;
+use Trama\Screen\Block\DisplayBlock;
+use Trama\Screen\Block\DisplayBlockComponent;
+use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Menu\PanelMenu;
 use Trama\Screen\Page\BlockViewData;
+use Trama\Screen\Page\ColumnsViewData;
 use Trama\Screen\Page\Page;
+use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\PageViewData;
+use Trama\Screen\Page\SectionViewData;
 use Trama\Screen\Page\WelcomePage;
 use Trama\Screen\Page\WelcomePageData;
 use Trama\Screen\Panel\Panel;
@@ -29,6 +39,7 @@ use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
 use Trama\Screen\Plugin\PluginFooters;
 use Trama\Screen\Table\TableAddress;
+use Trama\Screen\Table\TableConfigs;
 use Trama\Screen\Table\TableFilters;
 
 /**
@@ -53,6 +64,8 @@ final readonly class PageController
         private PluginFooters $footers,
         private TableAddress $address,
         private TableFilters $filters,
+        private TableConfigs $configs,
+        private PageLayout $layout,
     ) {}
 
     public function __invoke(Request $request): View
@@ -81,21 +94,22 @@ final readonly class PageController
         }
 
         $placed = $page->blocks(new BlockFactory, $context);
-        $blocks = [];
+
+        // Every block that draws something, depth first: an organiser around it changes neither its place nor its names.
+        // A layout that makes no sense is refused here, before any block is drawn.
+        $leaves = $this->layout->leaves($placed, $pageClass);
 
         // Each table keeps its page and its sort in the address under names of its own: plain for the first, after its name for the others.
-        $prefixes = $this->address->prefixes($pageClass, array_map(static fn (TableBlock $block): string => $block->tableClass, $placed));
+        $tables = array_values(array_filter($leaves, static fn (Block $block): bool => $block instanceof TableBlock));
+        $prefixes = $this->address->prefixes($pageClass, array_map(static fn (TableBlock $block): string => $block->tableClass, $tables));
 
-        foreach ($placed as $position => $block) {
-            // A table whose filters are not a text or a select is refused here, before any block is drawn.
-            $this->filters->of($this->instantiator->make($block->tableClass));
+        $drawn = [];
 
-            $blocks[] = new BlockViewData(
-                component: TableBlockComponent::NAME,
-                parameters: ['panelClass' => $panelClass, 'pageClass' => $pageClass, 'tableClass' => $block->tableClass, 'addressPrefix' => $prefixes[$position]],
-                key: "block-{$position}",
-            );
+        foreach ($leaves as $position => $block) {
+            $drawn[] = $this->blockViewData($request, $panelClass, $pageClass, $block, $position, $block instanceof TableBlock ? array_shift($prefixes) ?? '' : '');
         }
+
+        $blocks = $this->placed($placed, $drawn);
 
         /** @var view-string $view The analyser does not see the views of a package. */
         $view = 'trama::page.index';
@@ -110,6 +124,82 @@ final readonly class PageController
                 sidebarFooter: $this->footers->ofSidebar($request, $panel),
             ),
         ]);
+    }
+
+    /**
+     * The blocks as the view places them: each organiser with what it holds,
+     * and each block that draws something taken, in order, from those drawn.
+     *
+     * @param  array<array-key, mixed>  $placed  checked already, by the layout of the page
+     * @param  list<BlockViewData>  $drawn  one a block that draws something, depth first; taken as they are placed
+     * @return list<BlockViewData|ColumnsViewData|SectionViewData>
+     */
+    private function placed(array $placed, array &$drawn): array
+    {
+        $blocks = [];
+
+        foreach ($placed as $block) {
+            $blocks[] = match (true) {
+                $block instanceof ColumnsBlock => new ColumnsViewData($this->layout->template($block), $this->placed($block->blocks, $drawn)),
+                $block instanceof SectionBlock => new SectionViewData($block->title, $this->placed($block->blocks, $drawn), $block->isFlush),
+                default => array_shift($drawn) ?? throw new LogicException('A page placed more blocks than it drew.'),
+            };
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * What draws one block of the page: its component, and what it starts
+     * with. A block that loads when it is seen, which is every block that
+     * does not come with its page, also starts with the route its page is
+     * drawn on and, a table, with the query of its address: it is mounted in
+     * a request of its own, where neither is there, and Livewire keeps them
+     * signed in its skeleton.
+     *
+     * @param  class-string<Panel>  $panelClass
+     * @param  class-string<Page>  $pageClass
+     */
+    private function blockViewData(Request $request, string $panelClass, string $pageClass, TableBlock|DisplayBlock $block, int $position, string $addressPrefix): BlockViewData
+    {
+        $route = $request->route();
+        // A block loads when it is seen, unless it comes with its page.
+        $apart = $block->comesWithPage ? [] : ['lazy' => true, 'pageRoute' => $route instanceof Route ? $route->uri() : ''];
+
+        if ($block instanceof DisplayBlock) {
+            // Refused here, before any block is drawn: a page has no record of its own to show yet.
+            if ($block->sourceClass === null) {
+                throw DisplayBlockComponent::hasNoRecord($pageClass);
+            }
+
+            if (! $block->comesWithPage) {
+                DisplayBlockComponent::checkItTakesNoRecord($block, $pageClass);
+            }
+
+            return new BlockViewData(
+                component: DisplayBlockComponent::NAME,
+                parameters: ['panelClass' => $panelClass, 'pageClass' => $pageClass, 'position' => $position, ...$apart],
+                key: "block-{$position}",
+            );
+        }
+
+        // A table whose filters are not a text or a select, or whose choices make no sense, is refused here,
+        // before any block is drawn. Nothing is asked of an API for it.
+        $table = $this->instantiator->make($block->tableClass);
+        $this->configs->of($table);
+        $this->filters->of($table);
+
+        return new BlockViewData(
+            component: TableBlockComponent::NAME,
+            parameters: [
+                'panelClass' => $panelClass,
+                'pageClass' => $pageClass,
+                'tableClass' => $block->tableClass,
+                'addressPrefix' => $addressPrefix,
+                ...($block->comesWithPage ? [] : [...$apart, 'query' => $request->query->all()]),
+            ],
+            key: "block-{$position}",
+        );
     }
 
     private function welcome(Request $request, Panel $panel, string $title, ?Session $session): View

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Tests\Fixtures\Auth;
 
 use Trama\Data\Session;
+use Trama\Screen\Auth\AuthenticatorConfig;
 use Trama\Screen\Auth\Credentials;
 use Trama\Screen\Auth\FormAuthenticator;
 
@@ -16,9 +17,11 @@ final class TokenAuthenticator extends FormAuthenticator
         return '/auth';
     }
 
-    public function requiredFields(): array
+    public function config(AuthenticatorConfig $config): AuthenticatorConfig
     {
-        return ['token'];
+        $config->form->requiredFields('token');
+
+        return $config;
     }
 
     public function login(Credentials $credentials): Session

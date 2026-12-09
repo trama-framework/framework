@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Trama\Data\Api\Api;
+use Trama\Data\Api\ApiConfig;
 use Trama\Data\Api\ApiContract;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\TramaApiContract;
@@ -152,6 +153,7 @@ function apiOver(ApiContract $contract, Recording $recording): Api
         app(Factory::class),
         app(Translator::class),
         $contract,
+        $contract->config(new ApiConfig),
         new Session('a-token-of-the-test', null, new User('1', 'Ana Souza', 'ana@example.com'), ['*']),
         $recording,
         'Acme\\CustomerSource',
@@ -409,9 +411,11 @@ it('replaces the value of a name the contract declares hidden before the record 
             return ['api_key' => PLANTED_IN_A_QUERY, 'api_key_kind' => 'live', ...parent::listQuery($criteria)];
         }
 
-        public function hiddenQueryNames(): array
+        public function config(ApiConfig $config): ApiConfig
         {
-            return ['api_key'];
+            $config->query->hide('api_key');
+
+            return $config;
         }
     };
 
@@ -436,7 +440,7 @@ it('replaces the value of a name the contract declares hidden before the record 
 });
 
 it('hides no name by itself: the default contract declares none', function (): void {
-    expect(app(TramaApiContract::class)->hiddenQueryNames())->toBe([]);
+    expect(app(TramaApiContract::class)->config(new ApiConfig)->query->resolvedHidden())->toBe([]);
 });
 
 it('keeps no query of a login, and nothing of it reaches the session or the next page', function (): void {

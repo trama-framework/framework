@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Tests\Fixtures\Layout;
+
+use Trama\Data\DataContext;
+use Trama\Screen\Block\BlockFactory;
+use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\Page\Page;
+use Trama\Screen\Size;
+use Trama\Tests\Fixtures\Data\Customer;
+use Trama\Tests\Fixtures\Data\CustomerSource;
+
+/** A section with two columns, two to one, each a display of the first customer: what the bench measures of a layout. */
+final class ShopSectionPage extends Page
+{
+    public function title(DataContext $context): string
+    {
+        return 'The first customer, in a section';
+    }
+
+    public function blocks(BlockFactory $block, DataContext $context): array
+    {
+        return [
+            $block->section('Customer', [
+                $block->columns([
+                    $block->display(fn (DisplayFactory $display, Customer $customer): array => [
+                        $display->value('Name', $customer->name)->size(Size::Large),
+                        $display->value('Email', $customer->email),
+                        $display->value('City', $customer->billingAddress->city),
+                    ])->record(CustomerSource::class, '1')->withPage(),
+                    $block->display(fn (DisplayFactory $display, Customer $customer): array => [
+                        $display->value('Group', $customer->group?->label),
+                        $display->value('Customer since', $customer->createdAt->format('M Y')),
+                    ])->record(CustomerSource::class, '1')->withPage(),
+                ])->widths([2, 1]),
+            ]),
+        ];
+    }
+}

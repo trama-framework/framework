@@ -24,9 +24,21 @@ final readonly class WhatWasAsked
     /** The longest text kept of one argument. */
     private const int LONGEST = 200;
 
+    /**
+     * What Livewire asks of every block, by the name the record gives it: a
+     * block that loads apart being loaded, and a block asked again, which is
+     * what "Try again" does when its API failed.
+     *
+     * @var array<string, string>
+     */
+    private const array OF_EVERY_BLOCK = [
+        '__lazyLoad' => 'load',
+        '$refresh' => '$refresh',
+    ];
+
     /** @var array<class-string<BlockComponent>, list<string>> */
     private const array METHODS_OF_TRAMA = [
-        TableBlockComponent::class => ['goToPage', 'goToCursor', 'sortBy', 'showFromAddress', 'applyFilters', 'clearFilters'],
+        TableBlockComponent::class => ['goToPage', 'goToCursor', 'sortBy', 'changeSize', 'showFromAddress', 'applyFilters', 'clearFilters'],
     ];
 
     /**
@@ -47,6 +59,11 @@ final readonly class WhatWasAsked
      */
     public function of(BlockComponent $block, string $method, array $arguments): BlockCall
     {
+        // Their arguments are Livewire's own: what a block that loads apart was mounted with, signed. Nothing of it is shown.
+        if (isset(self::OF_EVERY_BLOCK[$method])) {
+            return new TramaMethodCall(self::OF_EVERY_BLOCK[$method], []);
+        }
+
         if (! in_array($method, self::METHODS_OF_TRAMA[$block::class] ?? [], true)) {
             return new ProjectMethodCall($method);
         }

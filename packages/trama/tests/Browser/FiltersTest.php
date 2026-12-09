@@ -101,7 +101,8 @@ function chooseBlocked(mixed $page, string $option): void
 /** How many times the server was asked to update a block, so far. */
 function updatesAsked(mixed $page): int
 {
-    return (int) $page->script('performance.getEntriesByType("resource").filter((entry) => entry.name.includes("/livewire") && entry.name.endsWith("/update")).length');
+    // Counted by Livewire as each request leaves: the timing of resources the browser keeps arrives later, and was seen to lag.
+    return (int) $page->script('(() => { if (window.__tramaUpdates === undefined) { window.__tramaUpdates = 0; window.Livewire.hook("request", () => { window.__tramaUpdates++ }) } return window.__tramaUpdates })()');
 }
 
 it('opens the customers with "Active" selected and "Clear" in sight, and writes it in the address only when "Apply" is pressed', function (): void {

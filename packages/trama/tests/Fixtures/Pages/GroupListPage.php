@@ -19,8 +19,8 @@ final class GroupListPage extends Page
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->table(GroupTable::class),
-            $block->table(GroupTable::class),
+            $block->table(GroupTable::class)->withPage(),
+            $block->table(GroupTable::class)->withPage(),
         ];
     }
 }

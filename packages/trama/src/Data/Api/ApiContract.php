@@ -18,15 +18,13 @@ interface ApiContract
     /** The address of the API, such as https://api.example.com. */
     public function baseUrl(): string;
 
-    /** How long a call waits for an answer before it fails. */
-    public function timeoutInSeconds(): int;
-
     /**
-     * How many times a read is tried again after a failure that may pass: no
-     * answer, 502, 503, 504, or 429 with a short wait asked for. 0 turns it
-     * off. A write is never tried again.
+     * The choices of the contract: how long a call waits, how many times a
+     * read is tried again, the largest page the API answers and the names of
+     * a query that are never shown. It receives them with every default set,
+     * and returns them with what differs changed.
      */
-    public function readRetries(): int;
+    public function config(ApiConfig $config): ApiConfig;
 
     /**
      * The headers of every call, such as the one that carries the token.
@@ -41,16 +39,6 @@ interface ApiContract
      * @return array<string, scalar>
      */
     public function listQuery(Criteria $criteria): array;
-
-    /**
-     * The names of the query whose value must not be read by whoever looks at
-     * what was sent, such as a key the API takes in the address. The record
-     * of a call keeps such a name with "[hidden]" in the place of its value.
-     * A name is matched whole, as it is written in the query.
-     *
-     * @return list<string>
-     */
-    public function hiddenQueryNames(): array;
 
     /** The answer of a list, split into its records, its pagination and what the person may do. */
     public function readList(ApiResponse $response): ApiList;

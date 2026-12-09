@@ -10,6 +10,7 @@ use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\Table\Table;
+use Trama\Screen\Table\TableConfig;
 
 final class EventTable extends Table
 {
@@ -27,9 +28,11 @@ final class EventTable extends Table
         ];
     }
 
-    public function pageSize(): int
+    public function config(TableConfig $config): TableConfig
     {
-        return 20;
+        $config->pagination->size(20);
+
+        return $config;
     }
 
     public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState

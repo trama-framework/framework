@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Trama\Data\Api\Api;
+use Trama\Data\Api\ApiConfig;
 use Trama\Data\Api\ApiContract;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\ApiList;
@@ -67,7 +68,8 @@ function anApi(Recording $recording, ?ApiContract $contract = null, ?Session $se
     return new Api(
         app(Factory::class),
         app(Translator::class),
-        $contract ?? app(TramaApiContract::class),
+        $contract ??= app(TramaApiContract::class),
+        $contract->config(new ApiConfig),
         $session ?? new Session('a-token-of-the-test', null, new User('1', 'Ana Souza', 'ana@example.com'), ['*']),
         $recording,
         'Acme\\CustomerSource',
@@ -242,9 +244,11 @@ it('has no summary for a call that failed, for one that was not answered, and fo
 
     $nowhere = new class(new Environment) extends TramaApiContract
     {
-        public function readRetries(): int
+        public function config(ApiConfig $config): ApiConfig
         {
-            return 0;
+            $config->calls->readRetries(0);
+
+            return $config;
         }
     };
 

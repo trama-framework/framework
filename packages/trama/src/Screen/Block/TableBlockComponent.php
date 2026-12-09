@@ -17,6 +17,7 @@ use Trama\Data\Pagination;
 use Trama\Data\Session;
 use Trama\Data\SortDirection;
 use Trama\Screen\Form\SelectField;
+use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Form\TextField;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
@@ -26,9 +27,12 @@ use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\Table\EmptyStateViewData;
+use Trama\Screen\Table\PageSizesViewData;
 use Trama\Screen\Table\ServerCall;
 use Trama\Screen\Table\Table;
 use Trama\Screen\Table\TableAddress;
+use Trama\Screen\Table\TableConfig;
+use Trama\Screen\Table\TableConfigs;
 use Trama\Screen\Table\TableFilters;
 use Trama\Screen\Table\TableRenderer;
 
@@ -96,6 +100,10 @@ final class TableBlockComponent extends BlockComponent
     #[Locked]
     public bool $cursorIsFromTheAddress = false;
 
+    /** The size of a page the person chose, or null for the size the table gives. */
+    #[Locked]
+    public ?int $size = null;
+
     /**
      * The value of each filter the table declares, by its name. The blank is
      * the empty text.
@@ -113,6 +121,8 @@ final class TableBlockComponent extends BlockComponent
 
     /** @var ?list<TextField|SelectField> */
     private ?array $declaredFilters = null;
+
+    private ?TableConfig $config = null;
 
     /** Whether the filters were set in this request, here or from the address: then the fields of the page follow. */
     private bool $filtersWereSet = false;
@@ -132,23 +142,49 @@ final class TableBlockComponent extends BlockComponent
      * @param  class-string<Panel>  $panelClass
      * @param  class-string<Page>  $pageClass
      * @param  class-string<Table>  $tableClass
+     * @param  string  $pageRoute  for a table that loads apart, the route its page was drawn on
+     * @param  ?array<array-key, mixed>  $query  for a table that loads apart, the query of the address its page opened with; it is checked as any address is
      */
-    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = ''): void
+    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null): void
     {
         $this->tableClass = $tableClass;
         $this->addressPrefix = $addressPrefix;
 
-        $this->enter($panelClass, $pageClass);
+        $this->enter($panelClass, $pageClass, $pageRoute);
 
-        $this->show($this->address()->of($this->queryOfThePage(), $addressPrefix));
+        $this->show($this->address()->of($query ?? $this->queryOfThePage(), $addressPrefix));
     }
 
-    /** Shows a numbered page. What is not a page number changes nothing. */
+    /**
+     * The real header of the table, the labels of its filters, and grey rows
+     * as many as a page of it has. Nothing is asked of its source, the
+     * options of a select included.
+     */
+    protected function skeleton(array $params, string $loading): View
+    {
+        $tableClass = $params['tableClass'] ?? null;
+        $this->tableClass = is_string($tableClass) && is_subclass_of($tableClass, Table::class) ? $tableClass : '';
+
+        $pagination = $this->config()->pagination;
+
+        return $this->tables->skeleton(
+            columns: $this->columns(),
+            rows: $this->size ?? $pagination->resolvedSize(),
+            filters: array_map(static fn (TextField|SelectField $filter): string => $filter->resolvedLabel(), $this->tableFilters()->of($this->table())),
+            footer: $pagination->hasControls(),
+            labelsInside: $this->config()->filters->hasLabelsInside(),
+            // "Apply" always, when the filters apply on it. "Clear" alone, under filters that apply as they change, depends on values the skeleton does not read.
+            actions: ! $this->config()->filters->appliesOnChange(),
+            loading: $loading,
+        );
+    }
+
+    /** Shows a numbered page. What is not a page number changes nothing, and neither does anything for a table with no controls of its pages. */
     public function goToPage(mixed $page): void
     {
         $page = $this->address()->page($page);
 
-        if ($page === null) {
+        if ($page === null || ! $this->config()->pagination->hasControls()) {
             return;
         }
 
@@ -157,12 +193,12 @@ final class TableBlockComponent extends BlockComponent
         $this->changedHere = true;
     }
 
-    /** Shows the page a cursor points to. What is not a cursor changes nothing. */
+    /** Shows the page a cursor points to. What is not a cursor changes nothing, and neither does anything for a table with no controls of its pages. */
     public function goToCursor(mixed $cursor): void
     {
         $cursor = $this->address()->cursor($cursor);
 
-        if ($cursor === null) {
+        if ($cursor === null || ! $this->config()->pagination->hasControls()) {
             return;
         }
 
@@ -170,6 +206,34 @@ final class TableBlockComponent extends BlockComponent
         $this->cursorIsFromTheAddress = false;
         $this->page = 1;
         $this->changedHere = true;
+    }
+
+    /**
+     * Shows pages of another size, from the first page, with the sort and
+     * the filters as they were. What is not one of the sizes the table lets
+     * the person choose changes nothing.
+     */
+    public function changeSize(mixed $size): void
+    {
+        $config = $this->config()->pagination;
+        $size = $this->address()->size($size, $config->resolvedSizes());
+
+        if ($size === null) {
+            return;
+        }
+
+        // The size the table gives is not kept, and not written in the address.
+        $this->size = $size === $config->resolvedSize() ? null : $size;
+        $this->page = 1;
+        $this->cursor = null;
+        $this->cursorIsFromTheAddress = false;
+        $this->changedHere = true;
+    }
+
+    /** How many records a page has: the size the person chose, or the one the table gives. */
+    private function pageSize(): int
+    {
+        return $this->size ?? $this->config()->pagination->resolvedSize();
     }
 
     /**
@@ -264,9 +328,19 @@ final class TableBlockComponent extends BlockComponent
             }
         }
 
+        $config = $this->config();
+
         if ($this->changedHere) {
+            $written = $this->address()->write($this->addressPrefix, $this->page, $this->cursor, $this->sortedBy, $this->sortedDescending);
+
+            // A table that lets the person choose the size of a page writes it, when it is not the size the table gives.
+            if ($config->pagination->resolvedSizes() !== []) {
+                $written[$this->addressPrefix.'size'] = $this->size === null ? null : (string) $this->size;
+            }
+
             $this->dispatch(self::ADDRESS_EVENT, query: [
-                ...$this->address()->write($this->addressPrefix, $this->page, $this->cursor, $this->sortedBy, $this->sortedDescending),
+                // A table with no controls of its pages writes nothing of a page.
+                ...($config->pagination->hasControls() ? $written : array_diff_key($written, [$this->addressPrefix.'page' => 0, $this->addressPrefix.'cursor' => 0])),
                 // The filters are written when they were applied or cleared, not by a page change or a sort:
                 // an option that only came selected writes nothing.
                 ...($this->filtersWereSet ? $this->tableFilters()->address($this->declaredFilters(), $this->filters, $this->addressPrefix) : []),
@@ -291,9 +365,10 @@ final class TableBlockComponent extends BlockComponent
                 $this->tableFilters()->used($this->filters) !== [] => $this->tableFilters()->noResults($clear),
                 default => $this->emptyState($table),
             },
-            pagination: $records->pagination,
+            pagination: $config->pagination->hasControls() ? $records->pagination : null,
+            sizes: $config->pagination->resolvedSizes() === [] ? null : new PageSizesViewData($config->pagination->resolvedSizes(), $this->pageSize(), 'changeSize', $this->addressPrefix.'size'),
             addressPrefix: $this->addressPrefix,
-            filters: $this->tableFilters()->viewData($this->declaredFilters(), $this->filters, $this->addressPrefix, 'applyFilters', [], $clear),
+            filters: $this->tableFilters()->viewData($this->declaredFilters(), $this->filters, $this->addressPrefix, 'applyFilters', [], $clear, $config->filters->appliesOnChange(), $config->filters->hasLabelsInside()),
         );
     }
 
@@ -302,17 +377,24 @@ final class TableBlockComponent extends BlockComponent
      * checked value at a time. What is missing, or is not what it should be,
      * leaves the table as it opens with no address at all.
      *
-     * @param  array{page: mixed, cursor: mixed, sort: mixed, dir: mixed, filter: mixed}  $values
+     * @param  array{page: mixed, cursor: mixed, sort: mixed, dir: mixed, filter: mixed, size: mixed}  $values
      */
     private function show(array $values): void
     {
         $this->filters = $this->tableFilters()->fromTheAddress($this->declaredFilters(), $values['filter']);
 
-        $this->cursor = $this->address()->cursor($values['cursor']);
+        // A table with no controls of its pages reads nothing of a page: it shows its first one.
+        $controls = $this->config()->pagination->hasControls();
+
+        $this->cursor = $controls ? $this->address()->cursor($values['cursor']) : null;
         $this->cursorIsFromTheAddress = $this->cursor !== null;
-        $this->page = $this->cursor === null ? ($this->address()->page($values['page']) ?? 1) : 1;
+        $this->page = $this->cursor === null && $controls ? ($this->address()->page($values['page']) ?? 1) : 1;
         $this->sortedBy = $this->address()->sort($values['sort'], $this->columns());
         $this->sortedDescending = $this->sortedBy !== null && $this->address()->descending($values['dir']);
+
+        // Only a size the person may choose is read, and the one the table gives is as if none were said.
+        $size = $this->address()->size($values['size'], $this->config()->pagination->resolvedSizes());
+        $this->size = $size === $this->config()->pagination->resolvedSize() ? null : $size;
     }
 
     /**
@@ -325,7 +407,7 @@ final class TableBlockComponent extends BlockComponent
             orderBy: $this->sortedBy,
             orderDir: $this->sortedDescending ? SortDirection::Descending : SortDirection::Ascending,
             page: $this->page,
-            pageSize: $table->pageSize(),
+            pageSize: $this->pageSize(),
             cursor: $this->cursor,
         );
 
@@ -372,7 +454,7 @@ final class TableBlockComponent extends BlockComponent
             return $pagination->totalPages;
         }
 
-        $size = $pagination->pageSize > 0 ? $pagination->pageSize : max(1, $table->pageSize());
+        $size = $pagination->pageSize > 0 ? $pagination->pageSize : $this->pageSize();
 
         return max(1, (int) ceil($pagination->total / $size));
     }
@@ -406,7 +488,41 @@ final class TableBlockComponent extends BlockComponent
      */
     private function declaredFilters(): array
     {
-        return $this->declaredFilters ??= $this->tableFilters()->of($this->table());
+        if ($this->declaredFilters !== null) {
+            return $this->declaredFilters;
+        }
+
+        $filters = $this->tableFilters()->of($this->table());
+
+        // A select whose options come from a source reads them now: what comes from the address or from the
+        // person is checked against them. A block its middleware stopped asks nothing, and draws nothing either.
+        try {
+            foreach ($filters as $filter) {
+                $from = $filter instanceof SelectField ? $filter->optionsSource() : null;
+
+                if ($filter instanceof SelectField && $from !== null) {
+                    $this->ask(fn (?Session $session) => $this->sourceOptions()->read($filter, $this->source($from->sourceClass, $session), $this->panelClass, $this->request()));
+                }
+            }
+        } catch (BlockStopped) {
+            // Nothing to read for a block that runs nothing.
+        }
+
+        return $this->declaredFilters = $filters;
+    }
+
+    /**
+     * The choices of the table, read once. Here is where a table is refused,
+     * on the update of its block, for a choice that makes no sense.
+     */
+    private function config(): TableConfig
+    {
+        return $this->config ??= $this->make(TableConfigs::class)->of($this->table());
+    }
+
+    private function sourceOptions(): SourceOptions
+    {
+        return $this->make(SourceOptions::class);
     }
 
     /** What knows the filters of a table. As the address, it is needed from the moment the block is placed. */

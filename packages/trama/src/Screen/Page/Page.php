@@ -6,8 +6,8 @@ namespace Trama\Screen\Page;
 
 use Trama\Data\DataContext;
 use Trama\Data\Model;
+use Trama\Screen\Block\Block;
 use Trama\Screen\Block\BlockFactory;
-use Trama\Screen\Block\TableBlock;
 
 /**
  * One screen of a panel, extended by a project. Every screen is a page: a
@@ -28,7 +28,7 @@ abstract class Page
      * The content of the page: its blocks, in the order they are drawn.
      *
      * @param  DataContext<Model>  $context
-     * @return list<TableBlock>
+     * @return list<Block>
      */
     abstract public function blocks(BlockFactory $block, DataContext $context): array;
 }

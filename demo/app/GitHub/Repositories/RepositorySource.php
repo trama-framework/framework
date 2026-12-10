@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GitHub\Repositories;
 
 use App\GitHub\GitHubApiContract;
+use Trama\Data\Api\ApiConfig;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\DataContext;
@@ -25,56 +26,66 @@ use Trama\Data\Payload;
  */
 final class RepositorySource extends ApiSource
 {
-    /** The owner of this list, while it is asked: null for every repository, or an organisation. */
-    private ?string $organisation = null;
-
     protected function apiContract(): string
     {
         return GitHubApiContract::class;
     }
 
-    protected function path(DataContext $context): ?string
-    {
-        return $this->organisation === null ? '/user/repos' : '/orgs/'.rawurlencode($this->organisation).'/repos';
-    }
-
     /**
      * GitHub sorts this list by words of its own: "full_name", which the
      * name of the column already is, and "pushed", which is not "pushed_at".
+     * The owner of an organisation is in the address of the list, not in its
+     * query.
+     */
+    protected function config(ApiConfig $config): ApiConfig
+    {
+        $config->model->sortableAs(['pushedAt' => 'pushed']);
+        $config->request->url->filtersInPath('owner');
+
+        return $config;
+    }
+
+    protected function path(DataContext $context, ?Criteria $criteria): ?string
+    {
+        $owner = $criteria?->filter('owner');
+
+        return $owner === null ? '/user/repos' : '/orgs/'.rawurlencode((string) $owner).'/repos';
+    }
+
+    /**
      * The owner is not a filter of GitHub: it says which list is asked. To
      * tell the person from an organisation, GitHub is asked who the person
-     * is, once, only when an owner is chosen.
+     * is, once, only when an owner is chosen. The person's own are their
+     * list with "affiliation=owner"; an organisation's are its list, whose
+     * "visibility" is called "type" and is "all" when none is chosen.
      */
     public function list(Criteria $criteria): ModelCollection
     {
         $filters = $criteria->filters;
-        $owner = $filters['owner'] ?? null;
+        $owner = $criteria->filter('owner');
         unset($filters['owner']);
 
-        if (is_string($owner) && $owner !== '') {
+        if (is_string($owner)) {
             if ($owner === ($this->api->getOne('/user')->attributes['login'] ?? null)) {
                 $filters['affiliation'] = 'owner';
             } else {
-                $this->organisation = $owner;
+                // In the address, not in the query: path() reads it from here.
+                $filters['owner'] = $owner;
                 $visibility = $filters['visibility'] ?? null;
                 unset($filters['visibility']);
                 $filters['type'] = is_string($visibility) ? $visibility : 'all';
             }
         }
 
-        try {
-            return parent::list(new Criteria(
-                filters: $filters,
-                orderBy: $criteria->orderBy === 'pushedAt' ? 'pushed' : $criteria->orderBy,
-                orderDir: $criteria->orderDir,
-                page: $criteria->page,
-                pageSize: $criteria->pageSize,
-                parentModel: $criteria->parentModel,
-                cursor: $criteria->cursor,
-            ));
-        } finally {
-            $this->organisation = null;
-        }
+        return parent::list(new Criteria(
+            filters: $filters,
+            orderBy: $criteria->orderBy,
+            orderDir: $criteria->orderDir,
+            page: $criteria->page,
+            pageSize: $criteria->pageSize,
+            parentModel: $criteria->parentModel,
+            cursor: $criteria->cursor,
+        ));
     }
 
     protected function toModel(Payload $payload): Repository

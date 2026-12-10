@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Trama\Tests\Fixtures\Data;
 
 use Trama\Data\ApiSource;
+use Trama\Data\Criteria;
 use Trama\Data\DataContext;
 use Trama\Data\Payload;
 
 /** @extends ApiSource<Customer> */
 final class CustomerSource extends ApiSource
 {
-    protected function path(DataContext $context): ?string
+    protected function path(DataContext $context, ?Criteria $criteria): ?string
     {
         return '/customers';
     }

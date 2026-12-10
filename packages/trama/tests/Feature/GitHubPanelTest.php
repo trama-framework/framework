@@ -124,9 +124,9 @@ it('asks GitHub with its token in a header, the media type and the version of th
             'Accept' => 'application/vnd.github+json',
             'X-GitHub-Api-Version' => '2026-03-10',
         ])
-        // Nothing secret goes in a query: nothing is hidden. And GitHub answers at most 100 records in a page.
-        ->and($contract->config(new ApiConfig)->query->resolvedHidden())->toBe([])
-        ->and($contract->config(new ApiConfig)->pagination->resolvedLargestSize())->toBe(100);
+        // Nothing secret goes in a query: nothing is hidden. A list asked with no size asks for 100, the most GitHub answers.
+        ->and($contract->config(new ApiConfig)->request->url->resolvedHiddenKeys())->toBe([])
+        ->and($contract->config(new ApiConfig)->request->resolvedPageSize())->toBe(100);
 });
 
 it('asks for a list the way GitHub names things: each filter under its name, sort and direction, per_page, and the page the answer before gave', function (): void {
@@ -307,7 +307,8 @@ it('opens the repositories at their address, with the menu, the sorts, the filte
         ->toContain('rel="next" wire:click="goToCursor(&quot;2&quot;)"')
         ->not->toContain('fi-pagination-items', 'results');
 
-    expect(askedOfGitHub('/user/repos'))->toBe([['per_page' => '25']]);
+    // The ones pushed to last first, ten at a time: the order and the size the table starts with.
+    expect(askedOfGitHub('/user/repos'))->toBe([['sort' => 'pushed', 'direction' => 'desc', 'per_page' => '10']]);
 
     // The page a link names: its cursor is the number GitHub gave.
     $middle = seen('/github/repositories?cursor=2');
@@ -319,7 +320,7 @@ it('opens the repositories at their address, with the menu, the sorts, the filte
     $private = seen('/github/repositories?filter[visibility]=private&sort=pushedAt&dir=desc');
 
     expect($private)->toContain('acme-ana/notes', 'acme/warp')->not->toContain('acme/loom', 'goToCursor')
-        ->and(askedOfGitHub('/user/repos')[2])->toBe(['visibility' => 'private', 'sort' => 'pushed', 'direction' => 'desc', 'per_page' => '25']);
+        ->and(askedOfGitHub('/user/repos')[2])->toBe(['visibility' => 'private', 'sort' => 'pushed', 'direction' => 'desc', 'per_page' => '10']);
 });
 
 it('opens the issues on the open ones, with the pull requests said to be so, and asks for all of them once cleared', function (): void {

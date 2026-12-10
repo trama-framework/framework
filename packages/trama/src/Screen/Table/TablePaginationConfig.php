@@ -7,33 +7,20 @@ namespace Trama\Screen\Table;
 use Trama\ConfigException;
 
 /**
- * The choices about the pages of a table, in its configuration.
+ * The choices about the pages a person sees of a table, in its configuration:
+ * whether they move between them, and the sizes they may choose.
  */
 final class TablePaginationConfig
 {
-    private int $size = 25;
-
     private bool $controls = true;
 
     /** @var list<int> */
     private array $sizes = [];
 
-    /** How many records a page has. The source is asked for pages of this size. The default is 25. */
-    public function size(int $records): static
-    {
-        if ($records < 1) {
-            throw new ConfigException("A page of a table has at least 1 record, and it was given {$records}.");
-        }
-
-        $this->size = $records;
-
-        return $this;
-    }
-
     /**
      * The sizes of a page the person may choose, at the foot of the table,
      * before the line that says what is shown: [10, 25, 50, 100]. The size
-     * given by size() is one of them. The choice is kept in the address of
+     * of a page of the table, $config->request->pageSize(), is one of them. The choice is kept in the address of
      * the page. Without sizes, the person does not choose.
      *
      * @param  list<int>  $records
@@ -72,12 +59,6 @@ final class TablePaginationConfig
         $this->controls = false;
 
         return $this;
-    }
-
-    /** How many records a page has. */
-    public function resolvedSize(): int
-    {
-        return $this->size;
     }
 
     /**

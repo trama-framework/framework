@@ -1353,8 +1353,14 @@
         animation: var(--animate-pulse);
     }
 
+    /*
+     * A width of its own, not a share of the value: a value in the center or
+     * at the right is as wide as what it holds, and a share of that is
+     * nothing.
+     */
     .trama-display .trama-skeleton-bar {
-        width: min(100%, 10rem);
+        width: 10rem;
+        max-width: 100%;
     }
 
     .trama-skeleton-input {

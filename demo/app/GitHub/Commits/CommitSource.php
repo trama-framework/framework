@@ -6,6 +6,7 @@ namespace App\GitHub\Commits;
 
 use App\GitHub\GitHubApiContract;
 use DateTimeZone;
+use Trama\Data\Api\ApiConfig;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\DataContext;
@@ -22,34 +23,36 @@ use Trama\Data\Payload;
  */
 final class CommitSource extends ApiSource
 {
-    private ?string $repository = null;
-
     protected function apiContract(): string
     {
         return GitHubApiContract::class;
     }
 
-    protected function path(DataContext $context): ?string
+    /** The repository is not a filter of GitHub: it is in the address of the list. */
+    protected function config(ApiConfig $config): ApiConfig
     {
-        return $this->repository === null ? null : '/repos/'.implode('/', array_map(rawurlencode(...), explode('/', $this->repository, 2))).'/commits';
+        $config->request->url->filtersInPath('repository');
+
+        return $config;
     }
 
-    /** The repository is not a filter of GitHub: it is in the address of the list. */
+    protected function path(DataContext $context, ?Criteria $criteria): ?string
+    {
+        $repository = $criteria?->filter('repository');
+
+        return $repository === null ? null : '/repos/'.implode('/', array_map(rawurlencode(...), explode('/', (string) $repository, 2))).'/commits';
+    }
+
+    /** With no repository chosen there is nothing to ask. Nothing but the repository is a filter of this list. */
     public function list(Criteria $criteria): ModelCollection
     {
-        $repository = $criteria->filters['repository'] ?? null;
+        $repository = $criteria->filter('repository');
 
         if (! is_string($repository) || ! str_contains($repository, '/')) {
             return new ModelCollection([]);
         }
 
-        $this->repository = $repository;
-
-        try {
-            return parent::list(new Criteria(pageSize: $criteria->pageSize, cursor: $criteria->cursor));
-        } finally {
-            $this->repository = null;
-        }
+        return parent::list(new Criteria(filters: ['repository' => $repository], pageSize: $criteria->pageSize, cursor: $criteria->cursor));
     }
 
     protected function toModel(Payload $payload): Commit

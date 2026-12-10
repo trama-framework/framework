@@ -146,7 +146,7 @@ abstract class Authenticator
     {
         $request = $this->http
             ->baseUrl($this->baseUrl())
-            ->timeout($this->resolvedConfig()->calls->resolvedTimeout())
+            ->timeout($this->resolvedConfig()->request->resolvedTimeout())
             ->withoutRedirecting();
 
         return $this->recording === null

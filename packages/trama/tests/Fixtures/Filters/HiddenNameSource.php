@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Tests\Fixtures\Filters;
 
 use Trama\Data\ApiSource;
+use Trama\Data\Criteria;
 use Trama\Data\DataContext;
 use Trama\Data\Payload;
 use Trama\Tests\Fixtures\Data\Group;
@@ -21,7 +22,7 @@ final class HiddenNameSource extends ApiSource
         return HiddenNameContract::class;
     }
 
-    protected function path(DataContext $context): ?string
+    protected function path(DataContext $context, ?Criteria $criteria): ?string
     {
         return '/customers';
     }

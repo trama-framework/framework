@@ -26,4 +26,15 @@ final readonly class Criteria
         public ?Model $parentModel = null,
         public ?string $cursor = null,
     ) {}
+
+    /**
+     * The value of a filter, or null when it is blank: not given, null, or
+     * an empty text.
+     */
+    public function filter(string $name): string|int|float|bool|null
+    {
+        $value = $this->filters[$name] ?? null;
+
+        return $value === '' ? null : $value;
+    }
 }

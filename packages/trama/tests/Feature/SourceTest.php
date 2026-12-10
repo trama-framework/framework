@@ -6,6 +6,7 @@ use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Trama\Data\Api\ApiConfig;
 use Trama\Data\Api\Apis;
 use Trama\Data\Api\NotFoundException;
 use Trama\Data\ApiSource;
@@ -127,7 +128,7 @@ it('says what to write when a source has no path', function (): void {
 it('names the attribute when the API does not answer what the model needs', function (): void {
     $source = new class(apis()) extends ApiSource
     {
-        protected function path(DataContext $context): ?string
+        protected function path(DataContext $context, ?Criteria $criteria): ?string
         {
             return '/customers';
         }
@@ -145,14 +146,16 @@ it('names the attribute when the API does not answer what the model needs', func
 it('leaves the names alone when a source says so', function (): void {
     $source = new class(apis()) extends ApiSource
     {
-        protected function path(DataContext $context): ?string
+        protected function path(DataContext $context, ?Criteria $criteria): ?string
         {
             return '/customers';
         }
 
-        protected function autoConvertToSnakeCase(): bool
+        protected function config(ApiConfig $config): ApiConfig
         {
-            return false;
+            $config->model->withoutSnakeCase();
+
+            return $config;
         }
 
         protected function toModel(Payload $payload): Group

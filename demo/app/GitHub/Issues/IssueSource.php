@@ -6,6 +6,7 @@ namespace App\GitHub\Issues;
 
 use App\GitHub\GitHubApiContract;
 use DateTimeZone;
+use Trama\Data\Api\ApiConfig;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\DataContext;
@@ -29,19 +30,27 @@ final class IssueSource extends ApiSource
         return GitHubApiContract::class;
     }
 
-    /** The repository of this list, while it is asked: null for the issues of every repository. */
-    private ?string $repository = null;
-
-    protected function path(DataContext $context): ?string
+    /** The repository is not a filter of GitHub: it is in the address. GitHub sorts by "updated", which is not "updated_at". */
+    protected function config(ApiConfig $config): ApiConfig
     {
-        return $this->repository === null ? '/issues' : '/repos/'.implode('/', array_map(rawurlencode(...), explode('/', $this->repository, 2))).'/issues';
+        $config->request->url->filtersInPath('repository');
+        $config->model->sortableAs(['updatedAt' => 'updated']);
+
+        return $config;
+    }
+
+    protected function path(DataContext $context, ?Criteria $criteria): ?string
+    {
+        $repository = $criteria?->filter('repository');
+
+        return $repository === null ? '/issues' : '/repos/'.implode('/', array_map(rawurlencode(...), explode('/', (string) $repository, 2))).'/issues';
     }
 
     /**
      * For GitHub, saying nothing is not asking for everything: with no
      * "state" it answers the open ones, and with no "filter" the ones
      * assigned to the person. So a filter the person left blank is sent as
-     * "all". And it sorts by "updated", which is not "updated_at".
+     * "all".
      *
      * GET /issues cannot be narrowed to one repository. With a repository
      * chosen, the list is GET /repos/{owner}/{repo}/issues, which has the
@@ -52,11 +61,12 @@ final class IssueSource extends ApiSource
     public function list(Criteria $criteria): ModelCollection
     {
         $filters = ['filter' => 'all', 'state' => 'all', ...$criteria->filters];
-        $repository = $filters['repository'] ?? null;
+        $repository = $criteria->filter('repository');
         unset($filters['repository']);
 
-        if (is_string($repository) && $repository !== '' && str_contains($repository, '/')) {
-            $this->repository = $repository;
+        if (is_string($repository) && str_contains($repository, '/')) {
+            // In the address, not in the query: path() reads it from here.
+            $filters['repository'] = $repository;
             $whose = $filters['filter'];
             unset($filters['filter']);
 
@@ -67,19 +77,15 @@ final class IssueSource extends ApiSource
             }
         }
 
-        try {
-            return parent::list(new Criteria(
-                filters: $filters,
-                orderBy: $criteria->orderBy === 'updatedAt' ? 'updated' : $criteria->orderBy,
-                orderDir: $criteria->orderDir,
-                page: $criteria->page,
-                pageSize: $criteria->pageSize,
-                parentModel: $criteria->parentModel,
-                cursor: $criteria->cursor,
-            ));
-        } finally {
-            $this->repository = null;
-        }
+        return parent::list(new Criteria(
+            filters: $filters,
+            orderBy: $criteria->orderBy,
+            orderDir: $criteria->orderDir,
+            page: $criteria->page,
+            pageSize: $criteria->pageSize,
+            parentModel: $criteria->parentModel,
+            cursor: $criteria->cursor,
+        ));
     }
 
     protected function toModel(Payload $payload): Issue

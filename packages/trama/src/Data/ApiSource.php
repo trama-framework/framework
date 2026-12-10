@@ -6,6 +6,8 @@ namespace Trama\Data;
 
 use ReflectionClass;
 use Trama\Data\Api\Api;
+use Trama\Data\Api\ApiConfig;
+use Trama\Data\Api\ApiConfigs;
 use Trama\Data\Api\ApiContract;
 use Trama\Data\Api\ApiList;
 use Trama\Data\Api\ApiRecord;
@@ -31,7 +33,7 @@ abstract class ApiSource extends Source
      * that API.
      */
     protected Api $api {
-        get => $this->apis->of($this->apiContract());
+        get => $this->apis->of($this->apiContract(), $this->config(...));
     }
 
     public function __construct(private readonly Apis $apis) {}
@@ -47,12 +49,26 @@ abstract class ApiSource extends Source
     /**
      * The address of the records, such as "/customers". For records nested in
      * another one, it is written with the parent: "/orders/{$context->parentModel->id}/items".
+     * A list hands it its criteria, so a filter named in
+     * $config->request->url->filtersInPath() can be read here with
+     * $criteria?->filter('owner'); one record, read with find(), hands null.
      *
      * @param  DataContext<Model>  $context
+     * @param  ?Criteria  $criteria  the criteria of a list, as they were asked, or null when one record is read
      */
-    protected function path(DataContext $context): ?string
+    protected function path(DataContext $context, ?Criteria $criteria): ?string
     {
         return null;
+    }
+
+    /**
+     * The choices of this source: it receives what its contract filled, and
+     * changes what its endpoint has different. A choice may be written in
+     * either; the source wins. By default it changes nothing.
+     */
+    protected function config(ApiConfig $config): ApiConfig
+    {
+        return $config;
     }
 
     /**
@@ -63,15 +79,6 @@ abstract class ApiSource extends Source
     protected function apiContract(): string
     {
         return TramaApiContract::class;
-    }
-
-    /**
-     * Whether names are translated between the camelCase of the project and
-     * the snake_case of the API, on the way out and on the way in.
-     */
-    protected function autoConvertToSnakeCase(): bool
-    {
-        return true;
     }
 
     /**
@@ -90,14 +97,20 @@ abstract class ApiSource extends Source
     }
 
     /**
-     * The most records the API of this source answers in one page, as its
-     * contract says.
+     * The configuration of a source class, with no source built: what its
+     * contract filled, changed by the config() of the source. config() reads
+     * nothing of the source but the configuration it receives.
      *
-     * @internal Read by a select that takes its options from this source.
+     * @internal Read by a table, for the order its list starts in.
+     *
+     * @param  class-string<self<Model>>  $sourceClass
+     * @param  ApiConfig  $contract  the configuration of its contract, as its contract filled it
      */
-    final public function largestPageSize(): int
+    final public static function configOf(string $sourceClass, ApiConfig $contract): ApiConfig
     {
-        return $this->api->largestPageSize();
+        $source = new ReflectionClass($sourceClass)->newInstanceWithoutConstructor();
+
+        return (new ApiConfigs)->ofSource($contract, $source->config(...), $sourceClass);
     }
 
     /**
@@ -107,9 +120,9 @@ abstract class ApiSource extends Source
      */
     public function list(Criteria $criteria): ModelCollection
     {
-        $path = $this->path($this->context($criteria)) ?? throw SourceException::hasNoPath(static::class, 'list');
+        $path = $this->path($this->context($criteria), $criteria) ?? throw SourceException::hasNoPath(static::class, 'list');
 
-        return $this->collectionFrom($this->api->getPaginated($path, $this->withTheNamesOfTheApi($criteria)));
+        return $this->collectionFrom($this->api->getPaginated($path, $this->forTheApi($criteria)));
     }
 
     /**
@@ -119,7 +132,7 @@ abstract class ApiSource extends Source
      */
     public function find(string $id, Criteria $criteria): Model
     {
-        $path = $this->path($this->context($criteria)) ?? throw SourceException::hasNoPath(static::class, 'find');
+        $path = $this->path($this->context($criteria), null) ?? throw SourceException::hasNoPath(static::class, 'find');
 
         return $this->modelFrom($this->api->getOne($path.'/'.rawurlencode($id)));
     }
@@ -132,7 +145,7 @@ abstract class ApiSource extends Source
     protected function modelFrom(ApiRecord $record): Model
     {
         return $this->toModel(new Payload(
-            $this->autoConvertToSnakeCase() ? Names::keysToCamelCase($record->attributes) : $record->attributes,
+            $this->api->config()->model->convertsToSnakeCase() ? Names::keysToCamelCase($record->attributes) : $record->attributes,
             new Meta($record->version, $record->can),
         ));
     }
@@ -159,25 +172,36 @@ abstract class ApiSource extends Source
         return new DataContext($this->apis->session, parentModel: $criteria->parentModel);
     }
 
-    /** The filters and the order of the criteria, under the names the API uses. */
-    private function withTheNamesOfTheApi(Criteria $criteria): Criteria
+    /**
+     * The criteria as the API is asked them: the size and the order the
+     * configuration gives when the criteria say none, the filters that go in
+     * the address taken out of the query, and every name under the one the
+     * API uses. The field of an order is translated by sortableAs(), or
+     * converted as any name is.
+     */
+    private function forTheApi(Criteria $criteria): Criteria
     {
-        if (! $this->autoConvertToSnakeCase()) {
-            return $criteria;
-        }
-
+        $config = $this->api->config();
+        $snakeCase = $config->model->convertsToSnakeCase();
+        $inPath = $config->request->url->resolvedFiltersInPath();
         $filters = [];
 
         foreach ($criteria->filters as $name => $value) {
-            $filters[Names::toSnakeCase($name)] = $value;
+            if (! in_array($name, $inPath, true)) {
+                $filters[$snakeCase ? Names::toSnakeCase($name) : $name] = $value;
+            }
         }
+
+        [$orderBy, $orderDir] = $criteria->orderBy !== null
+            ? [$criteria->orderBy, $criteria->orderDir]
+            : ($config->request->resolvedSortBy() ?? [null, $criteria->orderDir]);
 
         return new Criteria(
             $filters,
-            $criteria->orderBy === null ? null : Names::toSnakeCase($criteria->orderBy),
-            $criteria->orderDir,
+            $orderBy === null ? null : ($config->model->resolvedSortableAs()[$orderBy] ?? ($snakeCase ? Names::toSnakeCase($orderBy) : $orderBy)),
+            $orderDir,
             $criteria->page,
-            $criteria->pageSize,
+            $criteria->pageSize ?? $config->request->resolvedPageSize(),
             $criteria->parentModel,
             $criteria->cursor,
         );

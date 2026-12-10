@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Trama\Data\SortDirection;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Table\ColumnFactory;
+use Trama\Screen\Table\TableConfig;
 use Trama\Screen\VerticalAlignment;
+use Trama\Tests\Fixtures\Configured\SortedTable;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
 use Trama\Tests\Fixtures\Layout\LayoutPanel;
@@ -213,4 +216,15 @@ it('draws a value with no avatar, and a cell with none, as before: one text, no 
 
     expect(app(DisplayRenderer::class)->render([$display->value('Name', 'Ada')])->render())->toContain('<dd class="trama-display-text trama-display-size-medium trama-display-weight-normal trama-display-color-default">Ada</dd>')
         ->and(aTableOf([$column->text('name')], [['id' => '1', 'name' => 'Ada']]))->toContain('<div class="fi-ta-text fi-ta-text-item fi-size-sm">Ada</div>')->not->toContain('trama-with-avatar');
+});
+
+it('draws in the skeleton of a table that loads apart the arrow of the order it starts in', function (): void {
+    config()->set('sorted-table', fn (TableConfig $config): TableConfig => tap($config, fn () => $config->request->sortBy('createdAt', SortDirection::Descending)));
+    config()->set('layout-blocks', static fn ($block): array => [$block->table(SortedTable::class)]);
+
+    $html = (string) $this->get('/layout/any')->assertOk()->getContent();
+
+    expect($html)->toContain('trama-skeleton')
+        ->toMatch('#<th scope="col" class="fi-ta-header-cell fi-ta-header-cell-sorted">\s*(?:<!--\[if BLOCK\]><!\[endif\]-->)?<span class="fi-ta-header-cell-sort-btn">Created at#')
+        ->toMatch('#<th scope="col" class="fi-ta-header-cell">\s*(?:<!--\[if BLOCK\]><!\[endif\]-->)?<span class="fi-ta-header-cell-sort-btn">Name#');
 });

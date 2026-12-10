@@ -7,12 +7,12 @@ namespace Trama\Tests\Fixtures\Configured;
 use Trama\Data\Api\ApiConfig;
 use Trama\Data\Api\TramaApiContract;
 
-/** An API that answers at most seven records in a page. */
+/** An API whose lists are asked seven records at a time, when whoever asks says no size. */
 final class SmallPagesContract extends TramaApiContract
 {
     public function config(ApiConfig $config): ApiConfig
     {
-        $config->pagination->largestSize(7);
+        $config->request->pageSize(7);
 
         return $config;
     }

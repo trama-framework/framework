@@ -6,6 +6,7 @@ namespace App\GitHub\Organisations;
 
 use App\GitHub\GitHubApiContract;
 use Trama\Data\ApiSource;
+use Trama\Data\Criteria;
 use Trama\Data\DataContext;
 use Trama\Data\Payload;
 
@@ -23,7 +24,7 @@ final class OrganisationSource extends ApiSource
         return GitHubApiContract::class;
     }
 
-    protected function path(DataContext $context): ?string
+    protected function path(DataContext $context, ?Criteria $criteria): ?string
     {
         return '/user/orgs';
     }

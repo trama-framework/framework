@@ -346,7 +346,8 @@ it('changes the size of a page of the repositories: from the first page, in the 
     $page->back();
     untilTheFirstRowIs($page, 'acme/shuttle');
 
-    expect($page->script('document.querySelector("#size").value'))->toBe('25');
+    // Back to the size the table gives.
+    expect($page->script('document.querySelector("#size").value'))->toBe('10');
 
     $page->assertNoJavaScriptErrors();
 });

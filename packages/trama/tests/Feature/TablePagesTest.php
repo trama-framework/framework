@@ -661,8 +661,8 @@ it('builds an empty state from a title, and adds a description and an icon to it
 });
 
 it('has pages of 25 records until a table says otherwise in config()', function (): void {
-    expect((new CustomerTable)->config(new TableConfig)->pagination->resolvedSize())->toBe(25)
-        ->and((new EventTable)->config(new TableConfig)->pagination->resolvedSize())->toBe(10);
+    expect((new CustomerTable)->config(new TableConfig)->request->resolvedPageSize())->toBe(25)
+        ->and((new EventTable)->config(new TableConfig)->request->resolvedPageSize())->toBe(10);
 });
 
 // Guarded, and with nothing of a record in its state

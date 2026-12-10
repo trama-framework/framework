@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Events;
 
 use Trama\Data\ApiSource;
+use Trama\Data\Criteria;
 use Trama\Data\DataContext;
 use Trama\Data\Payload;
 
@@ -16,7 +17,7 @@ use Trama\Data\Payload;
  */
 final class EventSource extends ApiSource
 {
-    protected function path(DataContext $context): ?string
+    protected function path(DataContext $context, ?Criteria $criteria): ?string
     {
         return '/events';
     }

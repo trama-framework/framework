@@ -53,7 +53,7 @@ final class IssueTable extends Table
 
     public function config(TableConfig $config): TableConfig
     {
-        $config->pagination->size(10);
+        $config->request->pageSize(10);
         $config->pagination->sizes([10, 25, 50, 100]);
 
         return $config;

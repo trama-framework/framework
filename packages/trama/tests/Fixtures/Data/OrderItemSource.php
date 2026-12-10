@@ -17,7 +17,7 @@ use Trama\Data\Payload;
  */
 final class OrderItemSource extends ApiSource
 {
-    protected function path(DataContext $context): ?string
+    protected function path(DataContext $context, ?Criteria $criteria): ?string
     {
         return "/orders/{$context->parentModel?->id}/items";
     }

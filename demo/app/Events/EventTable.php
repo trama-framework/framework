@@ -30,7 +30,7 @@ final class EventTable extends Table
 
     public function config(TableConfig $config): TableConfig
     {
-        $config->pagination->size(20);
+        $config->request->pageSize(20);
 
         return $config;
     }

@@ -488,7 +488,7 @@ it('keeps the first row of a table where its skeleton drew it, with the labels o
         return Http::response(['items' => [['id' => '1', 'name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'blocked' => false, 'billing_address' => ['zip_code' => '1', 'street' => 'S', 'city' => 'Lisbon'], 'group' => null, 'created_at' => '2026-01-01T09:00:00Z']], '_meta' => ['pagination' => ['total' => 1, 'page' => 1, 'page_size' => 10, 'total_pages' => 1]]]);
     }]);
     config()->set('sized-table', static function (TableConfig $config) use ($inside): TableConfig {
-        $config->pagination->size(10);
+        $config->request->pageSize(10);
 
         if ($inside) {
             $config->filters->applyOnChange()->labelsInside();
@@ -620,6 +620,41 @@ it('places a value in the center of its room, its avatar with its text, and each
         // At the right: the text and the label end where the room ends.
         ->and(abs($placed[2]['end'] - $placed[2]['room'][1]))->toBeLessThan(1)
         ->and(abs($placed[2]['label'][1] - $placed[2]['room'][1]))->toBeLessThan(1);
+
+    $page->assertNoJavaScriptErrors();
+});
+
+it('draws the grey bar of a value that loads where its text will be, at the left, in the center and at the right, with the width it has at the left', function (): void {
+    Http::fake(['*/customers/1*' => function () {
+        usleep(1_500_000);
+
+        return Http::response(['id' => '1', 'name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'blocked' => false, 'billing_address' => ['zip_code' => '1', 'street' => 'S', 'city' => 'Lisbon'], 'group' => null, 'created_at' => '2026-01-01T09:00:00Z']);
+    }]);
+    config()->set('layout-blocks', static fn ($block): array => [
+        $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
+            $block->columns([
+                $display->value('At the left', $customer?->name),
+                $display->value('In the center', $customer?->name)->horizontalAlignment(HorizontalAlignment::Center),
+                $display->value('At the right', $customer?->name)->horizontalAlignment(HorizontalAlignment::Right),
+            ]),
+        ])->record(CustomerSource::class, '1'),
+    ]);
+
+    $page = openTheLayout('/layout/any');
+    until($page, 'document.querySelectorAll(".trama-display.trama-skeleton .trama-skeleton-bar").length === 3', 'the skeleton of the display');
+
+    $bars = $page->script('[...document.querySelectorAll(".trama-display-value")].map((value) => { const room = value.getBoundingClientRect(); const bar = value.querySelector(".trama-skeleton-bar").getBoundingClientRect(); return { width: bar.width, height: bar.height, left: bar.left - room.left, right: room.right - bar.right } })');
+
+    expect($bars)->toHaveCount(3)
+        // The same bar in the three: as wide as at the left, and as tall as a line, never a thin line.
+        ->and(abs($bars[1]['width'] - $bars[0]['width']))->toBeLessThan(1)
+        ->and(abs($bars[2]['width'] - $bars[0]['width']))->toBeLessThan(1)
+        ->and($bars[0]['width'])->toBeGreaterThan(100)
+        ->and($bars[0]['height'])->toBeGreaterThan(10)
+        // Where the text will be: at the left, in the center, at the right of the room of the value.
+        ->and($bars[0]['left'])->toBeLessThan(1)
+        ->and(abs($bars[1]['left'] - $bars[1]['right']))->toBeLessThan(2)
+        ->and($bars[2]['right'])->toBeLessThan(1);
 
     $page->assertNoJavaScriptErrors();
 });

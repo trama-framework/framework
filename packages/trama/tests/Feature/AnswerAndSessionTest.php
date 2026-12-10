@@ -246,7 +246,7 @@ it('has no summary for a call that failed, for one that was not answered, and fo
     {
         public function config(ApiConfig $config): ApiConfig
         {
-            $config->calls->readRetries(0);
+            $config->request->readRetries(0);
 
             return $config;
         }

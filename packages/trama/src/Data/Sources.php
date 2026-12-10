@@ -37,6 +37,11 @@ final readonly class Sources
             throw new LogicException("[{$class}] is not a source. A source extends ApiSource, or Source when its records do not come from an API.");
         }
 
+        // A choice a source still writes as a method of its own is never left to silence: Trama would not call it.
+        if (is_subclass_of($class, ApiSource::class) && method_exists($class, 'autoConvertToSnakeCase')) {
+            throw new LogicException("The source [{$class}] has autoConvertToSnakeCase(), which Trama no longer calls. Write the choice in config(ApiConfig \$config): \$config->model->withoutSnakeCase(), when the API uses the names of the model.");
+        }
+
         return $this->instantiator->makeFor(
             $class,
             new Apis($this->instantiator, $this->http, $this->translator, $session, $recording, $class),

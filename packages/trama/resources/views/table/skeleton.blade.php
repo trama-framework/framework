@@ -40,9 +40,9 @@
                     <thead>
                         <tr>
 @foreach ($data->columns as $column)
-<th scope="col" class="fi-ta-header-cell">
+<th scope="col" @class(['fi-ta-header-cell', 'fi-ta-header-cell-sorted' => $column['sorted'] !== null])>
 @if ($column['sortable'])
-<span class="fi-ta-header-cell-sort-btn">{{ $column['label'] }} {{ generate_icon_html(Heroicon::ChevronDown) }}</span>
+<span class="fi-ta-header-cell-sort-btn">{{ $column['label'] }} {{ generate_icon_html($column['sorted'] === \Trama\Data\SortDirection::Ascending ? Heroicon::ChevronUp : Heroicon::ChevronDown) }}</span>
 @else
 {{ $column['label'] }}
 @endif

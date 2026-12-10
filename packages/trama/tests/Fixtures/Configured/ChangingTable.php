@@ -20,7 +20,7 @@ final class ChangingTable extends Table
 
     public function config(TableConfig $config): TableConfig
     {
-        $config->pagination->size(5);
+        $config->request->pageSize(5);
         $config->filters->applyOnChange();
 
         return $config;

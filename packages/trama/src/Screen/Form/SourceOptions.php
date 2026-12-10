@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use LogicException;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\UnauthenticatedException;
-use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\CursorPagination;
 use Trama\Data\Model;
@@ -20,8 +19,8 @@ use Trama\Data\Source;
 
 /**
  * Reads the options of a select from its source: one call, for the first
- * page, as large as the API of the source answers, or 100 for a source that
- * does not speak to an API. It never follows the pages.
+ * page, at the page size its source says, or with no size, for the API to
+ * answer its own default. It never follows the pages.
  *
  * What a source answered is kept with the request, and with nothing else: two
  * selects of one request that ask the same source share one call, and the next
@@ -34,9 +33,6 @@ final readonly class SourceOptions
 {
     /** The name, among the attributes of a request, of what the sources of its selects answered. */
     private const string KEPT = 'trama.select-options';
-
-    /** The page a source that does not speak to an API is asked for. */
-    private const int SIZE_OF_A_SOURCE = 100;
 
     public function __construct(private Translator $translator) {}
 
@@ -56,15 +52,15 @@ final readonly class SourceOptions
             return;
         }
 
-        $size = $source instanceof ApiSource ? $source->largestPageSize() : self::SIZE_OF_A_SOURCE;
-        $key = $scope.'|'.$from->sourceClass.'|'.$size;
+        $key = $scope.'|'.$from->sourceClass;
 
         /** @var array<string, ModelCollection<Model>|false> $kept */
         $kept = (array) $request->attributes->get(self::KEPT, []);
 
         if (! array_key_exists($key, $kept)) {
             try {
-                $kept[$key] = $source->list(new Criteria(pageSize: $size));
+                // No size: the source asks with its own, or with none.
+                $kept[$key] = $source->list(new Criteria);
             } catch (UnauthenticatedException $refused) {
                 throw $refused;
             } catch (ApiException) {

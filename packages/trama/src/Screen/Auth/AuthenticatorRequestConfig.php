@@ -7,10 +7,10 @@ namespace Trama\Screen\Auth;
 use Trama\ConfigException;
 
 /**
- * The choices about the calls an authenticator makes to the API of the login,
+ * The choices about what goes in a call an authenticator makes to the API of the login,
  * in its configuration.
  */
-final class AuthenticatorCallsConfig
+final class AuthenticatorRequestConfig
 {
     private int $timeout = 10;
 

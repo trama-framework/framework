@@ -7,14 +7,14 @@ namespace Trama\Screen\Auth;
 /**
  * The choices of an authenticator, each with its default set. An
  * authenticator receives it in config(), changes what it wants different, and
- * returns it. The choices are grouped by what they are about: the calls to the
- * API of the login, the session the login makes, and the form of a login made
+ * returns it. The choices are grouped by what they are about: what goes in a
+ * call to the API of the login, the session the login makes, and the form of a login made
  * on the panel.
  */
 final class AuthenticatorConfig
 {
-    /** How long a call to the API of the login waits. */
-    public readonly AuthenticatorCallsConfig $calls;
+    /** What goes in a call to the API of the login: how long it waits. */
+    public readonly AuthenticatorRequestConfig $request;
 
     /** When the token of a session is exchanged. */
     public readonly AuthenticatorSessionConfig $session;
@@ -29,7 +29,7 @@ final class AuthenticatorConfig
      */
     public function __construct(int $refreshWhenSecondsLeft = 300)
     {
-        $this->calls = new AuthenticatorCallsConfig;
+        $this->request = new AuthenticatorRequestConfig;
         $this->session = new AuthenticatorSessionConfig($refreshWhenSecondsLeft);
         $this->form = new AuthenticatorFormConfig;
     }

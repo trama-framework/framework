@@ -151,7 +151,7 @@ it('throws when the API does not answer at all', function (): void {
 
         public function config(ApiConfig $config): ApiConfig
         {
-            $config->calls->timeout(1);
+            $config->request->timeout(1);
 
             return $config;
         }
@@ -204,7 +204,7 @@ it('does not try again when the contract turns it off', function (): void {
 
         public function config(ApiConfig $config): ApiConfig
         {
-            $config->calls->readRetries(0);
+            $config->request->readRetries(0);
 
             return $config;
         }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
+use Trama\Data\SortDirection;
+
 /**
  * What the skeleton of a table receives: the header and the filters it will
  * have, and how many grey rows stand in for its records.
@@ -13,7 +15,7 @@ namespace Trama\Screen\Table;
 final readonly class TableSkeletonViewData
 {
     /**
-     * @param  list<array{label: string, sortable: bool}>  $columns  a sortable column is drawn with its arrow, as it will be
+     * @param  list<array{label: string, sortable: bool, sorted: ?SortDirection}>  $columns  a sortable column is drawn with its arrow, as it will be, the one the list starts sorted by in its direction
      * @param  list<string>  $filters  the label of each filter
      * @param  bool  $footer  whether the controls of the pages will be under the rows
      * @param  string  $loading  what a reader of the screen hears while the table loads

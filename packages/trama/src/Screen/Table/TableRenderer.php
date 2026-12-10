@@ -122,15 +122,16 @@ final readonly class TableRenderer
      * @param  bool  $labelsInside  whether the labels of the filters stand inside their boxes
      * @param  bool  $actions  whether "Apply" stands under the filters: when they do not apply as they change
      * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left: top, center or bottom
+     * @param  ?string  $sortedBy  the column the list will be sorted by, whose arrow is drawn as it will be, or null
      */
-    public function skeleton(array $columns, int $rows, array $filters, bool $footer, string $loading, bool $labelsInside = false, bool $actions = false, string $verticalAlignment = 'top'): View
+    public function skeleton(array $columns, int $rows, array $filters, bool $footer, string $loading, bool $labelsInside = false, bool $actions = false, string $verticalAlignment = 'top', ?string $sortedBy = null, SortDirection $sortDirection = SortDirection::Ascending): View
     {
         /** @var view-string $view */
         $view = 'trama::table.skeleton';
 
         return $this->view->make($view, [
             'data' => new TableSkeletonViewData(
-                columns: array_map(static fn (Column $column): array => ['label' => $column->resolvedLabel(), 'sortable' => $column->isSortable()], $columns),
+                columns: array_map(static fn (Column $column): array => ['label' => $column->resolvedLabel(), 'sortable' => $column->isSortable(), 'sorted' => $column->isSortable() && $sortedBy === $column->name ? $sortDirection : null], $columns),
                 rows: max(1, $rows),
                 filters: $filters,
                 footer: $footer,

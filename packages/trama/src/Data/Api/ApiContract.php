@@ -19,10 +19,11 @@ interface ApiContract
     public function baseUrl(): string;
 
     /**
-     * The choices of the contract: how long a call waits, how many times a
-     * read is tried again, the largest page the API answers and the names of
-     * a query that are never shown. It receives them with every default set,
-     * and returns them with what differs changed.
+     * The choices that hold for the whole API: what goes in a call (its
+     * time, its size, its order, the keys of a query never shown) and how a
+     * model meets its names. It receives them with every default set, and
+     * returns them with what differs changed. A source changes them again for
+     * its own endpoint.
      */
     public function config(ApiConfig $config): ApiConfig;
 

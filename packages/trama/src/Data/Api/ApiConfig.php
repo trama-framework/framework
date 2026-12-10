@@ -5,26 +5,30 @@ declare(strict_types=1);
 namespace Trama\Data\Api;
 
 /**
- * The choices of an API contract, each with its default set. A contract
- * receives it in config(), changes what it wants different, and returns it.
- * The choices are grouped by what they are about: the pages of a list, the
- * calls, and the query.
+ * The choices of an API, each with its default set. A contract receives it in
+ * config(), changes what holds for the whole API, and returns it; a source
+ * receives what its contract filled, in its own config(), and changes what
+ * its endpoint has different. The choices are grouped by what they are
+ * about: what goes in the request, and how the model meets the API.
  */
 final class ApiConfig
 {
-    /** How the API cuts a list in pages. */
-    public readonly ApiPaginationConfig $pagination;
+    /** What goes in a call: its size, its order, its time, and its address. */
+    public readonly ApiRequestConfig $request;
 
-    /** How long a call waits, and how many times a read is tried again. */
-    public readonly ApiCallsConfig $calls;
-
-    /** What of a query is never shown to whoever reads what was sent. */
-    public readonly ApiQueryConfig $query;
+    /** How a payload becomes a model, and a model meets the names of the API. */
+    public readonly ApiModelConfig $model;
 
     public function __construct()
     {
-        $this->pagination = new ApiPaginationConfig;
-        $this->calls = new ApiCallsConfig;
-        $this->query = new ApiQueryConfig;
+        $this->request = new ApiRequestConfig;
+        $this->model = new ApiModelConfig;
+    }
+
+    /** A copy a source changes without changing the one of its contract. */
+    public function __clone()
+    {
+        $this->request = clone $this->request;
+        $this->model = clone $this->model;
     }
 }

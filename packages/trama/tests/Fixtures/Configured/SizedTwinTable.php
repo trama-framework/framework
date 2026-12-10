@@ -24,7 +24,8 @@ final class SizedTwinTable extends Table
 
     public function config(TableConfig $config): TableConfig
     {
-        $config->pagination->size(2)->sizes([2, 3]);
+        $config->request->pageSize(2);
+        $config->pagination->sizes([2, 3]);
 
         return $config;
     }

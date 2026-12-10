@@ -413,7 +413,7 @@ it('replaces the value of a name the contract declares hidden before the record 
 
         public function config(ApiConfig $config): ApiConfig
         {
-            $config->query->hide('api_key');
+            $config->request->url->hideKeys('api_key');
 
             return $config;
         }
@@ -440,7 +440,7 @@ it('replaces the value of a name the contract declares hidden before the record 
 });
 
 it('hides no name by itself: the default contract declares none', function (): void {
-    expect(app(TramaApiContract::class)->config(new ApiConfig)->query->resolvedHidden())->toBe([]);
+    expect(app(TramaApiContract::class)->config(new ApiConfig)->request->url->resolvedHiddenKeys())->toBe([]);
 });
 
 it('keeps no query of a login, and nothing of it reaches the session or the next page', function (): void {

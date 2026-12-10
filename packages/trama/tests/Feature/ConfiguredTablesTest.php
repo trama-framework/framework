@@ -155,14 +155,14 @@ it('has every choice of a table at its default until config() says otherwise', f
     $config = (new GroupedTable)->config(new TableConfig);
     $default = (new NamedTable)->config(new TableConfig);
 
-    expect([$default->pagination->resolvedSize(), $default->pagination->hasControls(), $default->filters->appliesOnChange()])->toBe([25, true, false])
-        ->and([$config->pagination->resolvedSize(), $config->pagination->hasControls(), $config->filters->appliesOnChange()])->toBe([5, true, true])
+    expect([$default->request->resolvedPageSize(), $default->pagination->hasControls(), $default->filters->appliesOnChange()])->toBe([25, true, false])
+        ->and([$config->request->resolvedPageSize(), $config->pagination->hasControls(), $config->filters->appliesOnChange()])->toBe([5, true, true])
         // The last word about when the filters apply wins.
         ->and((new TableConfig)->filters->applyOnChange()->applyOnButton()->appliesOnChange())->toBeFalse();
 });
 
 it('refuses a choice of a table that makes no sense, naming the table, when a page that places it opens', function (int $size): void {
-    $table = aConfiguredTable(fn (): array => [], fn (TableConfig $config): TableConfig => tap($config, fn () => $config->pagination->size($size)));
+    $table = aConfiguredTable(fn (): array => [], fn (TableConfig $config): TableConfig => tap($config, fn () => $config->request->pageSize($size)));
 
     expect(fn () => app(TableConfigs::class)->of($table))->toThrow(LogicException::class, 'The table ['.$table::class."] wrote a choice that makes no sense in config(): A page of a table has at least 1 record, and it was given {$size}.");
 })->with([0, -3]);
@@ -173,7 +173,7 @@ it('refuses a table that still says the size of its page in pageSize(), where a 
 
     $this->withoutExceptionHandling();
 
-    expect(fn () => $this->get('/configured/any'))->toThrow(LogicException::class, 'The table ['.OldSizeTable::class.'] has pageSize(). The size of a page is written in config(): $config->pagination->size(...).')
+    expect(fn () => $this->get('/configured/any'))->toThrow(LogicException::class, 'The table ['.OldSizeTable::class.'] has pageSize(). The size of a page is written in config(): $config->request->pageSize(...).')
         ->and($calls->getArrayCopy())->toBe([]);
 });
 
@@ -224,8 +224,8 @@ it('applies a change of a filter as one step: the first page, the sort kept, and
 it('has every choice of a contract at the default the old methods had', function (): void {
     $config = app(TramaApiContract::class)->config(new ApiConfig);
 
-    expect([$config->calls->resolvedTimeout(), $config->calls->resolvedReadRetries(), $config->query->resolvedHidden(), $config->pagination->resolvedLargestSize()])
-        ->toBe([10, 1, [], 100]);
+    expect([$config->request->resolvedTimeout(), $config->request->resolvedReadRetries(), $config->request->resolvedPageSize(), $config->request->resolvedSortBy(), $config->request->url->resolvedHiddenKeys(), $config->request->url->resolvedFiltersInPath(), $config->model->convertsToSnakeCase(), $config->model->resolvedSortableAs()])
+        ->toBe([10, 1, null, null, [], [], true, []]);
 });
 
 it('refuses a contract that still writes a choice as a method of its own, where it is built, naming it and where the choice is written now', function (object $contract, string $method, string $now): void {
@@ -240,14 +240,14 @@ it('refuses a contract that still writes a choice as a method of its own, where 
         {
             return 30;
         }
-    }, 'timeoutInSeconds', '$config->calls->timeout(...)'],
+    }, 'timeoutInSeconds', '$config->request->timeout(...)'],
     'readRetries()' => [new class(new Environment) extends TramaApiContract
     {
         public function readRetries(): int
         {
             return 0;
         }
-    }, 'readRetries', '$config->calls->readRetries(...)'],
+    }, 'readRetries', '$config->request->readRetries(...)'],
     'hiddenQueryNames()' => [new class(new Environment) extends TramaApiContract
     {
         /** @return list<string> */
@@ -255,7 +255,7 @@ it('refuses a contract that still writes a choice as a method of its own, where 
         {
             return ['api_key'];
         }
-    }, 'hiddenQueryNames', '$config->query->hide(...)'],
+    }, 'hiddenQueryNames', '$config->request->url->hideKeys(...)'],
 ]);
 
 it('refuses a choice of a contract that makes no sense, naming the contract, where it is built', function (Closure $choice, string $says): void {
@@ -276,10 +276,13 @@ it('refuses a choice of a contract that makes no sense, naming the contract, whe
 
     expect(fn () => (new ApiConfigs)->of($contract))->toThrow(LogicException::class, 'The API contract ['.$contract::class."] wrote a choice that makes no sense in config(): {$says}");
 })->with([
-    'a timeout of nothing' => [fn (ApiConfig $config) => $config->calls->timeout(0), 'A call to an API waits at least 1 second, and it was given 0.'],
-    'fewer than no retries' => [fn (ApiConfig $config) => $config->calls->readRetries(-1), 'A read is tried again 0 times or more, and it was given -1.'],
-    'a page of nothing' => [fn (ApiConfig $config) => $config->pagination->largestSize(0), 'The largest page of an API is at least 1 record, and it was given 0.'],
-    'an empty name to hide' => [fn (ApiConfig $config) => $config->query->hide('api_key', ' '), 'A name of a query to hide has at least one character, and it was given an empty one.'],
+    'a timeout of nothing' => [fn (ApiConfig $config) => $config->request->timeout(0), 'A call to an API waits at least 1 second, and it was given 0.'],
+    'fewer than no retries' => [fn (ApiConfig $config) => $config->request->readRetries(-1), 'A read is tried again 0 times or more, and it was given -1.'],
+    'a page of nothing' => [fn (ApiConfig $config) => $config->request->pageSize(0), 'A page asked of an API has at least 1 record, and it was given 0.'],
+    'an order by nothing' => [fn (ApiConfig $config) => $config->request->sortBy(' '), 'The field a list is sorted by has at least one character, and it was given an empty one.'],
+    'an empty key to hide' => [fn (ApiConfig $config) => $config->request->url->hideKeys('api_key', ' '), 'A key of a query to hide has at least one character, and it was given an empty one.'],
+    'an empty filter in the address' => [fn (ApiConfig $config) => $config->request->url->filtersInPath(''), 'A filter that goes in the address has a name of at least one character, and it was given an empty one.'],
+    'a sort name of nothing' => [fn (ApiConfig $config) => $config->model->sortableAs(['pushedAt' => '']), 'A field and the name the API sorts it by each have at least one character: sortableAs([\'pushedAt\' => \'pushed\']).'],
 ]);
 
 // A select with options from a source
@@ -359,7 +362,7 @@ it('asks the source again on an update of the block, to check the value, and bot
     expect(filtersOfTheBlock(onTheTable($block, 'applyFilters', ['group' => '99', 'name' => ''])->json('components.0.snapshot')))->toBe(['group' => '', 'name' => '']);
 });
 
-it('asks for the largest page of the contract of the source, or 100 for a source with no API, and checks selected() against what came', function (): void {
+it('asks for the options with the page size of the source, or with none from a source with no API, and checks selected() against what came', function (): void {
     config()->set('configured-table', ChoicesTable::class);
     config()->set('hand-source-sizes', []);
     $calls = callsFromHere();
@@ -367,7 +370,7 @@ it('asks for the largest page of the contract of the source, or 100 for a source
     $html = (string) $this->get('/configured/any')->assertOk()->getContent();
 
     expect($calls[0])->toBe(['/customers', ['page' => '1', 'page_size' => '7']])
-        ->and(config('hand-source-sizes'))->toBe([100])
+        ->and(config('hand-source-sizes'))->toBe([null])
         ->and(optionsDrawn($html, 'filter-region'))->toBe(['' => 'Any', 'north' => 'North', 'south' => 'South'])
         ->and(filtersOfTheBlock(blocksOfThePage($html)[0]))->toBe(['person' => '', 'region' => 'south'])
         // Seven of 64: the select says it shows the first ones.

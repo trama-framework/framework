@@ -48,7 +48,8 @@ final class PullRequestTable extends Table
 
     public function config(TableConfig $config): TableConfig
     {
-        $config->pagination->size(6)->withoutControls();
+        $config->request->pageSize(6);
+        $config->pagination->withoutControls();
         $config->filters->applyOnChange()->labelsInside();
 
         return $config;

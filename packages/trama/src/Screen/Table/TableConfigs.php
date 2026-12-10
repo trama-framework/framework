@@ -6,9 +6,6 @@ namespace Trama\Screen\Table;
 
 use LogicException;
 use Trama\ConfigException;
-use Trama\Data\Api\ApiConfigs;
-use Trama\Data\ApiSource;
-use Trama\Instantiator;
 
 /**
  * Reads the configuration of a table. A choice given a value that makes no
@@ -20,15 +17,10 @@ use Trama\Instantiator;
  */
 final readonly class TableConfigs
 {
-    public function __construct(
-        private Instantiator $instantiator,
-        private ApiConfigs $apis,
-    ) {}
-
     public function of(Table $table): TableConfig
     {
         if (method_exists($table, 'pageSize')) {
-            throw new LogicException('The table ['.$table::class.'] has pageSize(). The size of a page is written in config(): $config->pagination->size(...).');
+            throw new LogicException('The table ['.$table::class.'] has pageSize(). The size of a page is written in config(): $config->request->pageSize(...).');
         }
 
         try {
@@ -42,10 +34,7 @@ final readonly class TableConfigs
         return $config;
     }
 
-    /**
-     * The size of a page is one the person may choose, and none of them is
-     * more than the API of the table answers in one page.
-     */
+    /** The size of a page is one of the sizes the person may choose, when they choose. */
     private function checkTheSizes(Table $table, TableConfig $config): void
     {
         $sizes = $config->pagination->resolvedSizes();
@@ -54,32 +43,10 @@ final readonly class TableConfigs
             return;
         }
 
-        $size = $config->pagination->resolvedSize();
+        $size = $config->request->resolvedPageSize();
 
         if (! in_array($size, $sizes, true)) {
             throw new LogicException('The table ['.$table::class."] has a page of {$size} records, which is not one of the sizes a person may choose (".implode(', ', $sizes).'). Write it among them in $config->pagination->sizes([...]).');
         }
-
-        $largest = $this->largestPageOf($table->source());
-        $over = array_values(array_filter($sizes, static fn (int $size): bool => $largest !== null && $size > $largest));
-
-        if ($over !== []) {
-            throw new LogicException('The table ['.$table::class.'] lets the person choose a page of '.implode(', ', $over)." records, and its API answers at most {$largest} in one page.");
-        }
-    }
-
-    /**
-     * The most records the API of a source answers in one page, as its
-     * contract says, or null for a source that does not read an API.
-     *
-     * @param  class-string  $sourceClass
-     */
-    private function largestPageOf(string $sourceClass): ?int
-    {
-        if (! is_subclass_of($sourceClass, ApiSource::class)) {
-            return null;
-        }
-
-        return $this->apis->of($this->instantiator->make(ApiSource::contractOf($sourceClass)))->pagination->resolvedLargestSize();
     }
 }

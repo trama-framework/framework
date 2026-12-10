@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Data\Api;
 
+use Closure;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
 use Trama\Data\Session;
@@ -37,11 +38,13 @@ final class Apis
     ) {}
 
     /**
-     * The Api tool of an API contract. It is built once and kept.
+     * The Api tool of an API contract, with the configuration its contract
+     * fills and the source changes. It is built once and kept.
      *
      * @param  class-string<ApiContract>  $contract
+     * @param  ?Closure(ApiConfig): ApiConfig  $configure  the config() of the source, or null for the one of the contract as it is
      */
-    public function of(string $contract): Api
+    public function of(string $contract, ?Closure $configure = null): Api
     {
         if (isset($this->apis[$contract])) {
             return $this->apis[$contract];
@@ -49,12 +52,13 @@ final class Apis
 
         // The contract is built here, and its choices are read once, here: a choice that makes no sense is refused now.
         $built = $this->instantiator->make($contract);
+        $config = $this->configs->of($built);
 
         return $this->apis[$contract] = new Api(
             $this->http,
             $this->translator,
             $built,
-            $this->configs->of($built),
+            $configure === null ? $config : $this->configs->ofSource($config, $configure, $this->source),
             $this->session,
             $this->recording,
             $this->source,

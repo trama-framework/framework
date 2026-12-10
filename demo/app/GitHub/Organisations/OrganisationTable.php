@@ -31,7 +31,8 @@ final class OrganisationTable extends Table
 
     public function config(TableConfig $config): TableConfig
     {
-        $config->pagination->size(6)->withoutControls();
+        $config->request->pageSize(6);
+        $config->pagination->withoutControls();
 
         return $config;
     }

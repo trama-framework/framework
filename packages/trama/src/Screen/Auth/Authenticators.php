@@ -19,7 +19,7 @@ final readonly class Authenticators
 {
     /** The methods an authenticator had for its choices, and where each is written now. */
     private const array MOVED = [
-        'timeoutInSeconds' => '$config->calls->timeout(...)',
+        'timeoutInSeconds' => '$config->request->timeout(...)',
         'refreshWhenSecondsLeft' => '$config->session->refreshWhenSecondsLeft(...)',
         'requiredFields' => '$config->form->requiredFields(...)',
     ];

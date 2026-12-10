@@ -130,7 +130,8 @@ it('notes the size asked in the record of the update, as a method of Trama', fun
 
 it('draws no select and reads no size for a table with no controls of its pages', function (): void {
     config()->set('sized-table', static function (TableConfig $config): TableConfig {
-        $config->pagination->size(10)->sizes([10, 25])->withoutControls();
+        $config->request->pageSize(10);
+        $config->pagination->sizes([10, 25])->withoutControls();
 
         return $config;
     });
@@ -150,7 +151,8 @@ it('draws no select for a table that declares no sizes', function (): void {
 
 it('refuses a table whose size is not one of its sizes, naming it, before anything is asked', function (): void {
     config()->set('sized-table', static function (TableConfig $config): TableConfig {
-        $config->pagination->size(30)->sizes([10, 25, 50]);
+        $config->request->pageSize(30);
+        $config->pagination->sizes([10, 25, 50]);
 
         return $config;
     });
@@ -162,16 +164,19 @@ it('refuses a table whose size is not one of its sizes, naming it, before anythi
         ->and($calls->getArrayCopy())->toBe([]);
 });
 
-it('refuses a table that lets the person choose a page larger than its API answers, naming it', function (): void {
+it('sends the size of a page as it is given, larger than its source asks by itself, and checks it against nothing', function (): void {
     config()->set('sized-source', SmallPagesSource::class);
     config()->set('sized-table', static function (TableConfig $config): TableConfig {
-        $config->pagination->size(5)->sizes([5, 7, 10, 20]);
+        $config->request->pageSize(5);
+        $config->pagination->sizes([5, 7, 10, 20]);
 
         return $config;
     });
+    $calls = callsFromHere();
 
-    expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/configured/sized'))?->getMessage())
-        ->toBe('The table ['.SizedTable::class.'] lets the person choose a page of 10, 20 records, and its API answers at most 7 in one page.');
+    $this->get('/configured/sized?size=20')->assertOk();
+
+    expect($calls->getArrayCopy()[0][1])->toMatchArray(['page_size' => '20']);
 });
 
 it('refuses sizes that are none, or not whole numbers from 1 up, naming the table', function (array $sizes, string $because): void {

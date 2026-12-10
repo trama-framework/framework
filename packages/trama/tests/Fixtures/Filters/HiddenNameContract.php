@@ -12,7 +12,7 @@ final class HiddenNameContract extends TramaApiContract
 {
     public function config(ApiConfig $config): ApiConfig
     {
-        $config->query->hide('name');
+        $config->request->url->hideKeys('name');
 
         return $config;
     }

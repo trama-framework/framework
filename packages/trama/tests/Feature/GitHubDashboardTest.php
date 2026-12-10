@@ -86,8 +86,8 @@ it('draws each owner and each organisation with its avatar: rounded for an organ
 
     expect($html)->toContain('<span class="trama-avatar trama-avatar-rounded" aria-hidden="true"><span class="trama-avatar-initials">A</span><img src="https://avatars.example.com/u/7000"')
         ->toContain('<span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span><img src="https://avatars.example.com/u/9001"')
-        // The name of the account, large, with its picture.
-        ->toMatch('#<dd class="trama-display-text trama-display-size-large trama-display-weight-bold[^"]* trama-with-avatar"><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img src="https://avatars.example.com/u/9001"[^>]*></span><span class="trama-with-avatar-text">Ana of Acme</span></dd>#')
+        // The name of the account, bold, with its picture.
+        ->toMatch('#<dd class="trama-display-text trama-display-size-medium trama-display-weight-bold[^"]* trama-with-avatar"><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img src="https://avatars.example.com/u/9001"[^>]*></span><span class="trama-with-avatar-text">Ana of Acme</span></dd>#')
         // Since when it is on GitHub, muted.
         ->and(valuesDrawn($html)['Since'])->toBe(['trama-display-size-medium trama-display-weight-normal trama-display-color-muted', 'Mar 2025'])
         // Every value in the center of its room but the name: five, in the skeleton and once loaded.
@@ -171,9 +171,10 @@ it('filters the repositories by owner: the person or one of their organisations,
     expect(optionsDrawn($html, 'filter-owner'))->toBe(['' => 'Any', 'acme-ana' => 'acme-ana', 'acme' => 'acme'])
         ->and(askedOfGitHub($path))->toBe([$asked]);
 })->with([
-    'the person' => ['filter[owner]=acme-ana', '/user/repos', ['affiliation' => 'owner', 'per_page' => '25']],
-    'an organisation' => ['filter[owner]=acme', '/orgs/acme/repos', ['type' => 'all', 'per_page' => '25']],
-    'an organisation, private ones' => ['filter[owner]=acme&filter[visibility]=private', '/orgs/acme/repos', ['type' => 'private', 'per_page' => '25']],
+    // The table starts with the ones pushed to last, ten at a time; GitHub sorts them by "pushed".
+    'the person' => ['filter[owner]=acme-ana', '/user/repos', ['affiliation' => 'owner', 'sort' => 'pushed', 'direction' => 'desc', 'per_page' => '10']],
+    'an organisation' => ['filter[owner]=acme', '/orgs/acme/repos', ['type' => 'all', 'sort' => 'pushed', 'direction' => 'desc', 'per_page' => '10']],
+    'an organisation, private ones' => ['filter[owner]=acme&filter[visibility]=private', '/orgs/acme/repos', ['type' => 'private', 'sort' => 'pushed', 'direction' => 'desc', 'per_page' => '10']],
 ]);
 
 it('lets the person choose the size of a page of the repositories, in the address', function (): void {
@@ -183,7 +184,7 @@ it('lets the person choose the size of a page of the repositories, in the addres
     $html = seen('/github/repositories?size=50');
 
     expect(sizesDrawn($html))->toBe(['sizes' => ['10', '25', '50', '100'], 'chosen' => '50'])
-        ->and(askedOfGitHub('/user/repos')[0])->toBe(['per_page' => '50']);
+        ->and(askedOfGitHub('/user/repos')[0])->toBe(['sort' => 'pushed', 'direction' => 'desc', 'per_page' => '50']);
 });
 
 // The issues

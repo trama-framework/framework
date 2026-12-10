@@ -37,7 +37,7 @@ final class CommitTable extends Table
     {
         return [
             // Cut to about a line: a long message keeps its start, and still breaks where the column is narrow.
-            $column->text('message')->format(fn (Commit $commit): string => Str::limit($commit->message, 60))->wrap(),
+            $column->text('message')->format(fn (Commit $commit): string => Str::limit($commit->message, 45))->wrap(),
             $column->text('author')->avatar('authorAvatarUrl'),
             $column->text('committedAt')->label('When'),
         ];
@@ -45,7 +45,8 @@ final class CommitTable extends Table
 
     public function config(TableConfig $config): TableConfig
     {
-        $config->pagination->size(10)->withoutControls();
+        $config->request->pageSize(10);
+        $config->pagination->withoutControls();
         $config->filters->applyOnChange()->labelsInside();
 
         return $config;

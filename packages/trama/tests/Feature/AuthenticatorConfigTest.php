@@ -56,7 +56,7 @@ function authenticatorBuiltFor(string $class): ?Authenticator
 it('has every choice of an authenticator at the default the old methods had', function (): void {
     $config = app(DemoAuthenticator::class)->resolvedConfig();
 
-    expect([$config->calls->resolvedTimeout(), $config->session->resolvedRefreshWhenSecondsLeft(), $config->form->resolvedRequiredFields()])
+    expect([$config->request->resolvedTimeout(), $config->session->resolvedRefreshWhenSecondsLeft(), $config->form->resolvedRequiredFields()])
         ->toBe([10, 300, ['email', 'password']]);
 
     // The environment still says when a token is exchanged, unless config() says otherwise.
@@ -112,7 +112,7 @@ it('refuses an authenticator that still writes a choice as a method of its own, 
     app()->bind($refresh::class, fn () => $refresh);
     app()->bind($fields::class, fn () => $fields);
 
-    expect(fn () => authenticatorBuiltFor($timeout::class))->toThrow(LogicException::class, 'The authenticator ['.$timeout::class.'] has timeoutInSeconds(), which Trama no longer calls. Write the choice in config(AuthenticatorConfig $config): $config->calls->timeout(...).')
+    expect(fn () => authenticatorBuiltFor($timeout::class))->toThrow(LogicException::class, 'The authenticator ['.$timeout::class.'] has timeoutInSeconds(), which Trama no longer calls. Write the choice in config(AuthenticatorConfig $config): $config->request->timeout(...).')
         ->and(fn () => authenticatorBuiltFor($refresh::class))->toThrow(LogicException::class, 'has refreshWhenSecondsLeft(), which Trama no longer calls. Write the choice in config(AuthenticatorConfig $config): $config->session->refreshWhenSecondsLeft(...).')
         ->and(fn () => authenticatorBuiltFor($fields::class))->toThrow(LogicException::class, 'has requiredFields(), which Trama no longer calls. Write the choice in config(AuthenticatorConfig $config): $config->form->requiredFields(...).');
 });
@@ -169,7 +169,7 @@ it('refuses a choice that makes no sense, and fields of a form on a login made s
 
     expect(fn () => $authenticator->resolvedConfig())->toThrow(LogicException::class, 'The authenticator ['.$authenticator::class."] {$says}");
 })->with([
-    'a timeout of nothing' => [fn (AuthenticatorConfig $config) => $config->calls->timeout(0), 'form', 'wrote a choice that makes no sense in config(): A call to the API of the login waits at least 1 second, and it was given 0.'],
+    'a timeout of nothing' => [fn (AuthenticatorConfig $config) => $config->request->timeout(0), 'form', 'wrote a choice that makes no sense in config(): A call to the API of the login waits at least 1 second, and it was given 0.'],
     'an exchange after the end' => [fn (AuthenticatorConfig $config) => $config->session->refreshWhenSecondsLeft(-1), 'form', 'wrote a choice that makes no sense in config(): A token is exchanged with 0 seconds left or more, and it was given -1.'],
     'an empty field' => [fn (AuthenticatorConfig $config) => $config->form->requiredFields('token', ''), 'form', 'wrote a choice that makes no sense in config(): A field of the login has a name of at least one character, and it was given an empty one.'],
     'fields of a form with no form' => [fn (AuthenticatorConfig $config) => $config->form->requiredFields('token'), 'redirect', 'says which fields of a form are required, and its login is made somewhere else, with no form. Take $config->form->requiredFields() out of its config().'],

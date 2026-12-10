@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace App\GitHub\Repositories;
 
 use App\GitHub\GitHubApiContract;
+use Trama\Data\Api\ApiConfig;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\DataContext;
-use Trama\Data\ModelCollection;
 use Trama\Data\Payload;
 use Trama\Data\SortDirection;
 
 /**
  * The repositories of whoever signed in that were pushed to last: GET
- * /user/repos sorted by "pushed", the latest first, whatever the table says.
+ * /user/repos sorted by "pushed", the latest first, unless a table says
+ * another order.
  *
  * @extends ApiSource<Repository>
  */
@@ -25,14 +26,18 @@ final class RecentRepositorySource extends ApiSource
         return GitHubApiContract::class;
     }
 
-    protected function path(DataContext $context): ?string
+    /** The ones pushed to last first, as GitHub says it: "pushed", which is not "pushed_at". */
+    protected function config(ApiConfig $config): ApiConfig
     {
-        return '/user/repos';
+        $config->request->sortBy('pushedAt', SortDirection::Descending);
+        $config->model->sortableAs(['pushedAt' => 'pushed']);
+
+        return $config;
     }
 
-    public function list(Criteria $criteria): ModelCollection
+    protected function path(DataContext $context, ?Criteria $criteria): ?string
     {
-        return parent::list(new Criteria(orderBy: 'pushed', orderDir: SortDirection::Descending, pageSize: $criteria->pageSize));
+        return '/user/repos';
     }
 
     protected function toModel(Payload $payload): Repository

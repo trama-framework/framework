@@ -54,7 +54,7 @@ final readonly class Api
      *
      * @param  Recording  $recording  the record of the request the calls are made for
      * @param  string  $source  the class of the source that makes the calls
-     * @param  ApiConfig  $config  the choices of the contract, as it wrote them
+     * @param  ApiConfig  $config  the choices of the contract, as the source changed them
      */
     public function __construct(
         private Factory $http,
@@ -67,13 +67,14 @@ final readonly class Api
     ) {}
 
     /**
-     * The most records the API answers in one page, as its contract says.
+     * The choices the calls are made with: the ones of the contract, changed
+     * by the source.
      *
-     * @internal Read by a select that takes its options from a source.
+     * @internal Read by the source the tool was built for.
      */
-    public function largestPageSize(): int
+    public function config(): ApiConfig
     {
-        return $this->config->pagination->resolvedLargestSize();
+        return $this->config;
     }
 
     /**
@@ -151,8 +152,8 @@ final readonly class Api
     {
         $startedAt = (int) hrtime(true);
         $tries = 1;
-        $timeout = $this->config->calls->resolvedTimeout();
-        $retriesLeft = $this->config->calls->resolvedReadRetries();
+        $timeout = $this->config->request->resolvedTimeout();
+        $retriesLeft = $this->config->request->resolvedReadRetries();
         $spanIds = [$this->recording->newSpanId()];
         $response = $this->send($path, $query, $timeout, $spanIds[0]);
 
@@ -213,7 +214,7 @@ final readonly class Api
     /**
      * Notes the call in the record of the request, which writes it to the
      * log: one call, however many times it was tried. Only what may be shown
-     * is kept: the path, the query with the hidden names of the contract
+     * is kept: the path, the query with the hidden keys of the configuration
      * already replaced, the listed headers, and of an error its message, with
      * the token taken out should the API have repeated it there. A query
      * written inside the path is not kept: no name of it can be told.
@@ -250,15 +251,15 @@ final readonly class Api
     }
 
     /**
-     * The query as it was sent, as text, with the value of each name the
-     * contract declares hidden replaced. A name is matched whole, as written.
+     * The query as it was sent, as text, with the value of each key the
+     * configuration hides replaced. A name is matched whole, as written.
      * The value is replaced here, before the record has it.
      *
      * @param  array<string, scalar>  $query
      */
     private function shownQuery(array $query): string
     {
-        $hidden = $this->config->query->resolvedHidden();
+        $hidden = $this->config->request->url->resolvedHiddenKeys();
         $shown = [];
 
         foreach ($query as $name => $value) {

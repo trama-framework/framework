@@ -50,7 +50,7 @@ final class DashboardPage extends Page
                 $block->columns([
                     $block->section('Account', [
                         $block->columns([
-                            $display->value('Signed in as', $account?->name )->avatar($account?->avatarUrl)->size(Size::Large)->weight(Weight::Bold),
+                            $display->value('Signed in as', $account?->name )->avatar($account?->avatarUrl)->size(Size::Medium)->weight(Weight::Bold),
                             $display->value('Login', $account?->login)->color(Color::Muted)->horizontalAlignment(HorizontalAlignment::Center),
                             $display->value('Since', $account?->since)->color(Color::Muted)->horizontalAlignment(HorizontalAlignment::Center),
                         ])->widths([2, 1, 1]),

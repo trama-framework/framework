@@ -7,11 +7,15 @@ namespace Trama\Screen\Table;
 /**
  * The choices of a table, each with its default set. A table receives it in
  * config(), changes what it wants different, and returns it. The choices are
- * grouped by what they are about: the pages of the list, and its filters.
+ * grouped by what they are about: what the table puts in the call to its
+ * source, the pages the person sees, and its filters.
  */
 final class TableConfig
 {
-    /** How the list is cut in pages, and whether the person moves between them. */
+    /** What the table puts in the call to its source: the size of a page, and the order the list starts in. */
+    public readonly TableRequestConfig $request;
+
+    /** The pages the person sees: whether they move between them, and the sizes they may choose. */
     public readonly TablePaginationConfig $pagination;
 
     /** When the filters of the table apply. */
@@ -19,6 +23,7 @@ final class TableConfig
 
     public function __construct()
     {
+        $this->request = new TableRequestConfig;
         $this->pagination = new TablePaginationConfig;
         $this->filters = new TableFiltersConfig;
     }

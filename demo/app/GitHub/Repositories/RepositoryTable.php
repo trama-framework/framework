@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GitHub\Repositories;
 
 use Trama\Data\DataContext;
+use Trama\Data\SortDirection;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Icon\Icon;
 use Trama\Screen\Shape;
@@ -47,7 +48,9 @@ final class RepositoryTable extends Table
 
     public function config(TableConfig $config): TableConfig
     {
-        $config->pagination->size(25);
+        // The ones pushed to last first, until the person sorts by a column.
+        $config->request->pageSize(10);
+        $config->request->sortBy('pushedAt', SortDirection::Descending);
         $config->pagination->sizes([10, 25, 50, 100]);
 
         return $config;

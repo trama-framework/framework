@@ -7,9 +7,11 @@ namespace Trama\Screen\Block;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use LogicException;
+use Trama\Data\Api\ApiConfigs;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\ForbiddenException;
 use Trama\Data\Api\UnauthenticatedException;
+use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\Model;
 use Trama\Data\ModelCollection;
@@ -161,6 +163,40 @@ final class TableBlockComponent extends BlockComponent
         $this->show($this->address()->of($query ?? $this->queryOfThePage(), $addressPrefix));
     }
 
+    /**
+     * The order the list starts in, when the person chose none: the one of
+     * the table, or the one of its source when the table says none. As a
+     * field and whether it is descending, or null for none.
+     *
+     * @return ?array{string, bool}
+     */
+    private function startingOrder(): ?array
+    {
+        $order = $this->config()->request->resolvedSortBy() ?? $this->orderOfTheSource();
+
+        return $order === null ? null : [$order[0], $order[1] === SortDirection::Descending];
+    }
+
+    /**
+     * The order the source of the table starts its lists in, as its
+     * configuration says, or null for a source that says none or does not
+     * read an API.
+     *
+     * @return ?array{string, SortDirection}
+     */
+    private function orderOfTheSource(): ?array
+    {
+        $source = $this->table()->source();
+
+        if (! is_subclass_of($source, ApiSource::class)) {
+            return null;
+        }
+
+        $contract = $this->make(ApiConfigs::class)->of($this->make(ApiSource::contractOf($source)));
+
+        return ApiSource::configOf($source, $contract)->request->resolvedSortBy();
+    }
+
     /** One of the words of VerticalAlignment, as the view writes it, from what was handed: the top for anything else. */
     private static function alignmentNamed(string $alignment): string
     {
@@ -185,7 +221,7 @@ final class TableBlockComponent extends BlockComponent
 
         return $this->tables->skeleton(
             columns: $this->columns(),
-            rows: $this->size ?? $pagination->resolvedSize(),
+            rows: $this->size ?? $this->config()->request->resolvedPageSize(),
             filters: array_map(static fn (TextField|SelectField $filter): string => $filter->resolvedLabel(), $this->tableFilters()->of($this->table())),
             footer: $pagination->hasControls(),
             labelsInside: $this->config()->filters->hasLabelsInside(),
@@ -193,6 +229,9 @@ final class TableBlockComponent extends BlockComponent
             actions: ! $this->config()->filters->appliesOnChange(),
             loading: $loading,
             verticalAlignment: is_string($alignment) ? self::alignmentNamed($alignment) : 'top',
+            // The arrow of the order the list will be in, as the address said it, or the one it starts in.
+            sortedBy: $this->sortedBy ?? $this->startingOrder()[0] ?? null,
+            sortDirection: ($this->sortedBy !== null ? $this->sortedDescending : ($this->startingOrder()[1] ?? false)) ? SortDirection::Descending : SortDirection::Ascending,
         );
     }
 
@@ -232,15 +271,15 @@ final class TableBlockComponent extends BlockComponent
      */
     public function changeSize(mixed $size): void
     {
-        $config = $this->config()->pagination;
-        $size = $this->address()->size($size, $config->resolvedSizes());
+        $config = $this->config();
+        $size = $this->address()->size($size, $config->pagination->resolvedSizes());
 
         if ($size === null) {
             return;
         }
 
         // The size the table gives is not kept, and not written in the address.
-        $this->size = $size === $config->resolvedSize() ? null : $size;
+        $this->size = $size === $config->request->resolvedPageSize() ? null : $size;
         $this->page = 1;
         $this->cursor = null;
         $this->cursorIsFromTheAddress = false;
@@ -250,7 +289,7 @@ final class TableBlockComponent extends BlockComponent
     /** How many records a page has: the size the person chose, or the one the table gives. */
     private function pageSize(): int
     {
-        return $this->size ?? $this->config()->pagination->resolvedSize();
+        return $this->size ?? $this->config()->request->resolvedPageSize();
     }
 
     /**
@@ -267,11 +306,21 @@ final class TableBlockComponent extends BlockComponent
             return;
         }
 
-        [$this->sortedBy, $this->sortedDescending] = match (true) {
-            $this->sortedBy !== $column => [$column, false],
-            ! $this->sortedDescending => [$column, true],
+        // What the person sees now: their own order, or the one the list starts in.
+        $start = $this->startingOrder();
+        [$shownBy, $shownDescending] = $this->sortedBy !== null ? [$this->sortedBy, $this->sortedDescending] : ($start ?? [null, false]);
+
+        [$by, $descending] = match (true) {
+            $shownBy !== $column => [$column, false],
+            // The order the list starts in, turned the other way.
+            $this->sortedBy === null => [$column, ! $shownDescending],
+            ! $shownDescending => [$column, true],
+            // A sort taken off: back to the order the list starts in.
             default => [null, false],
         };
+
+        // The order the list starts in is never kept, nor written in the address: it is there whenever nothing else is.
+        [$this->sortedBy, $this->sortedDescending] = $start !== null && $by === $start[0] && $descending === $start[1] ? [null, false] : [$by, $descending];
 
         $this->page = 1;
         $this->cursor = null;
@@ -370,11 +419,14 @@ final class TableBlockComponent extends BlockComponent
 
         $clear = new ServerCall('clearFilters');
 
+        // The arrow is of the order the list is in: the person's, or the one it starts in.
+        [$shownBy, $shownDescending] = $this->sortedBy !== null ? [$this->sortedBy, $this->sortedDescending] : ($this->startingOrder() ?? [null, false]);
+
         return $this->tables->render(
             columns: $columns,
             rows: $records->items,
-            sortedBy: $this->sortedBy,
-            sortDirection: $this->sortedDescending ? SortDirection::Descending : SortDirection::Ascending,
+            sortedBy: $shownBy,
+            sortDirection: $shownDescending ? SortDirection::Descending : SortDirection::Ascending,
             sortMethod: 'sortBy',
             emptyState: match (true) {
                 $records->items !== [] => new EmptyStateViewData('', null),
@@ -412,7 +464,7 @@ final class TableBlockComponent extends BlockComponent
 
         // Only a size the person may choose is read, and the one the table gives is as if none were said.
         $size = $this->address()->size($values['size'], $this->config()->pagination->resolvedSizes());
-        $this->size = $size === $this->config()->pagination->resolvedSize() ? null : $size;
+        $this->size = $size === $this->config()->request->resolvedPageSize() ? null : $size;
     }
 
     /**
@@ -420,10 +472,15 @@ final class TableBlockComponent extends BlockComponent
      */
     private function records(Table $table): ModelCollection
     {
+        // Until the person sorts by a column, the order the table starts in, or none: then the one of its source.
+        [$orderBy, $orderDir] = $this->sortedBy !== null
+            ? [$this->sortedBy, $this->sortedDescending ? SortDirection::Descending : SortDirection::Ascending]
+            : ($this->config()->request->resolvedSortBy() ?? [null, SortDirection::Ascending]);
+
         $criteria = new Criteria(
             filters: $this->tableFilters()->used($this->filters),
-            orderBy: $this->sortedBy,
-            orderDir: $this->sortedDescending ? SortDirection::Descending : SortDirection::Ascending,
+            orderBy: $orderBy,
+            orderDir: $orderDir,
             page: $this->page,
             pageSize: $this->pageSize(),
             cursor: $this->cursor,

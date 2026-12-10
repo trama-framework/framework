@@ -43,7 +43,8 @@ final class SizedTable extends Table
             return $written($config);
         }
 
-        $config->pagination->size(10)->sizes([10, 25, 50]);
+        $config->request->pageSize(10);
+        $config->pagination->sizes([10, 25, 50]);
 
         return $config;
     }

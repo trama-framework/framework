@@ -37,13 +37,16 @@ final class GitHubApiContract extends TramaApiContract
     }
 
     /**
-     * GitHub answers at most 100 records in a page. Nothing secret goes in a
-     * query here, so no name of it is hidden: the token travels in a header,
-     * and a filter is a word of a fixed list.
+     * A list asked with no size, such as the options of a select, asks for
+     * 100 records, the most GitHub answers in a page; with no size GitHub
+     * would answer 30. Nothing secret goes in a query here, so no key of it
+     * is hidden: the token travels in a header, and a filter is a word of a
+     * fixed list.
      */
     public function config(ApiConfig $config): ApiConfig
     {
-        $config->pagination->largestSize(100);
+        $config->request->timeout(10);
+        $config->request->pageSize(100);
 
         return $config;
     }

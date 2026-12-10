@@ -100,6 +100,10 @@ final class TableBlockComponent extends BlockComponent
     #[Locked]
     public bool $cursorIsFromTheAddress = false;
 
+    /** Where what the table holds stands in the height its frame has left: top, center or bottom. Its block says it. */
+    #[Locked]
+    public string $verticalAlignment = 'top';
+
     /** The size of a page the person chose, or null for the size the table gives. */
     #[Locked]
     public ?int $size = null;
@@ -144,15 +148,26 @@ final class TableBlockComponent extends BlockComponent
      * @param  class-string<Table>  $tableClass
      * @param  string  $pageRoute  for a table that loads apart, the route its page was drawn on
      * @param  ?array<array-key, mixed>  $query  for a table that loads apart, the query of the address its page opened with; it is checked as any address is
+     * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left, as its block says
      */
-    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null): void
+    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, string $verticalAlignment = 'top'): void
     {
         $this->tableClass = $tableClass;
         $this->addressPrefix = $addressPrefix;
+        $this->verticalAlignment = self::alignmentNamed($verticalAlignment);
 
         $this->enter($panelClass, $pageClass, $pageRoute);
 
         $this->show($this->address()->of($query ?? $this->queryOfThePage(), $addressPrefix));
+    }
+
+    /** One of the words of VerticalAlignment, as the view writes it, from what was handed: the top for anything else. */
+    private static function alignmentNamed(string $alignment): string
+    {
+        return match ($alignment) {
+            'center', 'bottom' => $alignment,
+            default => 'top',
+        };
     }
 
     /**
@@ -166,6 +181,7 @@ final class TableBlockComponent extends BlockComponent
         $this->tableClass = is_string($tableClass) && is_subclass_of($tableClass, Table::class) ? $tableClass : '';
 
         $pagination = $this->config()->pagination;
+        $alignment = $params['verticalAlignment'] ?? 'top';
 
         return $this->tables->skeleton(
             columns: $this->columns(),
@@ -176,6 +192,7 @@ final class TableBlockComponent extends BlockComponent
             // "Apply" always, when the filters apply on it. "Clear" alone, under filters that apply as they change, depends on values the skeleton does not read.
             actions: ! $this->config()->filters->appliesOnChange(),
             loading: $loading,
+            verticalAlignment: is_string($alignment) ? self::alignmentNamed($alignment) : 'top',
         );
     }
 
@@ -369,6 +386,7 @@ final class TableBlockComponent extends BlockComponent
             sizes: $config->pagination->resolvedSizes() === [] ? null : new PageSizesViewData($config->pagination->resolvedSizes(), $this->pageSize(), 'changeSize', $this->addressPrefix.'size'),
             addressPrefix: $this->addressPrefix,
             filters: $this->tableFilters()->viewData($this->declaredFilters(), $this->filters, $this->addressPrefix, 'applyFilters', [], $clear, $config->filters->appliesOnChange(), $config->filters->hasLabelsInside()),
+            verticalAlignment: $this->verticalAlignment,
         );
     }
 

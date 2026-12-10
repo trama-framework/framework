@@ -1806,19 +1806,28 @@
 }
 
 /*
- * A value of a display that takes the room of two: once the display is wide
- * enough for two values side by side. Narrower, one value a line, as every
- * value.
+ * The content of a display, laid out with the columns and the sections of a
+ * page: what it holds one under the other, as a section holds its blocks. A
+ * value alone in its place, as in a column, takes the whole of it. A display
+ * that holds a section draws no frame: its sections are its cards.
  */
 @layer components {
-    .trama-display-values {
-        container-type: inline-size;
+    .trama-display-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: calc(var(--spacing) * 6);
     }
 
-    @container (min-width: 25.5rem) {
-        .trama-display-value-wide {
-            grid-column: span 2;
-        }
+    .trama-display-value:only-child {
+        grid-column: 1 / -1;
+    }
+
+    .trama-display.trama-display-unframed {
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        outline: none;
     }
 }
 
@@ -1828,5 +1837,151 @@
         display: inline-block;
         width: calc(var(--spacing) * 16);
         padding: 0;
+    }
+}
+
+/*
+ * Columns that stretch: from the width where they stand side by side, each
+ * column takes the height of the tallest of its row. What grows is what has
+ * a frame, a section, a display or a table: its body takes the room left. A
+ * value has no frame, and looks the same. Stacked, on a phone, they do
+ * nothing.
+ */
+@layer components {
+    @media (min-width: 48rem) {
+        .trama-columns.trama-columns-stretch {
+            align-items: stretch;
+        }
+    }
+
+    .trama-columns-stretch > .fi-section,
+    .trama-columns-stretch > .trama-display,
+    .trama-columns-stretch > .fi-ta {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .trama-columns-stretch > .fi-section > .fi-section-content-ctn {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+    }
+
+    .trama-columns-stretch > .fi-section > .fi-section-content-ctn > .fi-section-content,
+    .trama-columns-stretch > .trama-display > .trama-display-content,
+    .trama-columns-stretch > .fi-ta > .fi-ta-ctn {
+        flex: 1 1 auto;
+    }
+}
+
+/*
+ * Where a container places what it holds in the height it has left: at the
+ * top, the default, in the middle or at the bottom. A section, a display and
+ * a table; in a table, the cell of a column, as in Filament. With no room
+ * left there is no difference.
+ */
+@layer components {
+    /* At the top, what it holds keeps its own height: only the container grows. */
+    .trama-section-content,
+    .trama-display-content {
+        align-content: start;
+    }
+
+    .trama-vertical-align-center > .fi-section-content-ctn > .trama-section-content,
+    .trama-display.trama-vertical-align-center > .trama-display-content {
+        align-content: center;
+    }
+
+    .trama-vertical-align-bottom > .fi-section-content-ctn > .trama-section-content,
+    .trama-display.trama-vertical-align-bottom > .trama-display-content {
+        align-content: end;
+    }
+
+    .fi-ta.trama-vertical-align-center > .fi-ta-ctn {
+        align-items: center;
+    }
+
+    .fi-ta.trama-vertical-align-bottom > .fi-ta-ctn {
+        align-items: flex-end;
+    }
+
+    /* A cell is at the top unless its column says otherwise: only the other two write a class. */
+    .fi-ta-cell {
+        vertical-align: top;
+    }
+
+    .fi-ta-cell.trama-vertical-align-center {
+        vertical-align: middle;
+    }
+
+    .fi-ta-cell.trama-vertical-align-bottom {
+        vertical-align: bottom;
+    }
+}
+
+/*
+ * An avatar and its text are two columns: the avatar its own width, the text
+ * the rest, breaking in its column and never under the avatar. The avatar
+ * has no alignment of its own: it follows its nearest container, beside the
+ * first line of the text at the top, in the middle of the text, or beside
+ * its last line at the bottom.
+ */
+@layer components {
+    .trama-section,
+    .trama-display,
+    .fi-ta,
+    .fi-ta-cell {
+        --trama-avatar-align: flex-start;
+    }
+
+    .trama-vertical-align-center,
+    .fi-ta-cell.trama-vertical-align-center {
+        --trama-avatar-align: center;
+    }
+
+    .trama-vertical-align-bottom,
+    .fi-ta-cell.trama-vertical-align-bottom {
+        --trama-avatar-align: flex-end;
+    }
+
+    .trama-with-avatar {
+        display: flex;
+        align-items: var(--trama-avatar-align, flex-start);
+    }
+
+    .trama-with-avatar > .trama-avatar {
+        margin-inline-end: 0.5em;
+    }
+
+    .trama-with-avatar-text {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+/*
+ * A value of a display in the center or at the right of its room: its label
+ * and its text together, each line of a text that breaks, and an avatar with
+ * its text, the two as one. The grey bar of a skeleton stands there too.
+ */
+@layer components {
+    .trama-display-value.trama-align-center {
+        justify-items: center;
+        text-align: center;
+    }
+
+    .trama-display-value.trama-align-right {
+        justify-items: end;
+        text-align: end;
+    }
+
+    .trama-align-center > .trama-with-avatar,
+    .trama-align-right > .trama-with-avatar {
+        max-width: 100%;
+    }
+
+    .trama-align-center > .trama-with-avatar > .trama-with-avatar-text,
+    .trama-align-right > .trama-with-avatar > .trama-with-avatar-text {
+        flex: 0 1 auto;
     }
 }

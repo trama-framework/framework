@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use Trama\Data\SortDirection;
-use Trama\Screen\Display\DisplayFactory;
-use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Icon\Icon;
@@ -85,13 +83,4 @@ it('lets the text of a column that wraps break in lines, and no other', function
     )->render();
 
     expect($html)->toContain('<div class="fi-ta-text fi-ta-text-item fi-size-sm trama-wrap">A long title</div>', '<div class="fi-ta-text fi-ta-text-item fi-size-sm">Open</div>');
-});
-
-it('gives a wide value of a display the room of two values', function (): void {
-    $display = new DisplayFactory;
-
-    $html = app(DisplayRenderer::class)->render([$display->value('Name', 'Ada Lovelace')->wide(), $display->value('Login', 'ada')])->render();
-
-    expect(substr_count($html, 'class="trama-display-value trama-display-value-wide"'))->toBe(1)
-        ->and(substr_count($html, 'class="trama-display-value"'))->toBe(1);
 });

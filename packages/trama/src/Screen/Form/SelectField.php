@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Form;
 
+use Closure;
+use LogicException;
+
 /**
  * A choice of one option from a list: a fixed one, written in the code, or
  * one a source answers when the screen is built.
@@ -24,6 +27,8 @@ class SelectField extends Field
     private ?SelectOptionsFrom $optionsFrom = null;
 
     private bool $searchable = false;
+
+    private ?Closure $format = null;
 
     private bool $selectedFirst = false;
 
@@ -58,6 +63,36 @@ class SelectField extends Field
         $this->optionsFrom = new SelectOptionsFrom($sourceClass, $value, $label);
 
         return $this;
+    }
+
+    /**
+     * The label of each option a source answers, written by the project from
+     * its record: a join of two properties, a cut, a translation. The
+     * function receives the record and answers the text, or null for a
+     * missing one, drawn as a short dash. The text is escaped as any value.
+     * It is the label of the option and the text of the chosen one in the
+     * box, and what searchable() looks in; the value sent and kept in the
+     * address is the one optionsFrom() names. Only with optionsFrom(): a
+     * list written in the code is written as it is to be shown.
+     *
+     * @param  Closure(never): ?string  $format  receives a record, of the type the source answers
+     */
+    public function format(Closure $format): static
+    {
+        $this->format = $format;
+
+        return $this;
+    }
+
+    /**
+     * The function that writes the label of an option from its record, or
+     * null for a select whose labels are a property.
+     *
+     * @internal
+     */
+    final public function resolvedFormat(): ?Closure
+    {
+        return $this->format;
     }
 
     /**
@@ -232,5 +267,17 @@ class SelectField extends Field
         $text = trans("trama::fields.select.{$key}");
 
         return is_string($text) ? $text : $key;
+    }
+
+    /**
+     * A select written format() over a list written in the code: format()
+     * writes a text read from a model, and a written list is already written
+     * as it is to be shown.
+     *
+     * @internal
+     */
+    public static function formatsAWrittenList(SelectField $select, string $where): LogicException
+    {
+        return new LogicException("{$where} the select [{$select->name}] with format() and its options written with options(). format() writes the label of an option from a record a source answers, with optionsFrom(); write the options of a list in the code as they are to be shown.");
     }
 }

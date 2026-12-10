@@ -11,9 +11,9 @@ use ReflectionFunction;
 use Trama\Data\Criteria;
 use Trama\Data\Model;
 use Trama\Data\Session;
+use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
-use Trama\Screen\Display\DisplayValue;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Panel\Panel;
@@ -39,9 +39,12 @@ final class DisplayBlockComponent extends BlockComponent
 
     private DisplayRenderer $displays;
 
-    public function booted(DisplayRenderer $displays): void
+    private DisplayContent $content;
+
+    public function booted(DisplayRenderer $displays, DisplayContent $content): void
     {
         $this->displays = $displays;
+        $this->content = $content;
     }
 
     /**
@@ -57,15 +60,17 @@ final class DisplayBlockComponent extends BlockComponent
     }
 
     /**
-     * The labels of the display, and a grey bar for each value: its function
-     * is called with no record.
+     * The labels of the display, laid out as they will be, and a grey bar for
+     * each value: its function is called with no record.
      */
     protected function skeleton(array $params, string $loading): View
     {
         $position = $params['position'] ?? null;
         $this->position = is_int($position) ? $position : 0;
 
-        return $this->displays->skeleton($this->valuesOf(($this->block()->values)(new DisplayFactory, null)), $loading);
+        $block = $this->block();
+
+        return $this->displays->skeleton($this->content->of(($block->values)(new DisplayFactory, null), $this->pageClass), $loading, $block->verticalAlignment);
     }
 
     /**
@@ -104,28 +109,7 @@ final class DisplayBlockComponent extends BlockComponent
         /** @var Model $record */
         $record = $this->ask(fn (?Session $session): Model => $this->source($sourceClass, $session)->find($id, new Criteria));
 
-        return $this->displays->render($this->valuesOf(($block->values)(new DisplayFactory, $record)));
-    }
-
-    /**
-     * What the function of the display answered, when it is a list of values.
-     * The function is code of a project: what it answers is checked here.
-     *
-     * @return list<DisplayValue>
-     */
-    private function valuesOf(mixed $answered): array
-    {
-        $values = [];
-
-        foreach (is_array($answered) ? $answered : [null] as $value) {
-            if (! $value instanceof DisplayValue) {
-                throw new LogicException("A display of the page [{$this->pageClass}] answered something that is not a list of values. Its function returns [\$display->value(...), ...].");
-            }
-
-            $values[] = $value;
-        }
-
-        return $values;
+        return $this->displays->render($this->content->of(($block->values)(new DisplayFactory, $record), $this->pageClass), alignment: $block->verticalAlignment);
     }
 
     /** The page of a display that says no record. Until a page has a record of its own, it has none to show. */

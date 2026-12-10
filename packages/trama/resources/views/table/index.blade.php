@@ -11,7 +11,7 @@
     use function Trama\Inherited\Support\generate_icon_html;
 @endphp
 
-<div class="fi-ta" @if ($data->addressPrefix !== null) data-trama-table-address="{{ $data->addressPrefix }}" @endif>
+<div @class(['fi-ta', 'trama-vertical-align-'.$data->verticalAlignment => $data->verticalAlignment !== 'top']) @if ($data->addressPrefix !== null) data-trama-table-address="{{ $data->addressPrefix }}" @endif>
     <div @class(['fi-ta-ctn', 'fi-ta-ctn-with-footer' => $data->rows === [] || $data->pagination !== null])>
         <div class="fi-ta-main">
             @if ($data->filters !== null)
@@ -77,7 +77,7 @@
                         <tbody>
                             {{-- Written without indentation: this is repeated for every cell, and the spaces were most of what a table weighed. --}}
 @foreach ($data->rows as $row)
-<tr class="fi-ta-row" wire:key="row-{{ $row->key }}">@foreach ($row->cells as $cell)<td class="fi-ta-cell"><div class="fi-ta-col">{{ $cell }}</div></td>@endforeach</tr>
+<tr class="fi-ta-row" wire:key="row-{{ $row->key }}">@foreach ($row->cells as $index => $cell)<td class="fi-ta-cell{{ ($row->alignments[$index] ?? 'top') === 'top' ? '' : ' trama-vertical-align-'.$row->alignments[$index] }}"><div class="fi-ta-col">{{ $cell }}</div></td>@endforeach</tr>
 @endforeach
                         </tbody>
                     </table>

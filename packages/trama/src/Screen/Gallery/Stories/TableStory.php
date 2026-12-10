@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Gallery\Stories;
 
+use Illuminate\Support\Str;
+use Trama\Screen\Color;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Icon\Icon;
@@ -48,6 +50,19 @@ final class TableStory extends Story
                     ['id' => 2, 'name' => 'Grace Hopper', 'email' => 'grace@example.com', 'billingAddress' => ['city' => 'New York'], 'orders' => 7],
                     ['id' => 3, 'name' => 'Alan Turing', 'email' => 'alan@example.com', 'billingAddress' => ['city' => 'Manchester'], 'orders' => 21],
                     ['id' => 4, 'name' => 'Margaret Hamilton', 'email' => 'margaret@example.com', 'billingAddress' => ['city' => 'Boston'], 'orders' => 3],
+                ],
+                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
+            ),
+            StoryCase::table(
+                'Texts the table writes from the row with format(): a cut, a join, and a missing one as a short dash',
+                fn () => [
+                    $this->column->text('name')->format(self::nameAndCity(...)),
+                    $this->column->text('note')->format(self::noteCut(...)),
+                    $this->column->text('state')->format(self::state(...))->badge(fn (array $row): Color => $row['state'] === 'open' ? Color::Success : Color::Muted),
+                ],
+                rows: [
+                    ['id' => 1, 'name' => 'Ada Lovelace', 'billingAddress' => ['city' => 'London'], 'note' => 'Wants the loom delivered before the end of the month', 'state' => 'open'],
+                    ['id' => 2, 'name' => 'Grace Hopper', 'billingAddress' => ['city' => 'New York'], 'note' => null, 'state' => 'closed'],
                 ],
                 emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
@@ -155,5 +170,35 @@ final class TableStory extends Story
         }
 
         return $rows;
+    }
+
+    /**
+     * A name with its city, as a project would write it with format().
+     *
+     * @param  array{name: string, billingAddress: array{city: string}}  $row
+     */
+    private static function nameAndCity(array $row): string
+    {
+        return "{$row['name']} ({$row['billingAddress']['city']})";
+    }
+
+    /**
+     * A note cut to a few words, or nothing for a row with none.
+     *
+     * @param  array{note: ?string}  $row
+     */
+    private static function noteCut(array $row): ?string
+    {
+        return $row['note'] === null ? null : Str::limit($row['note'], 24);
+    }
+
+    /**
+     * A state with a capital.
+     *
+     * @param  array{state: string}  $row
+     */
+    private static function state(array $row): string
+    {
+        return ucfirst($row['state']);
     }
 }

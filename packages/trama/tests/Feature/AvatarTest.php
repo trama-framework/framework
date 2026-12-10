@@ -83,7 +83,7 @@ it('draws the avatar of a value of a display before its text, in each shape, Cir
         ['rounded', 'A', null],
         ['square', 'LM', 'https://pictures.example.com/team.png'],
     ])
-        ->and($html)->toMatch('#<dd class="trama-display-text trama-display-size-large[^"]*"><span class="trama-avatar trama-avatar-circle" aria-hidden="true">.*?</span>Ada Lovelace</dd>#')
+        ->and($html)->toMatch('#<dd class="trama-display-text trama-display-size-large[^"]* trama-with-avatar"><span class="trama-avatar trama-avatar-circle" aria-hidden="true">.*?</span><span class="trama-with-avatar-text">Ada Lovelace</span></dd>#')
         ->toMatch('#<dt class="trama-display-label">Logo</dt>\s*<dd class="[^"]*">Acme</dd>#')
         ->toMatch('#<dt class="trama-display-label">Plain</dt>\s*<dd class="[^"]*">No avatar</dd>#');
 });
@@ -111,7 +111,7 @@ it('draws the avatar of each row of a text column, from a property of the row, w
         ['rounded', 'A', 'https://pictures.example.com/acme.png'],
         ['circle', 'AA', null],
     ])
-        ->and($html)->toContain('aria-hidden="true"><span class="trama-avatar-initials">AA</span></span>acme-ana</div>');
+        ->and($html)->toContain('aria-hidden="true"><span class="trama-avatar-initials">AA</span></span><span class="trama-with-avatar-text">acme-ana</span></div>');
 });
 
 it('takes one shape for every row, Circle by default, and reaches a nested property for the picture', function (): void {

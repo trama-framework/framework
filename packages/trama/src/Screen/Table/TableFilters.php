@@ -105,6 +105,10 @@ final readonly class TableFilters
             throw new LogicException('The table ['.$table::class."] lists the select [{$filter->name}] in filters() with ".($fromASource ? 'both options() and optionsFrom()' : 'neither options() nor optionsFrom()').'. A select has one list: written with options(), or answered by a source with optionsFrom().');
         }
 
+        if ($filter->resolvedFormat() !== null && ! $fromASource) {
+            throw SelectField::formatsAWrittenList($filter, 'The table ['.$table::class.'] lists');
+        }
+
         $written = $filter->writtenSelected();
 
         if ($written !== null && $filter->isSelectedFirst()) {

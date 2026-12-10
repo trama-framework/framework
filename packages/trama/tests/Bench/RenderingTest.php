@@ -271,7 +271,7 @@ it('draws within its budget', function (): void {
         // Two tables whose page sizes the person chooses: the select at the foot of each.
         'Request to a page of two tables whose page sizes the person chooses' => ['draw' => fn (): string => benchPage('/shop/sized'), 'milliseconds' => 9.0, 'bytes' => 49_500],
         // The dashboard over GitHub: a display, two tables and two that load apart, in columns and sections, over the recorded answers.
-        'Request to the dashboard of the panel over GitHub' => ['draw' => fn (): string => benchPage('/github'), 'milliseconds' => 9.0, 'bytes' => 54_500],
+        'Request to the dashboard of the panel over GitHub' => ['draw' => fn (): string => benchPage('/github'), 'milliseconds' => 9.0, 'bytes' => 56_000],
         // The debug plugin. Outside debug mode, naming it changes neither the page nor its size.
         'That page, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchPage('/silent-shop/customers'), 'milliseconds' => 9.0, 'bytes' => 43_000],
         'That update, the debug plugin named, outside debug mode' => ['draw' => fn (): string => benchBlockUpdate($silentSnapshot), 'milliseconds' => 6.0, 'bytes' => 20_000],

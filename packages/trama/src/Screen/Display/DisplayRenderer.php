@@ -4,17 +4,27 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Display;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\HtmlString;
 use Trama\Screen\Badge;
+use Trama\Screen\Block\ColumnsBlock;
+use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Color;
+use Trama\Screen\HorizontalAlignment;
+use Trama\Screen\Page\ColumnsViewData;
+use Trama\Screen\Page\PageLayout;
+use Trama\Screen\Page\SectionViewData;
 use Trama\Screen\Size;
+use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Weight;
 
 /**
- * Draws the values of a display: builds what its view receives and hands it
- * over as $data. A size, a colour and a weight become classes of the scale of
+ * Draws the values of a display, laid out in its columns and sections with
+ * the views a page draws them with: builds what its view receives and hands
+ * it over as $data. A size, a colour and a weight become classes of the scale of
  * the panel, never a number of pixels.
  *
  * @internal
@@ -24,33 +34,98 @@ final readonly class DisplayRenderer
     public function __construct(
         private Factory $view,
         private Translator $translator,
+        private PageLayout $layout,
     ) {}
 
     /**
-     * The skeleton of a display that loads apart: the values its function
-     * gave with no record, each label as it will be and, in the place of
-     * each text, a grey bar of the size the text will have.
+     * The skeleton of a display that loads apart: what its function gave
+     * with no record, laid out as it will be, each label as it will be and,
+     * in the place of each text, a grey bar of the size the text will have.
      *
-     * @param  list<DisplayValue>  $values
+     * @param  list<DisplayValue|ColumnsBlock|SectionBlock>  $content  checked already
      */
-    public function skeleton(array $values, string $loading): View
+    public function skeleton(array $content, string $loading, VerticalAlignment $alignment = VerticalAlignment::Top): View
     {
-        return $this->render($values, $loading);
+        return $this->render($content, $loading, $alignment);
     }
 
     /**
-     * @param  list<DisplayValue>  $values
+     * @param  list<DisplayValue|ColumnsBlock|SectionBlock>  $content  checked already
      * @param  ?string  $loading  for a skeleton, what a screen reader hears while the display loads
+     * @param  VerticalAlignment  $alignment  where what it holds stands in the height it has left
      */
-    public function render(array $values, ?string $loading = null): View
+    public function render(array $content, ?string $loading = null, VerticalAlignment $alignment = VerticalAlignment::Top): View
     {
-        $dash = $this->text('missing');
-
         /** @var view-string $view */
         $view = 'trama::display.index';
 
         return $this->view->make($view, ['data' => new DisplayViewData(
-            values: array_map(static function (DisplayValue $value) use ($dash, $loading): DisplayValueViewData {
+            content: $this->placed($content, false, $loading !== null),
+            framed: ! DisplayContent::holdsASection($content),
+            loading: $loading,
+            verticalAlignment: strtolower($alignment->name),
+        )]);
+    }
+
+    /**
+     * The content as the view of the blocks of a page places it. Values
+     * written one after the other are drawn together, side by side as many
+     * as fit; in columns, each is a column of its own.
+     *
+     * @param  list<DisplayValue|ColumnsBlock|SectionBlock>  $content
+     * @return list<ColumnsViewData|SectionViewData|Htmlable>
+     */
+    private function placed(array $content, bool $oneAColumn, bool $skeleton): array
+    {
+        $placed = [];
+        $values = [];
+
+        foreach ($content as $item) {
+            if ($item instanceof DisplayValue) {
+                $values[] = $item;
+
+                if ($oneAColumn) {
+                    $placed[] = $this->values($values, $skeleton);
+                    $values = [];
+                }
+
+                continue;
+            }
+
+            if ($values !== []) {
+                $placed[] = $this->values($values, $skeleton);
+                $values = [];
+            }
+
+            /** @var list<DisplayValue|ColumnsBlock|SectionBlock> $inside checked already */
+            $inside = $item->blocks;
+
+            $placed[] = $item instanceof ColumnsBlock
+                ? new ColumnsViewData($this->layout->template($item), $this->placed($inside, true, $skeleton), $item->stretches)
+                : new SectionViewData($item->title, $this->placed($inside, false, $skeleton), verticalAlignment: strtolower($item->verticalAlignment->name));
+        }
+
+        if ($values !== []) {
+            $placed[] = $this->values($values, $skeleton);
+        }
+
+        return $placed;
+    }
+
+    /**
+     * Values drawn together.
+     *
+     * @param  list<DisplayValue>  $values
+     */
+    private function values(array $values, bool $skeleton): Htmlable
+    {
+        $dash = $this->text('missing');
+
+        /** @var view-string $view */
+        $view = 'trama::display.values';
+
+        return new HtmlString($this->view->make($view, ['data' => new DisplayValuesViewData(
+            values: array_map(static function (DisplayValue $value) use ($dash, $skeleton): DisplayValueViewData {
                 $missing = $value->text === null || $value->text === '';
 
                 return new DisplayValueViewData(
@@ -81,15 +156,19 @@ final readonly class DisplayRenderer
                         }),
                     ]),
                     // A skeleton has no picture yet: its grey bar stands for the text and the avatar.
-                    avatar: $loading === null ? $value->resolvedAvatar() : null,
+                    avatar: $skeleton ? null : $value->resolvedAvatar(),
                     // A missing value draws no badge: its short dash is what says it is missing.
                     badge: $missing || $value->resolvedBadge() === null ? null : Badge::classOf($value->resolvedBadge()),
-                    wide: $value->isWide(),
+                    align: match ($value->resolvedHorizontalAlignment()) {
+                        HorizontalAlignment::Left => 'left',
+                        HorizontalAlignment::Center => 'center',
+                        HorizontalAlignment::Right => 'right',
+                    },
                 );
             }, $values),
             missingLabel: $this->text('missing_label'),
-            loading: $loading,
-        )]);
+            skeleton: $skeleton,
+        )])->render());
     }
 
     private function text(string $key): string

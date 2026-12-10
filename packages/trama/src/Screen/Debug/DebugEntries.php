@@ -375,7 +375,11 @@ final readonly class DebugEntries
                     $block->apiCalls,
                 )),
             ]), $record->blocks),
-            'This page has no block.',
+            match ($record->blocksApart) {
+                0 => 'This page has no block.',
+                1 => 'The block of this page loads apart, when it is seen: it has an entry of its own, an update of the block.',
+                default => "The {$record->blocksApart} blocks of this page load apart, when they are seen: each has an entry of its own, an update of the block.",
+            },
         )];
     }
 

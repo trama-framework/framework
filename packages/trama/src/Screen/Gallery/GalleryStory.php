@@ -26,6 +26,7 @@ use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
+use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Display\DisplayValue;
@@ -114,6 +115,8 @@ final class GalleryStory extends Component
 
     private CodeHighlighter $highlighter;
 
+    private DisplayContent $displayContent;
+
     public function boot(
         GalleryIndex $index,
         Instantiator $instantiator,
@@ -128,7 +131,9 @@ final class GalleryStory extends Component
         DisplayRenderer $displays,
         BlockFailure $failures,
         PageLayout $layout,
+        DisplayContent $displayContent,
     ): void {
+        $this->displayContent = $displayContent;
         $this->failures = $failures;
         $this->layout = $layout;
         $this->displays = $displays;
@@ -228,7 +233,8 @@ final class GalleryStory extends Component
         foreach ($story->cases() as $position => $case) {
             // A skeleton is drawn as a page draws it: the function of a display is called with no record.
             $built = $case->skeleton ? ($case->build)(null) : ($case->build)();
-            $isDisplay = is_array($built) && $built !== [] && $built[0] instanceof DisplayValue;
+            // A display answers values, laid out, when it wants, in columns and sections.
+            $isDisplay = is_array($built) && $built !== [] && ($built[0] instanceof DisplayValue || $built[0] instanceof ColumnsBlock || $built[0] instanceof SectionBlock);
             // A display, a layout, a failure and a skeleton keep nothing on the server.
             $keepsNothing = $isDisplay || $built instanceof Block || $built instanceof ApiException || $case->skeleton;
             $hasDisplay = $hasDisplay || $keepsNothing;
@@ -242,11 +248,9 @@ final class GalleryStory extends Component
                 // The code of a request, as a block shows it: always the same here, so the picture of the story stays the same.
                 $component = $this->failures->render($built, self::CODE);
             } elseif ($isDisplay && $case->skeleton) {
-                /** @var list<DisplayValue> $built */
-                $component = $this->displays->skeleton($built, $this->loading());
+                $component = $this->displays->skeleton($this->displayContent->of($built, self::class), $this->loading());
             } elseif ($isDisplay) {
-                /** @var list<DisplayValue> $built */
-                $component = $this->displays->render($built);
+                $component = $this->displays->render($this->displayContent->of($built, self::class));
             } elseif ($case->skeleton) {
                 /** @var list<Column<object>> $built */
                 $component = $this->tables->skeleton($built, $case->pageSize ?? 10, [], $case->pageSize !== null, $this->loading());
@@ -325,13 +329,13 @@ final class GalleryStory extends Component
         return view($view, ['blocks' => [$this->placed($layout)]]);
     }
 
-    private function placed(Block $block): ColumnsViewData|SectionViewData|Htmlable
+    private function placed(Block|DisplayValue $block): ColumnsViewData|SectionViewData|Htmlable
     {
         return match (true) {
-            $block instanceof ColumnsBlock => new ColumnsViewData($this->layout->template($block), array_map($this->placed(...), $block->blocks)),
-            $block instanceof SectionBlock => new SectionViewData($block->title, array_map($this->placed(...), $block->blocks), $block->isFlush),
+            $block instanceof ColumnsBlock => new ColumnsViewData($this->layout->template($block), array_map($this->placed(...), $block->blocks), $block->stretches),
+            $block instanceof SectionBlock => new SectionViewData($block->title, array_map($this->placed(...), $block->blocks), $block->isFlush, strtolower($block->verticalAlignment->name)),
             $block instanceof TableBlock => new HtmlString($this->drawnTable($block)->render()),
-            $block instanceof DisplayBlock => new HtmlString($this->displays->render($this->displayValues(($block->values)(new DisplayFactory, null)))->render()),
+            $block instanceof DisplayBlock => new HtmlString($this->displays->render($this->displayContent->of(($block->values)(new DisplayFactory, null), self::class), alignment: $block->verticalAlignment)->render()),
             default => throw new LogicException('A layout of the gallery holds tables, displays, columns and sections: the gallery draws them itself.'),
         };
     }
@@ -355,17 +359,8 @@ final class GalleryStory extends Component
             sortDirection: SortDirection::Ascending,
             sortMethod: null,
             emptyState: new EmptyStateViewData('No records found.', null),
+            verticalAlignment: strtolower($block->verticalAlignment->name),
         );
-    }
-
-    /**
-     * What the function of a display of the gallery answered.
-     *
-     * @return list<DisplayValue>
-     */
-    private function displayValues(mixed $answered): array
-    {
-        return array_values(array_filter(is_array($answered) ? $answered : [], static fn (mixed $value): bool => $value instanceof DisplayValue));
     }
 
     private function loading(): string

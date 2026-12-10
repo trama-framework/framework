@@ -14,6 +14,7 @@ use Trama\Data\DataContext;
 use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Size;
 use Trama\Screen\Weight;
@@ -24,11 +25,15 @@ use Trama\Screen\Weight;
  * and pull requests of a repository it chooses. Each part reads GitHub on its
  * own, when it is seen, and fails alone.
  *
- * On a wide screen: who the account is and its numbers across, the name with
- * the room of two values, so it has a line; the repositories and
- * the organisations side by side, three to two; the commits and the pull
- * requests side by side, half and half. Every section holds its block flush.
- * On a phone everything stacks in that order.
+ * Who the account is and its numbers are one display, read with one call: two
+ * cards side by side, two to three, of the same height: the account (its name
+ * with its avatar, its login and since when it is on GitHub) and its numbers,
+ * every value in the center of its room but the name.
+ *
+ * On a wide screen, under them: the repositories and the organisations side
+ * by side, three to two; the commits and the pull requests side by side,
+ * half and half. Every section of the page holds its block flush. On a phone
+ * everything stacks in that order.
  */
 final class DashboardPage extends Page
 {
@@ -40,14 +45,22 @@ final class DashboardPage extends Page
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            // One display of the account, one call: the name takes the room of two values, for a line of its own.
+            // One display of the account, one call to GET /user: who it is and its numbers, in two cards side by side, of the same height.
             $block->display(fn (DisplayFactory $display, ?Account $account): array => [
-                $display->value('Signed in as', $account?->name)->avatar($account?->avatarUrl)->size(Size::Large)->weight(Weight::Bold)->wide(),
-                $display->value('Login', $account?->login)->color(Color::Muted),
-                $display->value('Public repositories', $account === null ? null : (string) $account->publicRepositories)->size(Size::ExtraLarge),
-                $display->value('Followers', $account === null ? null : (string) $account->followers)->size(Size::ExtraLarge),
-                $display->value('Following', $account === null ? null : (string) $account->following)->size(Size::ExtraLarge),
-                $display->value('On GitHub since', $account?->since)->color(Color::Muted),
+                $block->columns([
+                    $block->section('Account', [
+                        $block->columns([
+                            $display->value('Signed in as', $account?->name )->avatar($account?->avatarUrl)->size(Size::Large)->weight(Weight::Bold),
+                            $display->value('Login', $account?->login)->color(Color::Muted)->horizontalAlignment(HorizontalAlignment::Center),
+                            $display->value('Since', $account?->since)->color(Color::Muted)->horizontalAlignment(HorizontalAlignment::Center),
+                        ])->widths([2, 1, 1]),
+                    ]),
+                    $block->section('Numbers', [
+                        $display->value('Public repositories', $account === null ? null : (string) $account->publicRepositories)->size(Size::Large)->horizontalAlignment(HorizontalAlignment::Center),
+                        $display->value('Followers', $account === null ? null : (string) $account->followers)->size(Size::Large)->horizontalAlignment(HorizontalAlignment::Center),
+                        $display->value('Following', $account === null ? null : (string) $account->following)->size(Size::Large)->horizontalAlignment(HorizontalAlignment::Center),
+                    ]),
+                ])->widths([2, 3])->stretch(),
             ])->record(AccountSource::class, 'me'),
             $block->columns([
                 $block->section('Repositories in sight', [$block->table(RecentRepositoryTable::class)])->flush(),

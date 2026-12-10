@@ -38,6 +38,7 @@ final readonly class RequestRecord
      * @param  ?BlockCall  $asked  on the update of a block, the method that was asked of it. Null on the opening of a page, and on an update that called no method
      * @param  ?SessionEnd  $sessionEnded  why the session the person had stopped being good, when that was found out in this request. Null when no session ended, and for someone who never signed in. It says nothing of who is signed in: both can be true of one request
      * @param  list<BlockRun>  $blocks  each block that ran while the page opened, in order, with its time and its calls. Empty on the update of a block, which is the record of that block alone
+     * @param  int  $blocksApart  how many blocks of the page load apart, when they are seen: each is a request, and a record, of its own. Zero on the update of a block
      */
     public function __construct(
         public string $traceId,
@@ -58,5 +59,6 @@ final readonly class RequestRecord
         public ?BlockCall $asked = null,
         public array $blocks = [],
         public ?SessionEnd $sessionEnded = null,
+        public int $blocksApart = 0,
     ) {}
 }

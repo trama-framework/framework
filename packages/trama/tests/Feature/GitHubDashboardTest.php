@@ -59,7 +59,7 @@ it('shows on the dashboard, once each part is seen, the account, the repositorie
 
     $html = seen('/github');
 
-    expect($html)->toContain('<h1 class="fi-header-heading">Dashboard</h1>', 'Ana of Acme', 'acme-ana', 'Followers', 'On GitHub since', 'Mar 2025')
+    expect($html)->toContain('<h1 class="fi-header-heading">Dashboard</h1>', 'Ana of Acme', 'acme-ana', 'Followers', 'Since')
         ->toContain('https://avatars.example.com/u/9001')
         ->toContain('<h2 class="fi-section-header-heading">Repositories in sight</h2>', '<h2 class="fi-section-header-heading">Organisations</h2>', '<h2 class="fi-section-header-heading">Commits</h2>', '<h2 class="fi-section-header-heading">Pull requests</h2>')
         ->toContain('acme/loom', 'acme/shuttle', 'acme/warp', 'acme/weft', 'Looms, shuttles and thread.', 'Tighten the warp', 'Free the shuttle before each pass')
@@ -69,9 +69,12 @@ it('shows on the dashboard, once each part is seen, the account, the repositorie
         ->and(askedOfGitHub('/user/repos')[0])->toBe(['sort' => 'pushed', 'direction' => 'desc', 'per_page' => '6'])
         ->and(askedOfGitHub('/user/orgs'))->toBe([['per_page' => '6']]);
 
-    // The account across, its name the room of two values; the repositories and the organisations, three to two; the
-    // commits and the pull requests, half and half. Every section holds its block flush.
-    expect($html)->toContain('--trama-columns: minmax(0, 3fr) minmax(0, 2fr)', '--trama-columns: minmax(0, 1fr) minmax(0, 1fr)', 'trama-display-value trama-display-value-wide')
+    // One display of the account, two cards of it side by side, two to three and of the same height, the name with
+    // twice the room of the login and of since when; the repositories and the organisations, three to two; the commits
+    // and the pull requests, half and half. Every section of the page holds its block flush; the cards of the display
+    // are its own sections.
+    expect($html)->toContain('<div class="trama-columns trama-columns-stretch" style="--trama-columns: minmax(0, 2fr) minmax(0, 3fr)">', '<div class="trama-columns" style="--trama-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr)">', '--trama-columns: minmax(0, 3fr) minmax(0, 2fr)', '--trama-columns: minmax(0, 1fr) minmax(0, 1fr)')
+        ->toMatch('#class="trama-display trama-display-unframed".*<h2 class="fi-section-header-heading">Account</h2>.*Ana of Acme.*<h2 class="fi-section-header-heading">Numbers</h2>.*Public repositories#s')
         ->and(substr_count($html, 'trama-section-flush'))->toBe(4);
 });
 
@@ -84,7 +87,12 @@ it('draws each owner and each organisation with its avatar: rounded for an organ
     expect($html)->toContain('<span class="trama-avatar trama-avatar-rounded" aria-hidden="true"><span class="trama-avatar-initials">A</span><img src="https://avatars.example.com/u/7000"')
         ->toContain('<span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span><img src="https://avatars.example.com/u/9001"')
         // The name of the account, large, with its picture.
-        ->toMatch('#<dd class="trama-display-text trama-display-size-large trama-display-weight-bold[^"]*">(?:<!--\[if BLOCK\]><!\[endif\]-->)?<span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img src="https://avatars.example.com/u/9001"[^>]*></span>Ana of Acme#');
+        ->toMatch('#<dd class="trama-display-text trama-display-size-large trama-display-weight-bold[^"]* trama-with-avatar"><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img src="https://avatars.example.com/u/9001"[^>]*></span><span class="trama-with-avatar-text">Ana of Acme</span></dd>#')
+        // Since when it is on GitHub, muted.
+        ->and(valuesDrawn($html)['Since'])->toBe(['trama-display-size-medium trama-display-weight-normal trama-display-color-muted', 'Mar 2025'])
+        // Every value in the center of its room but the name: five, in the skeleton and once loaded.
+        ->and(substr_count($html, '<div class="trama-display-value trama-align-center">'))->toBe(10)
+        ->and($html)->toMatch('#<div class="trama-display-value">\s*<dt class="trama-display-label">Signed in as</dt>#');
 });
 
 it('loads the commits of the first repository when they come into sight, and the ones of another when it is chosen', function (): void {

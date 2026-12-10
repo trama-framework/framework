@@ -11,7 +11,7 @@
     use function Trama\Inherited\Support\generate_icon_html;
 @endphp
 
-<div class="fi-ta trama-skeleton" aria-busy="true">
+<div @class(['fi-ta', 'trama-skeleton', 'trama-vertical-align-'.$data->verticalAlignment => $data->verticalAlignment !== 'top']) aria-busy="true">
     <span class="fi-sr-only" role="status">{{ $data->loading }}</span>
     <div @class(['fi-ta-ctn', 'fi-ta-ctn-with-footer' => $data->footer]) aria-hidden="true">
         <div class="fi-ta-main">

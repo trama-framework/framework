@@ -9,6 +9,7 @@ use Trama\Data\Model;
 use Trama\Data\Source;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayValue;
+use Trama\Screen\VerticalAlignment;
 
 /**
  * A block that shows the values of one record, read-only: each value a label
@@ -20,21 +21,28 @@ use Trama\Screen\Display\DisplayValue;
  * will be, and each value is a grey bar of the size it will have. So its
  * function takes a record that may be null, and writes ?-> to read it. A
  * display that comes with its page (withPage()) never receives null.
+ *
+ * Its function may lay its values out in columns and sections of the block
+ * factory, nested at any depth: they hold values there, and no block. It is
+ * still one block: one call for its record, one skeleton, and it fails as a
+ * whole.
  */
 final readonly class DisplayBlock extends Block
 {
     /**
      * @internal A project builds a block with the block factory.
      *
-     * @param  Closure(DisplayFactory, ?Model): list<DisplayValue>  $values
+     * @param  Closure(DisplayFactory, ?Model): list<DisplayValue|ColumnsBlock|SectionBlock>  $values
      * @param  ?class-string<Source<Model>>  $sourceClass  the source of the record, or null until record() is written
      * @param  bool  $comesWithPage  whether it is ready with its page, and not loaded when it is seen
+     * @param  VerticalAlignment  $verticalAlignment  where what it holds stands in the height it has left
      */
     public function __construct(
         public Closure $values,
         public ?string $sourceClass = null,
         public ?string $id = null,
         public bool $comesWithPage = false,
+        public VerticalAlignment $verticalAlignment = VerticalAlignment::Top,
     ) {}
 
     /**
@@ -47,11 +55,23 @@ final readonly class DisplayBlock extends Block
      */
     public function record(string $sourceClass, string $id): self
     {
-        return new self($this->values, $sourceClass, $id, $this->comesWithPage);
+        return new self($this->values, $sourceClass, $id, $this->comesWithPage, $this->verticalAlignment);
     }
 
     public function withPage(): static
     {
-        return new self($this->values, $this->sourceClass, $this->id, true);
+        return new self($this->values, $this->sourceClass, $this->id, true, $this->verticalAlignment);
+    }
+
+    /**
+     * Where what it holds stands in the height it has left, when it is
+     * taller than what it holds, as in columns that stretch(): at the top,
+     * the default, in the middle or at the bottom. With no room left it shows
+     * no difference, and it is not refused: the same container may stretch on
+     * a wide screen and stack on a phone. An avatar inside follows it.
+     */
+    public function verticalAlignment(VerticalAlignment $alignment): self
+    {
+        return new self($this->values, $this->sourceClass, $this->id, $this->comesWithPage, $alignment);
     }
 }

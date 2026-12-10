@@ -53,6 +53,9 @@ final class Recording
     /** The place, in the list of blocks, of the one that is running now. */
     private ?int $running = null;
 
+    /** How many blocks of the page load apart, when they are seen. */
+    private int $blocksApart = 0;
+
     /**
      * @param  string  $query  the query of the request, only when the request is a page that is drawn
      * @param  array<string, string>  $headers  the listed headers of the request, only when the request is a page that is drawn
@@ -191,6 +194,15 @@ final class Recording
         $this->running = array_key_last($this->blocks);
     }
 
+    /**
+     * The page has blocks that load apart, when they are seen: each is a
+     * request of its own, with a record of its own, and runs nothing here.
+     */
+    public function blocksLoadApart(int $count): void
+    {
+        $this->blocksApart = $count;
+    }
+
     /** The block that was running was drawn, or failed. */
     public function blockEnded(): void
     {
@@ -276,6 +288,7 @@ final class Recording
                 round((($block['endedAt'] ?? (int) hrtime(true)) - $block['startedAt']) / 1_000_000, 3),
                 $block['calls'],
             ), $this->blocks),
+            blocksApart: $this->blocksApart,
         );
     }
 }

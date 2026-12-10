@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Gallery\Stories;
 
+use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
+use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Size;
+use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Weight;
 
 /**
@@ -16,7 +19,10 @@ use Trama\Screen\Weight;
  */
 final class DisplayStory extends Story
 {
-    public function __construct(private DisplayFactory $display) {}
+    public function __construct(
+        private DisplayFactory $display,
+        private BlockFactory $block,
+    ) {}
 
     public function title(): string
     {
@@ -25,7 +31,7 @@ final class DisplayStory extends Story
 
     public function description(): string
     {
-        return 'The values of one record, each with its label above it. A value is a text the project already wrote; its size, its weight and the meaning of its colour can be said, and nothing else. On a narrow screen there is one value a line.';
+        return 'The values of one record, each with its label above it. A value is a text the project already wrote; its size, its weight and the meaning of its colour can be said, and nothing else. The values may be laid out in the columns and the sections of a page; a display with a section draws no frame of its own, its sections are its cards. On a narrow screen everything stacks, in the written order.';
     }
 
     public function cases(): array
@@ -51,10 +57,46 @@ final class DisplayStory extends Story
                 $this->display->value('Danger', 'Overdue')->color(Color::Danger),
                 $this->display->value('Info', 'In review')->color(Color::Info),
             ]),
-            StoryCase::display('A wide value: the room of two values, for a name', fn () => [
-                $this->display->value('Signed in as', 'Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)->wide(),
-                $this->display->value('Login', 'ada')->color(Color::Muted),
+            StoryCase::display('Values in columns: a name with twice the room of the login', fn () => [
+                $this->block->columns([
+                    $this->display->value('Signed in as', 'Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold),
+                    $this->display->value('Login', 'ada')->color(Color::Muted),
+                ])->widths([2, 1]),
                 $this->display->value('Followers', '1,204')->size(Size::ExtraLarge),
+            ]),
+            StoryCase::display('Values in sections, side by side: the sections are the cards', fn () => [
+                $this->block->columns([
+                    $this->block->section('Account', [
+                        $this->block->columns([
+                            $this->display->value('Signed in as', 'Ada Lovelace')->size(Size::Large)->weight(Weight::Bold),
+                            $this->display->value('Login', 'ada')->color(Color::Muted),
+                        ])->widths([2, 1]),
+                    ]),
+                    $this->block->section('Numbers', [
+                        $this->display->value('Public repositories', '12')->size(Size::ExtraLarge),
+                        $this->display->value('Followers', '1,204')->size(Size::ExtraLarge),
+                        $this->display->value('Following', '38')->size(Size::ExtraLarge),
+                    ]),
+                ])->widths([2, 3]),
+            ]),
+            StoryCase::display('A long name with its avatar: the name breaks beside the avatar, never under it, and the avatar follows its section', fn () => [
+                $this->block->columns([
+                    $this->block->section('At the top', [
+                        $this->display->value('Signed in as', 'Ada Augusta King, Countess of Lovelace')->avatar(null)->size(Size::Large)->weight(Weight::Bold),
+                    ]),
+                    $this->block->section('In the middle', [
+                        $this->display->value('Signed in as', 'Ada Augusta King, Countess of Lovelace')->avatar(null)->size(Size::Large)->weight(Weight::Bold),
+                    ])->verticalAlignment(VerticalAlignment::Center),
+                    $this->block->section('At the bottom', [
+                        $this->display->value('Signed in as', 'Ada Augusta King, Countess of Lovelace')->avatar(null)->size(Size::Large)->weight(Weight::Bold),
+                    ])->verticalAlignment(VerticalAlignment::Bottom),
+                ])->stretch(),
+            ]),
+            StoryCase::display('At the left, the default, in the center and at the right: the label and the text together, an avatar with its text', fn () => [
+                $this->display->value('At the left', 'Acme Loom'),
+                $this->display->value('In the center', 'Acme Loom')->horizontalAlignment(HorizontalAlignment::Center),
+                $this->display->value('At the right', 'Acme Loom')->horizontalAlignment(HorizontalAlignment::Right),
+                $this->display->value('A long name, in the center', 'Ada Augusta King, Countess of Lovelace')->avatar(null)->weight(Weight::Bold)->horizontalAlignment(HorizontalAlignment::Center),
             ]),
             StoryCase::display('A value that is missing', fn () => [
                 $this->display->value('Name', 'Ada Lovelace')->weight(Weight::Bold),

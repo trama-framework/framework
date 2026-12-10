@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Gallery\Stories;
 
+use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Gallery\GalleryCity;
 use Trama\Screen\Gallery\Story;
@@ -20,6 +21,7 @@ final class LoadingApartStory extends Story
     public function __construct(
         private ColumnFactory $column,
         private DisplayFactory $display,
+        private BlockFactory $block,
     ) {}
 
     public function title(): string
@@ -43,6 +45,16 @@ final class LoadingApartStory extends Story
             StoryCase::displaySkeleton('A display: its labels, and a grey bar the size of each value', fn (?GalleryCity $city) => [
                 $this->display->value('City', $city?->name)->size(Size::Large)->weight(Weight::Bold),
                 $this->display->value('Id', $city?->id)->size(Size::Small),
+            ]),
+            StoryCase::displaySkeleton('A display with sections: its cards and their titles, laid out as they will be', fn (?GalleryCity $city) => [
+                $this->block->columns([
+                    $this->block->section('City', [
+                        $this->display->value('Name', $city?->name)->size(Size::Large)->weight(Weight::Bold),
+                    ]),
+                    $this->block->section('Record', [
+                        $this->display->value('Id', $city?->id)->size(Size::Small),
+                    ]),
+                ]),
             ]),
         ];
     }

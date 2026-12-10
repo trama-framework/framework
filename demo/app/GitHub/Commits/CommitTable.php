@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GitHub\Commits;
 
 use App\GitHub\Repositories\RepositorySource;
+use Illuminate\Support\Str;
 use Trama\Data\DataContext;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Icon\Icon;
@@ -14,7 +15,7 @@ use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\Table\Table;
 use Trama\Screen\Table\TableConfig;
 
-/** The six latest commits of a repository the person chooses, on the dashboard. */
+/** The ten latest commits of a repository the person chooses, on the dashboard. */
 final class CommitTable extends Table
 {
     public function source(): string
@@ -35,7 +36,8 @@ final class CommitTable extends Table
     public function columns(ColumnFactory $column): array
     {
         return [
-            $column->text('message')->wrap(),
+            // Cut to about a line: a long message keeps its start, and still breaks where the column is narrow.
+            $column->text('message')->format(fn (Commit $commit): string => Str::limit($commit->message, 60))->wrap(),
             $column->text('author')->avatar('authorAvatarUrl'),
             $column->text('committedAt')->label('When'),
         ];

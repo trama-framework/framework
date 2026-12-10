@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Display;
 
+use LogicException;
 use Trama\Screen\Avatar;
 use Trama\Screen\Color;
+use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Shape;
 use Trama\Screen\Size;
 use Trama\Screen\Weight;
@@ -30,28 +32,15 @@ final class DisplayValue
 
     private ?Color $badge = null;
 
-    private bool $wide = false;
+    private HorizontalAlignment $horizontalAlignment = HorizontalAlignment::Left;
 
     /**
-     * The value takes the room of two values of the display, for a text that
-     * needs it, such as a name. On a narrow display, one value a line, as
-     * every value.
+     * Refused, with a message: a value takes more room in columns of the
+     * block factory, whose widths() say how much.
      */
-    public function wide(): static
+    public function wide(): never
     {
-        $this->wide = true;
-
-        return $this;
-    }
-
-    /**
-     * Whether the value takes the room of two.
-     *
-     * @internal
-     */
-    public function isWide(): bool
-    {
-        return $this->wide;
+        throw new LogicException("The value [{$this->label}] of a display is written wide(), which is gone. A value takes more room in columns: \$block->columns([\$display->value('{$this->label}', ...), \$display->value(...)])->widths([2, 1]).");
     }
 
     /**
@@ -133,6 +122,25 @@ final class DisplayValue
     public function resolvedBadge(): ?Color
     {
         return $this->badge;
+    }
+
+    /**
+     * Where the value stands across its room, its label and its text
+     * together: at the left, the default, in the center or at the right. A
+     * text that breaks keeps it in each line, and an avatar moves with its
+     * text. It is of this value alone: a container gives its values none.
+     */
+    public function horizontalAlignment(HorizontalAlignment $alignment): static
+    {
+        $this->horizontalAlignment = $alignment;
+
+        return $this;
+    }
+
+    /** Where the value stands across its room. */
+    public function resolvedHorizontalAlignment(): HorizontalAlignment
+    {
+        return $this->horizontalAlignment;
     }
 
     /** How large the value is drawn. */

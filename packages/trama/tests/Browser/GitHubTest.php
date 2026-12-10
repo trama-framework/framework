@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Panels\GitHubPanel;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
@@ -10,6 +11,7 @@ use Trama\Data\Session;
 use Trama\Data\User;
 use Trama\Screen\Auth\PanelSessions;
 use Trama\Tests\Fixtures\GitHubRecordings;
+use Trama\Tests\Fixtures\ServesInDebugMode;
 
 /*
  * The panel of the demo over GitHub in a real browser. GitHub is never
@@ -188,9 +190,9 @@ it('fits a narrow screen: the two lists, with their filters stacked', function (
 /** Keeps a picture of the page for whoever reviews the step, when the folder for them is there. Nothing otherwise. */
 function keepPicture(mixed $page, string $name): void
 {
-    if (is_dir(__DIR__.'/Screenshots/9b6')) {
+    if (is_dir(__DIR__.'/Screenshots/9c')) {
         $page->page()->waitForLoadState('networkidle');
-        $page->page()->screenshot(fullPage: true, filename: '9b6/'.$name);
+        $page->page()->screenshot(fullPage: true, filename: '9c/'.$name);
     }
 }
 
@@ -216,7 +218,7 @@ function untilOnGitHub(mixed $page, string $condition, string $what): void
 
 // The dashboard
 
-it('shows the dashboard on a wide screen: the account across with its name wide, three to two under it, and the commits and the pull requests side by side, nothing cut, each part loading as it comes into sight', function (string $scheme): void {
+it('shows the dashboard on a wide screen: the account and its numbers in two cards side by side, three to two under them, and the commits and the pull requests side by side, nothing cut, each part loading as it comes into sight', function (string $scheme): void {
     $page = openOnGitHub('/github', 1280, $scheme);
 
     $page->assertSeeIn('.fi-header-heading', 'Dashboard')
@@ -225,18 +227,38 @@ it('shows the dashboard on a wide screen: the account across with its name wide,
     untilEveryPartLoaded($page);
     untilOnGitHub($page, 'document.body.innerText.includes("Ana of Acme")', 'the account loaded');
 
-    // Who the account is beside its numbers, one to two; the repositories and the organisations, three to two; the
-    // commits and the pull requests, half and half.
-    $columns = $page->script('[...document.querySelectorAll(".trama-columns")].map((columns) => [...columns.children].map((column) => column.getBoundingClientRect().width))');
+    // The columns of the page: the repositories and the organisations, three to two; the commits and the pull
+    // requests, half and half. Inside the display of the account, its two cards, two to three.
+    $columns = $page->script('[...document.querySelectorAll(".trama-columns")].filter((columns) => columns.closest(".trama-display") === null).map((columns) => [...columns.children].map((column) => column.getBoundingClientRect().width))');
+    $cards = $page->script('[...document.querySelector(".trama-display > .trama-display-content > .trama-columns").children].map((card) => { const box = card.getBoundingClientRect(); return [box.width, box.top, card.querySelector(".fi-section-header-heading").innerText, box.height]; })');
 
     expect($columns)->toHaveCount(2)
         ->and(abs(2 * $columns[0][0] - 3 * $columns[0][1]))->toBeLessThan(3)
         ->and(abs($columns[1][0] - $columns[1][1]))->toBeLessThan(2)
-        // The name of the account on one line, its avatar beside it.
-        ->and($page->script('(() => { const name = [...document.querySelectorAll(".trama-display-text")].find((value) => value.innerText.includes("Ana of Acme")); return name.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(name).fontSize) && Math.abs(name.querySelector(".trama-avatar").getBoundingClientRect().top - name.getBoundingClientRect().top) < parseFloat(getComputedStyle(name).fontSize) })()'))->toBeTrue()
-        // Every section holds its table flush, and nothing of a table is cut: what is long breaks in lines.
+        // The two cards side by side, at the same height and of the same height, two to three; the display draws no
+        // frame around them.
+        ->and(array_column($cards, 2))->toBe(['Account', 'Numbers'])
+        ->and(abs($cards[0][1] - $cards[1][1]))->toBeLessThan(1)
+        ->and(abs($cards[0][3] - $cards[1][3]))->toBeLessThan(1)
+        ->and(abs(3 * $cards[0][0] - 2 * $cards[1][0]))->toBeLessThan(3)
+        ->and($page->script('getComputedStyle(document.querySelector(".trama-display")).boxShadow'))->toBe('none')
+        // The name of the account breaks in two lines, the second to the right of the avatar as the first, and the
+        // avatar beside the first line.
+        ->and($page->script('(() => { const name = [...document.querySelectorAll(".trama-display-text")].find((value) => value.innerText.includes("Ana of Acme")); const avatar = name.querySelector(".trama-avatar").getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(name.querySelector(".trama-with-avatar-text")); const lines = [...range.getClientRects()]; return [new Set(lines.map((line) => Math.round(line.top))).size, lines.every((line) => line.left >= avatar.right), Math.abs(avatar.top - name.getBoundingClientRect().top) < 2] })()'))->toBe([2, true, true])
+        // Every value in the center of its room but the name, at the left of its own.
+        ->and($page->script('[...document.querySelectorAll(".trama-display-value")].map((value) => { const room = value.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(value.querySelector(".trama-display-text")); const text = range.getBoundingClientRect(); return [value.querySelector(".trama-display-label").innerText, Math.abs((text.left - room.left) - (room.right - text.right)) < 2, Math.abs(text.left - room.left) < 1] })'))->toBe([
+            // The name fills its room as it breaks: it starts at the left, which is what is asked of it.
+            ['Signed in as', true, true],
+            ['Login', true, false],
+            ['Since', true, false],
+            ['Public repositories', true, false],
+            ['Followers', true, false],
+            ['Following', true, false],
+        ])
+        // Every section of the page holds its table flush, and nothing of a table is cut: what is long breaks in lines.
         ->and($page->script('document.querySelectorAll(".trama-section-flush").length'))->toBe(4)
-        ->and($page->script('[...document.querySelectorAll(".trama-columns")[1].querySelectorAll(".fi-ta-content-ctn")].map((table) => table.scrollWidth <= table.clientWidth + 1)'))->toBe([true, true])
+        ->and($page->script('[...document.querySelectorAll(".trama-columns")].filter((columns) => columns.closest(".trama-display") === null)[1].querySelectorAll(".fi-ta-content-ctn").length'))->toBe(2)
+        ->and($page->script('[...[...document.querySelectorAll(".trama-columns")].filter((columns) => columns.closest(".trama-display") === null)[1].querySelectorAll(".fi-ta-content-ctn")].map((table) => table.scrollWidth <= table.clientWidth + 1)'))->toBe([true, true])
         ->and($page->script('document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
 
     untilEveryPartLoaded($page);
@@ -254,7 +276,7 @@ it('stacks the dashboard on a phone, in the written order, with nothing wider th
     untilEveryPartLoaded($page);
     untilOnGitHub($page, 'document.body.innerText.includes("Try a wider warp")', 'the pull requests loaded');
 
-    $tops = $page->script('["Repositories in sight", "Organisations", "Commits", "Pull requests"].map((title) => Math.round([...document.querySelectorAll(".fi-section-header-heading")].find((heading) => heading.innerText === title).getBoundingClientRect().top + window.scrollY))');
+    $tops = $page->script('["Account", "Numbers", "Repositories in sight", "Organisations", "Commits", "Pull requests"].map((title) => Math.round([...document.querySelectorAll(".fi-section-header-heading")].find((heading) => heading.innerText === title).getBoundingClientRect().top + window.scrollY))');
 
     expect($tops)->toBe(array_values(array_unique($tops)))
         ->and($tops)->toBe((static function (array $tops): array {
@@ -269,6 +291,29 @@ it('stacks the dashboard on a phone, in the written order, with nothing wider th
 
     $page->assertNoJavaScriptErrors();
 })->with(['light', 'dark']);
+
+it('reads the account once for its two cards: the debug panel has one update of the display, with its one call to GET /user', function (): void {
+    // The debug panel draws only in debug mode, and the server of these tests answers outside it.
+    app(Kernel::class)->pushMiddleware(ServesInDebugMode::class);
+
+    $page = openOnGitHub('/github');
+
+    untilEveryPartLoaded($page);
+    untilOnGitHub($page, 'document.body.innerText.includes("Ana of Acme") && document.body.innerText.includes("Try a wider warp")', 'every part loaded');
+    // The display and the four tables, each loaded in an update of its own.
+    untilOnGitHub($page, 'window.Alpine.$data(document.querySelector(".trama-debug")).updates >= 5', 'the debug panel counted the five updates');
+
+    $entries = $page->script('[...document.querySelectorAll("#trama-debug-entries details.trama-debug-entry")].map((entry) => [entry.querySelector("summary").innerText.trim().replace(/\\s+/g, " "), entry.textContent])');
+    $ofTheDisplay = array_values(array_filter($entries, static fn (array $entry): bool => str_starts_with($entry[0], 'Update of DashboardPage::display(0): load()')));
+    // The log of each entry has a line for each call: the account is asked in one entry alone.
+    $askedTheAccount = array_values(array_filter($entries, static fn (array $entry): bool => str_contains($entry[1], 'method=GET path=/user status=')));
+
+    expect($ofTheDisplay)->toHaveCount(1)
+        ->and($ofTheDisplay[0][0])->toMatch('/^Update of DashboardPage::display\(0\): load\(\) [0-9.,]+ ms, 1 API call$/')
+        ->and($askedTheAccount)->toBe($ofTheDisplay);
+
+    $page->assertNoJavaScriptErrors();
+});
 
 it('shows the commits of another repository as soon as it is chosen', function (): void {
     $page = openOnGitHub('/github');

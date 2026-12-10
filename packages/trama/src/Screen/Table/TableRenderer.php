@@ -43,6 +43,7 @@ final readonly class TableRenderer
      * @param  ?string  $addressPrefix  what comes before the names the table uses in the address of its page, or null when it keeps nothing there
      * @param  ?TableFiltersViewData  $filters  the row of filters above the table, or null for a table with none
      * @param  ?PageSizesViewData  $sizes  the sizes of a page the person may choose, or null when they do not choose
+     * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left: top, center or bottom
      */
     public function render(
         array $columns,
@@ -55,6 +56,7 @@ final readonly class TableRenderer
         ?string $addressPrefix = null,
         ?TableFiltersViewData $filters = null,
         ?PageSizesViewData $sizes = null,
+        string $verticalAlignment = 'top',
     ): View {
         $headers = [];
 
@@ -74,15 +76,17 @@ final readonly class TableRenderer
 
         foreach ($rows as $position => $row) {
             $cells = [];
+            $alignments = [];
 
             foreach ($columns as $index => $column) {
                 // A text column reads more of the row than its value: the address of its avatar, and its shape.
                 $cells[] = $draw[$index]($column instanceof TextColumn ? $column->cellOf($row) : $column->viewData(data_get($row, $column->name)));
+                $alignments[] = $column instanceof TextColumn ? strtolower($column->verticalAlignmentOf($row)->name) : 'top';
             }
 
             $id = $row instanceof Model ? $row->id : ($row['id'] ?? $position);
 
-            $drawn[] = new RowViewData(key: is_scalar($id) ? (string) $id : (string) $position, cells: $cells);
+            $drawn[] = new RowViewData(key: is_scalar($id) ? (string) $id : (string) $position, cells: $cells, alignments: $alignments);
         }
 
         /** @var view-string $view */
@@ -101,6 +105,7 @@ final readonly class TableRenderer
                 },
                 addressPrefix: $addressPrefix,
                 filters: $filters,
+                verticalAlignment: $verticalAlignment,
             ),
         ]);
     }
@@ -116,8 +121,9 @@ final readonly class TableRenderer
      * @param  bool  $footer  whether the table will have controls of its pages under it
      * @param  bool  $labelsInside  whether the labels of the filters stand inside their boxes
      * @param  bool  $actions  whether "Apply" stands under the filters: when they do not apply as they change
+     * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left: top, center or bottom
      */
-    public function skeleton(array $columns, int $rows, array $filters, bool $footer, string $loading, bool $labelsInside = false, bool $actions = false): View
+    public function skeleton(array $columns, int $rows, array $filters, bool $footer, string $loading, bool $labelsInside = false, bool $actions = false, string $verticalAlignment = 'top'): View
     {
         /** @var view-string $view */
         $view = 'trama::table.skeleton';
@@ -131,6 +137,7 @@ final readonly class TableRenderer
                 loading: $loading,
                 labelsInside: $labelsInside,
                 actions: $actions,
+                verticalAlignment: $verticalAlignment,
             ),
         ]);
     }

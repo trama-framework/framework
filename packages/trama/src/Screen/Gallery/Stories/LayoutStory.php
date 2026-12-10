@@ -11,6 +11,7 @@ use Trama\Screen\Gallery\GalleryCityTable;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Size;
+use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Weight;
 
 /**
@@ -27,7 +28,7 @@ final class LayoutStory extends Story
 
     public function description(): string
     {
-        return 'Organisers that place the blocks of a page. Columns put them side by side, equal or in the proportions widths() gives, and stack them in the written order on a narrow screen. A section groups them in a box with a title; flush, its blocks fill it from edge to edge. They nest.';
+        return 'Organisers that place the blocks of a page. Columns put them side by side, equal or in the proportions widths() gives, and stack them in the written order on a narrow screen. Columns that stretch() give each of them the height of the tallest of their row. A section groups them in a box with a title; flush, its blocks fill it from edge to edge; verticalAlignment() places them at the top, in the middle or at the bottom of the height it has. They nest.';
     }
 
     public function cases(): array
@@ -84,6 +85,38 @@ final class LayoutStory extends Story
                     ]),
                 ]),
             ])->widths([2, 1])),
+            StoryCase::layout('Columns that stretch: each section the height of the tallest', fn () => $this->block->columns([
+                $this->block->section('Order', [
+                    $this->block->display(fn (DisplayFactory $display): array => [
+                        $display->value('Number', '#1042')->weight(Weight::Bold),
+                    ]),
+                ]),
+                $this->block->section('Shipping', [
+                    $this->block->display(fn (DisplayFactory $display): array => [
+                        $display->value('Carrier', 'Acme Freight'),
+                        $display->value('Address', '12 Loom Street, Lisbon'),
+                        $display->value('Arrives', '9 Dec 2026'),
+                    ]),
+                ]),
+            ])->stretch()),
+            StoryCase::layout('Where a stretched section places what it holds: at the top, in the middle, at the bottom', fn () => $this->block->columns([
+                $this->block->section('At the top', [
+                    $this->block->display(fn (DisplayFactory $display): array => [$display->value('Open', '12')->size(Size::Large)]),
+                ]),
+                $this->block->section('In the middle', [
+                    $this->block->display(fn (DisplayFactory $display): array => [$display->value('In review', '4')->size(Size::Large)]),
+                ])->verticalAlignment(VerticalAlignment::Center),
+                $this->block->section('At the bottom', [
+                    $this->block->display(fn (DisplayFactory $display): array => [$display->value('Overdue', '2')->size(Size::Large)]),
+                ])->verticalAlignment(VerticalAlignment::Bottom),
+                $this->block->section('The tallest', [
+                    $this->block->display(fn (DisplayFactory $display): array => [
+                        $display->value('Customers', '64'),
+                        $display->value('Cities', '8'),
+                        $display->value('Looms', '3'),
+                    ]),
+                ]),
+            ])->stretch()),
         ];
     }
 }

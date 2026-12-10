@@ -33,6 +33,11 @@ final readonly class FieldRenderer
             throw new LogicException("The select [{$field->name}], at [{$path}], takes its options from [{$from->sourceClass}], and only the filters of a table read the options of a source. In a form, write them with options([...]).");
         }
 
+        // A field that is edited has no format(): what is formatted there is the data that goes back.
+        if ($field instanceof SelectField && $field->resolvedFormat() !== null && $field->optionsSource() === null) {
+            throw SelectField::formatsAWrittenList($field, "The field at [{$path}] is");
+        }
+
         /** @var view-string $view The analyser does not see the views of a package or of a project. */
         $view = $field->resolvedView();
 

@@ -118,7 +118,7 @@ it('refuses a display whose function answers something that is not a list of val
     }
 
     expect($thrown ?? null)->toBeInstanceOf(LogicException::class)
-        ->and(($thrown ?? null)?->getMessage())->toBe('A display of the page ['.NotValuesPage::class.'] answered something that is not a list of values. Its function returns [$display->value(...), ...].');
+        ->and(($thrown ?? null)?->getMessage())->toBe('A display of the page ['.NotValuesPage::class.'] answered something that is not a list of values. Its function returns [$display->value(...), ...], laid out, when it wants, in $block->columns([...]) and $block->section(\'Title\', [...]).');
 });
 
 it('takes no name in the address of the page: the tables around it keep theirs', function (): void {

@@ -10,6 +10,7 @@ use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
+use Trama\Screen\Display\DisplayValue;
 
 /**
  * Reads the blocks a page placed: the organisers, which place other blocks,
@@ -19,7 +20,8 @@ use Trama\Screen\Block\TableBlock;
  * are written, organisers or not. So the place of a block, and the names a
  * table keeps in the address, stay the same when a block is wrapped in a
  * section or in columns. A block loads when it is seen, unless it comes
- * with its page: it says so, or an organiser around it does.
+ * with its page: it says so, or an organiser around it does. A value of a
+ * display placed among the blocks is refused: it belongs inside a display.
  *
  * @internal
  */
@@ -82,14 +84,23 @@ final readonly class PageLayout
                 continue;
             }
 
+            if ($block instanceof DisplayValue) {
+                throw new LogicException("The page [{$pageClass}] has the value [{$block->label}] outside a display. A value is of a display, inside its function: \$block->display(fn (DisplayFactory \$display, ?Model \$record): array => [\$display->value('{$block->label}', ...)]).");
+            }
+
             throw self::cannotDraw($pageClass, $block);
         }
     }
 
-    private function checkColumns(ColumnsBlock $columns, string $pageClass): void
+    /**
+     * Refuses columns with nothing in them, and widths that do not match
+     * what they hold. Columns hold blocks on a page, and values inside a
+     * display: $what names them in the message.
+     */
+    public function checkColumns(ColumnsBlock $columns, string $pageClass, string $what = 'block'): void
     {
         if ($columns->blocks === []) {
-            throw new LogicException("The page [{$pageClass}] has columns with no block. Columns place at least one block, one a column.");
+            throw new LogicException("The page [{$pageClass}] has columns with no {$what}. Columns place at least one {$what}, one a column.");
         }
 
         if ($columns->widths === []) {
@@ -97,7 +108,7 @@ final readonly class PageLayout
         }
 
         if (count($columns->widths) !== count($columns->blocks)) {
-            throw new LogicException("The page [{$pageClass}] has columns of ".count($columns->blocks).' blocks with '.count($columns->widths).' widths. widths() gives one proportion a block, in their order: widths([2, 1]) for two blocks.');
+            throw new LogicException("The page [{$pageClass}] has columns of ".count($columns->blocks)." {$what}s with ".count($columns->widths)." widths. widths() gives one proportion a {$what}, in their order: widths([2, 1]) for two {$what}s.");
         }
 
         foreach ($columns->widths as $width) {

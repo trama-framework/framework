@@ -11,6 +11,7 @@ use Trama\Screen\Avatar;
 use Trama\Screen\Badge;
 use Trama\Screen\Color;
 use Trama\Screen\Shape;
+use Trama\Screen\VerticalAlignment;
 
 /**
  * A column that shows a value as text. A reference to another record is
@@ -27,6 +28,61 @@ class TextColumn extends Column
     private Color|Closure|null $badge = null;
 
     private bool $wraps = false;
+
+    private VerticalAlignment|Closure $verticalAlignment = VerticalAlignment::Top;
+
+    private ?Closure $format = null;
+
+    /**
+     * What the cell shows, written by the project from the row: a cut, a
+     * join of two properties, a translation. The function receives the row
+     * and answers the text, or null for a missing value, drawn as a short
+     * dash. The text is escaped as any value. It changes only what is shown:
+     * the sort and the filters ask the API by the name of the column. A
+     * badge shows the formatted text; an avatar is not changed.
+     *
+     * @param  Closure(never): ?string  $format  receives the row, of the type the source answers
+     */
+    public function format(Closure $format): static
+    {
+        $this->format = $format;
+
+        return $this;
+    }
+
+    /**
+     * Where the content of each cell stands in the height of its row, which
+     * is the height of its tallest cell: at the top, the default, in the
+     * middle or at the bottom, as the vertical alignment of a column of
+     * Filament. It holds for every row, unless it is a function, which
+     * receives the row and answers its alignment. An avatar in the cell
+     * follows it.
+     *
+     * @param  VerticalAlignment|Closure(never): VerticalAlignment  $alignment  a function receives the row, of the type the source answers
+     */
+    public function verticalAlignment(VerticalAlignment|Closure $alignment): static
+    {
+        $this->verticalAlignment = $alignment;
+
+        return $this;
+    }
+
+    /**
+     * Where the content of the cell of one row stands in the height of its
+     * row.
+     *
+     * @internal Called by the renderer of a table.
+     */
+    final public function verticalAlignmentOf(mixed $row): VerticalAlignment
+    {
+        $alignment = $this->verticalAlignment instanceof Closure ? ($this->verticalAlignment)($row) : $this->verticalAlignment;
+
+        if (! $alignment instanceof VerticalAlignment) {
+            throw new LogicException("The column [{$this->name}] has a vertical alignment whose function answered something that is not a VerticalAlignment: a ".get_debug_type($alignment).'.');
+        }
+
+        return $alignment;
+    }
 
     /**
      * The text breaks in lines where it needs to, instead of staying on one
@@ -82,10 +138,14 @@ class TextColumn extends Column
     final public function cellOf(mixed $row): TextCellViewData
     {
         $cell = $this->viewData(data_get($row, $this->name));
-        $badge = $this->badgeOf($row, $cell->text);
+        $text = $this->format === null ? $cell->text : $this->formatted($row);
+        // A text the project formatted to nothing is missing: a short dash takes its place.
+        $missing = $this->format !== null && ($text === null || $text === '');
+        $text ??= '';
+        $badge = $this->badgeOf($row, $text);
 
         if ($this->avatarProperty === null) {
-            return $badge === null && ! $this->wraps ? $cell : new TextCellViewData($cell->text, null, $badge, $this->wraps);
+            return $badge === null && ! $this->wraps && $this->format === null ? $cell : new TextCellViewData($text, null, $badge, $this->wraps, $missing && $badge === null);
         }
 
         $url = data_get($row, $this->avatarProperty);
@@ -95,7 +155,22 @@ class TextColumn extends Column
             throw new LogicException("The column [{$this->name}] has an avatar whose function answered something that is not a Shape: a ".get_debug_type($shape).'.');
         }
 
-        return new TextCellViewData($cell->text, Avatar::of(is_string($url) ? $url : null, $shape, $cell->text), $badge, $this->wraps);
+        // The avatar is not formatted: its initials come from the value itself.
+        return new TextCellViewData($text, Avatar::of(is_string($url) ? $url : null, $shape, $cell->text), $badge, $this->wraps, $missing && $badge === null);
+    }
+
+    /** The text the function of format() answered for a row: a text, or null for a missing one. */
+    private function formatted(mixed $row): ?string
+    {
+        /** @var Closure $format */
+        $format = $this->format;
+        $text = $format($row);
+
+        if ($text !== null && ! is_string($text)) {
+            throw new LogicException("The column [{$this->name}] has a format whose function answered something that is not a text or null: a ".get_debug_type($text).'.');
+        }
+
+        return $text;
     }
 
     /**

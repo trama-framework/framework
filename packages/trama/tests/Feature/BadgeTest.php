@@ -85,5 +85,5 @@ it('draws a badge and an avatar together, the avatar first', function (): void {
     $column = new ColumnFactory;
 
     expect(aTableOf([$column->text('owner')->avatar('picture')->badge(Color::Info)], [['id' => '1', 'owner' => 'acme', 'picture' => null]]))
-        ->toContain('<span class="trama-avatar-initials">A</span></span><span class="trama-badge trama-badge-info">acme</span>');
+        ->toContain('<span class="trama-avatar-initials">A</span></span><span class="trama-with-avatar-text"><span class="trama-badge trama-badge-info">acme</span></span>');
 });

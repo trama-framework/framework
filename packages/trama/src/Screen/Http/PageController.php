@@ -16,6 +16,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Trama\Data\DataContext;
 use Trama\Data\Session;
 use Trama\Instantiator;
+use Trama\Record\Recording;
 use Trama\Screen\Auth\CurrentSession;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Block\BlockFactory;
@@ -41,6 +42,7 @@ use Trama\Screen\Plugin\PluginFooters;
 use Trama\Screen\Table\TableAddress;
 use Trama\Screen\Table\TableConfigs;
 use Trama\Screen\Table\TableFilters;
+use Trama\Screen\VerticalAlignment;
 
 /**
  * Opens a page of a panel: its title and its blocks, inside the shell. The
@@ -103,6 +105,9 @@ final readonly class PageController
         $tables = array_values(array_filter($leaves, static fn (Block $block): bool => $block instanceof TableBlock));
         $prefixes = $this->address->prefixes($pageClass, array_map(static fn (TableBlock $block): string => $block->tableClass, $tables));
 
+        // What loads apart runs in a request of its own: the record of the page says so, for the debug panel.
+        Recording::of($request)?->blocksLoadApart(count(array_filter($leaves, static fn (TableBlock|DisplayBlock $block): bool => ! $block->comesWithPage)));
+
         $drawn = [];
 
         foreach ($leaves as $position => $block) {
@@ -140,8 +145,8 @@ final readonly class PageController
 
         foreach ($placed as $block) {
             $blocks[] = match (true) {
-                $block instanceof ColumnsBlock => new ColumnsViewData($this->layout->template($block), $this->placed($block->blocks, $drawn)),
-                $block instanceof SectionBlock => new SectionViewData($block->title, $this->placed($block->blocks, $drawn), $block->isFlush),
+                $block instanceof ColumnsBlock => new ColumnsViewData($this->layout->template($block), $this->placed($block->blocks, $drawn), $block->stretches),
+                $block instanceof SectionBlock => new SectionViewData($block->title, $this->placed($block->blocks, $drawn), $block->isFlush, strtolower($block->verticalAlignment->name)),
                 default => array_shift($drawn) ?? throw new LogicException('A page placed more blocks than it drew.'),
             };
         }
@@ -196,6 +201,8 @@ final readonly class PageController
                 'pageClass' => $pageClass,
                 'tableClass' => $block->tableClass,
                 'addressPrefix' => $addressPrefix,
+                // Where what it holds stands in its frame, when the block says other than the top.
+                ...($block->verticalAlignment === VerticalAlignment::Top ? [] : ['verticalAlignment' => strtolower($block->verticalAlignment->name)]),
                 ...($block->comesWithPage ? [] : [...$apart, 'query' => $request->query->all()]),
             ],
             key: "block-{$position}",

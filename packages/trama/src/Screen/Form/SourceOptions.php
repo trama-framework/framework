@@ -84,9 +84,10 @@ final readonly class SourceOptions
         }
 
         $options = [];
+        $format = $select->resolvedFormat();
 
         foreach ($answered->items as $record) {
-            $options[$this->part($record, $from, $from->value, true)] = $this->part($record, $from, $from->label, false);
+            $options[$this->part($record, $from, $from->value, true)] = $format === null ? $this->part($record, $from, $from->label, false) : $this->formatted($select, $format, $record);
         }
 
         $select->optionsRead($options, $this->hasMore($answered->pagination, count($answered->items))
@@ -124,6 +125,29 @@ final readonly class SourceOptions
             $value instanceof Ref => $isValue ? $value->id : $value->label,
             default => throw new LogicException("A select takes its options from [{$from->sourceClass}], and a record of it, a [".$record::class."], has no [{$name}] that is a text, a number or a reference."),
         };
+    }
+
+    /**
+     * The label the function of format() wrote for a record: a text, or the
+     * short dash of a missing one.
+     */
+    private function formatted(SelectField $select, \Closure $format, Model $record): string
+    {
+        $label = $format($record);
+
+        if ($label !== null && ! is_string($label)) {
+            throw new LogicException("The select [{$select->name}] has a format whose function answered something that is not a text or null: a ".get_debug_type($label).'.');
+        }
+
+        return $label === null || $label === '' ? $this->missing() : $label;
+    }
+
+    /** The short dash of a missing value. */
+    private function missing(): string
+    {
+        $text = $this->translator->get('trama::display.missing');
+
+        return is_string($text) ? $text : '-';
     }
 
     private function text(string $key): string

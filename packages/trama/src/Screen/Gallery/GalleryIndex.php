@@ -6,6 +6,7 @@ namespace Trama\Screen\Gallery;
 
 use Trama\Screen\Gallery\Stories\AvatarStory;
 use Trama\Screen\Gallery\Stories\BadgeStory;
+use Trama\Screen\Gallery\Stories\CheckboxRadioStory;
 use Trama\Screen\Gallery\Stories\CodeStory;
 use Trama\Screen\Gallery\Stories\ColourStory;
 use Trama\Screen\Gallery\Stories\DisplayStory;
@@ -39,7 +40,7 @@ final readonly class GalleryIndex
     public function sections(): array
     {
         return [
-            'Fields' => [TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class],
+            'Fields' => [TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class, CheckboxRadioStory::class],
             'Table' => [TableStory::class, TableFiltersStory::class, TableTitleStory::class],
             'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class, ImageStory::class, KeyValuesStory::class, CodeStory::class],
             'Page' => [LayoutStory::class, LoadingApartStory::class, FailedBlockStory::class, EmptyStateStory::class, PagePiecesStory::class],

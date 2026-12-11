@@ -1,0 +1,33 @@
+{{--
+    One choice of a short list, every option in sight: a group with its label as its legend, a round button of the
+    radio inherited from Filament (inherited/README.md) for each option, and its errors under it.
+--}}
+@php /** @var \Trama\Screen\Form\RadioFieldViewData $data */ @endphp
+
+<fieldset data-field-wrapper class="fi-fo-field trama-choice-field" @if ($data->field->errors !== []) aria-describedby="{{ $data->field->name }}-error" @endif>
+    <legend class="fi-fo-field-label">
+        <span class="fi-fo-field-label-content">{{ $data->field->label }}@if ($data->field->required && ! $data->field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif</span>
+    </legend>
+
+    <div class="trama-choices">
+        @foreach ($data->options as $option)
+            <label for="{{ $data->field->name }}-{{ $loop->index }}" class="trama-choice">
+                <input
+                    type="radio"
+                    id="{{ $data->field->name }}-{{ $loop->index }}"
+                    name="{{ $data->field->name }}"
+                    value="{{ $option->value }}"
+                    @class(['fi-radio-input', 'fi-invalid' => $data->field->errors !== []])
+                    {{ $data->field->binding->writeInputAttribute() }}
+                    @required($data->field->required && ! $data->field->disabled)
+                    @disabled($data->field->disabled)
+                />
+                <span>{{ $option->label }}</span>
+            </label>
+        @endforeach
+    </div>
+
+    @foreach ($data->field->errors as $error)
+        <p @if ($loop->first) id="{{ $data->field->name }}-error" @endif data-validation-error class="fi-fo-field-wrp-error-message">{{ $error }}</p>
+    @endforeach
+</fieldset>

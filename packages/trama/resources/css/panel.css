@@ -2200,3 +2200,42 @@
         line-height: 1.5;
     }
 }
+
+/*
+ * A checkbox and a radio: a box or a round button with its text beside it,
+ * the whole line a place to click. The options of a radio stand one under the
+ * other.
+ */
+@layer components {
+    .trama-choice-field {
+        display: grid;
+        gap: calc(var(--spacing) * 2);
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .trama-choices {
+        display: grid;
+        gap: calc(var(--spacing) * 2);
+    }
+
+    .trama-choice {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(var(--spacing) * 3);
+        font-size: var(--text-sm);
+        color: var(--gray-950);
+        cursor: pointer;
+    }
+
+    :where(.dark) .trama-choice {
+        color: white;
+    }
+
+    .trama-choice:has(input:disabled) {
+        cursor: default;
+        color: var(--gray-500);
+    }
+}

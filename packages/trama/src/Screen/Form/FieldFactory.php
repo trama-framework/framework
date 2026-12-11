@@ -21,6 +21,18 @@ final readonly class FieldFactory
         return new TextAreaField($name);
     }
 
+    /** A yes or no: a box the person ticks, with its label beside it. */
+    public function checkbox(string $name): CheckboxField
+    {
+        return new CheckboxField($name);
+    }
+
+    /** One choice of a short list, every option in sight, a round button each. */
+    public function radio(string $name): RadioField
+    {
+        return new RadioField($name);
+    }
+
     /** A field that offers one choice from a fixed list. */
     public function select(string $name): SelectField
     {

@@ -7,6 +7,7 @@ namespace Trama\Screen\Display;
 use LogicException;
 use Trama\Screen\Avatar;
 use Trama\Screen\Color;
+use Trama\Screen\Grammar;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Picture;
@@ -49,6 +50,8 @@ final class DisplayValue
     private int $shown = 10;
 
     private bool $code = false;
+
+    private Grammar $grammar = Grammar::Plain;
 
     private Size $imageSize = Size::Medium;
 
@@ -165,6 +168,30 @@ final class DisplayValue
         $this->code = true;
 
         return $this;
+    }
+
+    /**
+     * The language the code is written in: its words are coloured as that
+     * language colours them, in the light theme and in the dark one. The
+     * colours are worked out on the server; nothing is added to the page in
+     * the browser. Without it, the code is drawn as it is written. Only for
+     * code: a value of text is refused.
+     */
+    public function grammar(Grammar $grammar): static
+    {
+        $this->grammar = $grammar;
+
+        return $this;
+    }
+
+    /**
+     * The language of the code, for its colours.
+     *
+     * @internal
+     */
+    public function resolvedGrammar(): Grammar
+    {
+        return $this->grammar;
     }
 
     /**

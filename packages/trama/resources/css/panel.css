@@ -2380,3 +2380,24 @@
         color: white;
     }
 }
+
+/*
+ * Code coloured by its language: the colours of the light theme are written
+ * on each word, and the ones of the dark theme in a variable beside them. The
+ * box keeps the background of the panel in both, and the dark theme takes the
+ * dark colours.
+ */
+@layer components {
+    .trama-code.phiki {
+        background-color: var(--gray-50) !important;
+    }
+
+    :where(.dark) .trama-code.phiki {
+        background-color: rgb(255 255 255 / 0.05) !important;
+        color: var(--phiki-dark-color) !important;
+    }
+
+    :where(.dark) .trama-code.phiki span {
+        color: var(--phiki-dark-color) !important;
+    }
+}

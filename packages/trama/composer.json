@@ -14,7 +14,8 @@
         "illuminate/support": "^13.0",
         "illuminate/translation": "^13.0",
         "illuminate/view": "^13.0",
-        "livewire/livewire": "^4.4.9"
+        "livewire/livewire": "^4.4.9",
+        "phiki/phiki": "^2.2"
     },
     "require-dev": {
         "larastan/larastan": "^3.15",

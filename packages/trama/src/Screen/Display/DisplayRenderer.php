@@ -14,6 +14,7 @@ use Trama\Screen\Badge;
 use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Color;
+use Trama\Screen\Grammar;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
@@ -39,6 +40,7 @@ final readonly class DisplayRenderer
         private Translator $translator,
         private PageLayout $layout,
         private IconRenderer $icons,
+        private CodeHighlighter $code,
     ) {}
 
     /**
@@ -183,7 +185,11 @@ final readonly class DisplayRenderer
     private function contentOf(DisplayValue $value): ?Htmlable
     {
         if ($value->isCode()) {
-            return new HtmlString('<pre class="trama-code"><code>'.e((string) $value->text).'</code></pre>');
+            return new HtmlString($this->code->html((string) $value->text, $value->resolvedGrammar()));
+        }
+
+        if ($value->resolvedGrammar() !== Grammar::Plain) {
+            throw new LogicException("The value [{$value->label}] of a display has grammar(), which is of code: write it as \$display->code('{$value->label}', ...)->grammar(...).");
         }
 
         $entries = $value->resolvedEntries();

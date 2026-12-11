@@ -14,6 +14,7 @@ use Trama\Screen\Form\Field;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\TextField;
 use Trama\Screen\Table\Column;
+use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateViewData;
 
 /**
@@ -27,7 +28,7 @@ use Trama\Screen\Table\EmptyStateViewData;
 final readonly class StoryCase
 {
     /**
-     * @param  Closure(): (Field<object>|list<Column<object>>|list<DisplayValue|ColumnsBlock|SectionBlock>|Block|ApiException)|Closure(?GalleryCity): list<DisplayValue|ColumnsBlock|SectionBlock>  $build
+     * @param  Closure(): (Field<object>|list<Column<object>>|list<DisplayValue|ColumnsBlock|SectionBlock>|Block|ApiException|EmptyState)|Closure(?GalleryCity): list<DisplayValue|ColumnsBlock|SectionBlock>  $build
      * @param  list<array<string, mixed>>  $rows  for a table: its rows
      * @param  ?int  $pageSize  for a table: how many rows a page has, or null when the rows are not cut in pages
      * @param  bool  $byCursor  for a table cut in pages: whether the pages are found by cursor, and not by number
@@ -130,6 +131,17 @@ final readonly class StoryCase
     public static function displaySkeleton(string $name, Closure $build): self
     {
         return new self($name, $build, [], null, skeleton: true);
+    }
+
+    /**
+     * A block with nothing to show, and the empty state its page wrote for
+     * it: what the block shows in its place.
+     *
+     * @param  Closure(): EmptyState  $build
+     */
+    public static function emptyBlock(string $name, Closure $build): self
+    {
+        return new self($name, $build, [], null);
     }
 
     /**

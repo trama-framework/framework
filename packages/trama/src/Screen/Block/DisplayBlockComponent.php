@@ -4,19 +4,26 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
+use Closure;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use LogicException;
 use ReflectionFunction;
+use Trama\Data\Api\NotFoundException;
 use Trama\Data\Criteria;
 use Trama\Data\Model;
 use Trama\Data\Session;
 use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
+use Trama\Screen\Icon\IconRenderer;
+use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Panel\Panel;
+use Trama\Screen\Table\EmptyState;
+use Trama\Screen\Table\EmptyStateFactory;
+use Trama\Screen\Table\EmptyStateViewData;
 
 /**
  * The block that shows a display: it finds its record through its source and
@@ -106,10 +113,41 @@ final class DisplayBlockComponent extends BlockComponent
             throw self::hasNoRecord($this->pageClass);
         }
 
-        /** @var Model $record */
-        $record = $this->ask(fn (?Session $session): Model => $this->source($sourceClass, $session)->find($id, new Criteria));
+        try {
+            /** @var Model $record */
+            $record = $this->ask(fn (?Session $session): Model => $this->source($sourceClass, $session)->find($id, new Criteria));
+        } catch (NotFoundException $notFound) {
+            // A record that is not there is shown as the page says, when it says: otherwise the block fails.
+            if ($block->emptyState === null) {
+                throw $notFound;
+            }
+
+            return $this->empty($block->emptyState);
+        }
 
         return $this->displays->render($this->content->of(($block->values)(new DisplayFactory, $record), $this->pageClass), alignment: $block->verticalAlignment);
+    }
+
+    /**
+     * The empty state the page wrote for a display whose record is not
+     * there, drawn in the place of the display.
+     */
+    private function empty(Closure $emptyState): View
+    {
+        $written = $emptyState(new EmptyStateFactory, $this->context());
+
+        if (! $written instanceof EmptyState) {
+            throw new LogicException("A display of the page [{$this->pageClass}] has an empty state whose function answered something that is not an empty state: a ".get_debug_type($written).'. It answers $emptyState->title(...).');
+        }
+
+        /** @var view-string $view */
+        $view = 'trama::block.empty';
+
+        return view($view, ['data' => new EmptyStateViewData(
+            title: $written->title,
+            description: $written->description,
+            icon: $written->icon === null ? null : $this->make(IconRenderer::class)->render($written->icon, IconSize::Large),
+        )]);
     }
 
     /** The page of a display that says no record. Until a page has a record of its own, it has none to show. */

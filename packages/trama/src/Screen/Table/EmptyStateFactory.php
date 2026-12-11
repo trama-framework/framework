@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Trama\Screen\Table;
 
 /**
- * Builds what a table shows when it has no records.
+ * Builds what a table shows when it has no records, and what a display shows
+ * when its record is not there.
  */
 final readonly class EmptyStateFactory
 {

@@ -35,7 +35,7 @@ final readonly class StoryCode
         $code = (string) preg_replace('/^.*?fn \((?:\?[\\\\\w]+ \$\w+)?\)(?:: [\\\\\w|<>]+)? => /s', '', $code);
 
         return $this->indentFromZero($this->dropWhatClosesTheCase(
-            str_replace(['$this->field', '$this->column', '$this->display', '$this->block'], ['$field', '$column', '$display', '$block'], $code)
+            str_replace(['$this->field', '$this->column', '$this->display', '$this->block', '$this->emptyState'], ['$field', '$column', '$display', '$block', '$emptyState'], $code)
         ));
     }
 

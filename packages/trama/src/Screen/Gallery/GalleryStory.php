@@ -35,11 +35,14 @@ use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Form\TextField;
+use Trama\Screen\Icon\IconRenderer;
+use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\ColumnsViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\SectionViewData;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
+use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Table\PageSizesViewData;
 use Trama\Screen\Table\ServerCall;
@@ -117,6 +120,8 @@ final class GalleryStory extends Component
 
     private DisplayContent $displayContent;
 
+    private IconRenderer $icons;
+
     public function boot(
         GalleryIndex $index,
         Instantiator $instantiator,
@@ -132,8 +137,10 @@ final class GalleryStory extends Component
         BlockFailure $failures,
         PageLayout $layout,
         DisplayContent $displayContent,
+        IconRenderer $icons,
     ): void {
         $this->displayContent = $displayContent;
+        $this->icons = $icons;
         $this->failures = $failures;
         $this->layout = $layout;
         $this->displays = $displays;
@@ -236,7 +243,7 @@ final class GalleryStory extends Component
             // A display answers values, laid out, when it wants, in columns and sections.
             $isDisplay = is_array($built) && $built !== [] && ($built[0] instanceof DisplayValue || $built[0] instanceof ColumnsBlock || $built[0] instanceof SectionBlock);
             // A display, a layout, a failure and a skeleton keep nothing on the server.
-            $keepsNothing = $isDisplay || $built instanceof Block || $built instanceof ApiException || $case->skeleton;
+            $keepsNothing = $isDisplay || $built instanceof Block || $built instanceof ApiException || $built instanceof EmptyState || $case->skeleton;
             $hasDisplay = $hasDisplay || $keepsNothing;
             $hasTable = $hasTable || (is_array($built) && ! $keepsNothing);
 
@@ -244,6 +251,14 @@ final class GalleryStory extends Component
                 $component = $this->drawField($built);
             } elseif ($built instanceof Block) {
                 $component = $this->drawLayout($built);
+            } elseif ($built instanceof EmptyState) {
+                /** @var view-string $view */
+                $view = 'trama::block.empty';
+                $component = view($view, ['data' => new EmptyStateViewData(
+                    title: $built->title,
+                    description: $built->description,
+                    icon: $built->icon === null ? null : $this->icons->render($built->icon, IconSize::Large),
+                )]);
             } elseif ($built instanceof ApiException) {
                 // The code of a request, as a block shows it: always the same here, so the picture of the story stays the same.
                 $component = $this->failures->render($built, self::CODE);

@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Trama\Screen\Block;
 
 use Closure;
+use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Source;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayValue;
+use Trama\Screen\Table\EmptyState;
+use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\VerticalAlignment;
 
 /**
@@ -35,6 +38,7 @@ final readonly class DisplayBlock extends Block
      * @param  Closure(DisplayFactory, ?Model): list<DisplayValue|ColumnsBlock|SectionBlock>  $values
      * @param  ?class-string<Source<Model>>  $sourceClass  the source of the record, or null until record() is written
      * @param  bool  $comesWithPage  whether it is ready with its page, and not loaded when it is seen
+     * @param  ?Closure(EmptyStateFactory, DataContext<Model>): EmptyState  $emptyState  what it shows when its record is not there, or null to fail
      * @param  VerticalAlignment  $verticalAlignment  where what it holds stands in the height it has left
      */
     public function __construct(
@@ -43,6 +47,7 @@ final readonly class DisplayBlock extends Block
         public ?string $id = null,
         public bool $comesWithPage = false,
         public VerticalAlignment $verticalAlignment = VerticalAlignment::Top,
+        public ?Closure $emptyState = null,
     ) {}
 
     /**
@@ -55,12 +60,27 @@ final readonly class DisplayBlock extends Block
      */
     public function record(string $sourceClass, string $id): self
     {
-        return new self($this->values, $sourceClass, $id, $this->comesWithPage, $this->verticalAlignment);
+        return new self($this->values, $sourceClass, $id, $this->comesWithPage, $this->verticalAlignment, $this->emptyState);
+    }
+
+    /**
+     * What the display shows when its record is not there: when its source
+     * answers that it does not find it. The function receives the factory of
+     * an empty state, as the one of a table, and the context of the page, and
+     * answers what to show: a title, and a description and an icon when it
+     * wants. Without it, a record not found fails the block, with the message
+     * of the API and "Try again".
+     *
+     * @param  Closure(EmptyStateFactory, DataContext<Model>): EmptyState  $emptyState
+     */
+    public function emptyState(Closure $emptyState): self
+    {
+        return new self($this->values, $this->sourceClass, $this->id, $this->comesWithPage, $this->verticalAlignment, $emptyState);
     }
 
     public function withPage(): static
     {
-        return new self($this->values, $this->sourceClass, $this->id, true, $this->verticalAlignment);
+        return new self($this->values, $this->sourceClass, $this->id, true, $this->verticalAlignment, $this->emptyState);
     }
 
     /**
@@ -72,6 +92,6 @@ final readonly class DisplayBlock extends Block
      */
     public function verticalAlignment(VerticalAlignment $alignment): self
     {
-        return new self($this->values, $this->sourceClass, $this->id, $this->comesWithPage, $alignment);
+        return new self($this->values, $this->sourceClass, $this->id, $this->comesWithPage, $alignment, $this->emptyState);
     }
 }

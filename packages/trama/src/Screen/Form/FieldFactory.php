@@ -15,6 +15,12 @@ final readonly class FieldFactory
         return new TextField($name);
     }
 
+    /** A field of many lines of text, such as a comment. */
+    public function textarea(string $name): TextAreaField
+    {
+        return new TextAreaField($name);
+    }
+
     /** A field that offers one choice from a fixed list. */
     public function select(string $name): SelectField
     {

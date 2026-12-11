@@ -21,6 +21,7 @@ use Trama\Screen\Gallery\Stories\SelectStory;
 use Trama\Screen\Gallery\Stories\TableFiltersStory;
 use Trama\Screen\Gallery\Stories\TableStory;
 use Trama\Screen\Gallery\Stories\TableTitleStory;
+use Trama\Screen\Gallery\Stories\TextAreaStory;
 use Trama\Screen\Gallery\Stories\TextFieldStory;
 
 /**
@@ -37,7 +38,7 @@ final readonly class GalleryIndex
     public function sections(): array
     {
         return [
-            'Fields' => [TextFieldStory::class, SelectStory::class],
+            'Fields' => [TextFieldStory::class, SelectStory::class, TextAreaStory::class],
             'Table' => [TableStory::class, TableFiltersStory::class, TableTitleStory::class],
             'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class, ImageStory::class, KeyValuesStory::class, CodeStory::class],
             'Page' => [LayoutStory::class, LoadingApartStory::class, FailedBlockStory::class, EmptyStateStory::class, PagePiecesStory::class],

@@ -2181,3 +2181,22 @@
         margin-top: calc(var(--spacing) * 1);
     }
 }
+
+/*
+ * A text area: the box of a text input, as tall as its lines, that the person
+ * may pull taller. Its text keeps the padding of a text input.
+ */
+@layer components {
+    .fi-input-wrp.trama-textarea {
+        align-items: stretch;
+    }
+
+    .trama-textarea textarea.fi-input {
+        display: block;
+        width: 100%;
+        min-height: calc(var(--spacing) * 9);
+        padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+        resize: vertical;
+        line-height: 1.5;
+    }
+}

@@ -38,6 +38,13 @@ final readonly class FieldRenderer
             throw SelectField::formatsAWrittenList($field, "The field at [{$path}] is");
         }
 
+        // What a field does not draw is never left to silence.
+        if (! $field->drawsAffixes() && ($field->resolvedPrefix() !== ['text' => null, 'icon' => null] || $field->resolvedSuffix() !== ['text' => null, 'icon' => null])) {
+            $kind = strtolower((string) preg_replace('/(?<=[a-z])(?=[A-Z])/', ' ', (string) preg_replace('/Field$/', '', substr((string) strrchr('\\'.$field::class, '\\'), 1))));
+
+            throw new LogicException("The field [{$field->name}], at [{$path}], has a prefix or a suffix, which a {$kind} does not draw. A prefix and a suffix stand inside the box of a text field or of a select; say it in the label or in hint() instead.");
+        }
+
         /** @var view-string $view The analyser does not see the views of a package or of a project. */
         $view = $field->resolvedView();
 

@@ -36,6 +36,16 @@ class TextField extends Field
         return $this;
     }
 
+    /**
+     * A prefix and a suffix stand inside the box of the field.
+     *
+     * @internal
+     */
+    public function drawsAffixes(): bool
+    {
+        return true;
+    }
+
     public function view(): string
     {
         return 'trama::fields.text';

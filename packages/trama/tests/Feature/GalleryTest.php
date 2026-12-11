@@ -8,6 +8,7 @@ use Trama\Instantiator;
 use Trama\Screen\Gallery\CodeHighlighter;
 use Trama\Screen\Gallery\GalleryIndex;
 use Trama\Screen\Gallery\GalleryStory;
+use Trama\Screen\Gallery\Stories\FailedBlockStory;
 use Trama\Screen\Gallery\Stories\SelectStory;
 use Trama\Screen\Gallery\Stories\TextFieldStory;
 use Trama\Screen\Gallery\Story;
@@ -34,7 +35,23 @@ it('names a story in an address from its class', function (): void {
         ->and($index->slug(SelectStory::class))->toBe('select')
         ->and($index->find('text-field'))->toBe(TextFieldStory::class)
         ->and($index->find('nothing'))->toBeNull()
-        ->and($index->first())->toBe(TextFieldStory::class);
+        // The first story of the first section, by name: the gallery opens on it.
+        ->and($index->first())->toBe(FailedBlockStory::class);
+});
+
+it('keeps the stories of each section in the alphabetical order of the names the menu shows', function (): void {
+    $index = new GalleryIndex;
+
+    foreach ($index->sections() as $section => $stories) {
+        $names = array_map($index->name(...), $stories);
+        $sorted = $names;
+        usort($sorted, strcasecmp(...));
+
+        expect($names)->toBe($sorted, "The section [{$section}] is not in alphabetical order.");
+    }
+
+    expect(array_keys($index->sections()))->toBe(['Page', 'Table', 'Display', 'Form'])
+        ->and(array_map($index->name(...), $index->sections()['Page']))->toBe(['A block that failed', 'Columns and sections', 'Empty state', 'Loading apart', 'Page pieces']);
 });
 
 it('gives every story its own address', function (): void {
@@ -96,11 +113,11 @@ describe('the address of the gallery', function (): void {
         config(['app.debug' => true]);
         Route::middleware('web')->group(PlainPanel::routes());
 
-        $this->get('/admin/_trama/gallery')->assertRedirect('/admin/_trama/gallery/text-field');
+        $this->get('/admin/_trama/gallery')->assertRedirect('/admin/_trama/gallery/failed-block');
 
         $this->get('/admin/_trama/gallery/select')
             ->assertOk()
-            ->assertSeeInOrder(['Gallery', 'Fields', 'Text field', 'Select', 'Table'])
+            ->assertSeeInOrder(['Gallery', 'Page', 'A block that failed', 'Table', 'Display', 'Form', 'Checkbox and radio', 'Select', 'Text field'])
             ->assertSee('aria-current="page"', escape: false)
             ->assertSee('fi-panel-admin');
 

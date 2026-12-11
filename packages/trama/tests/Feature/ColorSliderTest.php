@@ -31,3 +31,17 @@ it('refuses a slider whose most is not past its least, or whose step is none, na
     'a most below the least' => [fn () => (new FieldFactory)->slider('level')->range(5, 1), 'The slider [level] reaches from a least to a larger most, and was given 5 to 1.'],
     'a step of nothing' => [fn () => (new FieldFactory)->slider('level')->step(0), 'The slider [level] moves in steps larger than 0, and was given 0.'],
 ]);
+
+it('requires a slider that is required, and not one that is disabled', function (): void {
+    $renderer = app(FieldRenderer::class);
+
+    expect($renderer->render((new FieldFactory)->slider('level')->required(), 3, [], 'formData.level')->render())->toMatch('#type="range"[^>]*required#s')
+        ->and($renderer->render((new FieldFactory)->slider('level')->required()->disabled(), 3, [], 'formData.level')->render())->not->toMatch('#\srequired\s#');
+});
+
+it('draws the hint of a slider and of a colour by their label', function (): void {
+    $renderer = app(FieldRenderer::class);
+
+    expect($renderer->render((new FieldFactory)->slider('level')->hint('From one to five.'), 3, [], 'formData.level')->render())->toContain('data-trama-tooltip="From one to five."')
+        ->and($renderer->render((new FieldFactory)->color('brand')->hint('The colour of the label.'), null, [], 'formData.brand')->render())->toContain('data-trama-tooltip="The colour of the label."');
+});

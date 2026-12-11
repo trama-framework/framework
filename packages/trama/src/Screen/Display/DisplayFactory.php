@@ -22,10 +22,12 @@ final readonly class DisplayFactory
 
     /**
      * Code: a text drawn as it is written, in a monospaced box, keeping its
-     * spaces and its lines, such as the body of a request or a payload. It is
-     * not coloured by language: what is drawn is the text, escaped as any
-     * value. A long line scrolls inside the box, and so does a long text,
-     * past a height. A text that is null or empty is missing.
+     * spaces and its lines, such as the body of a request or a payload. With
+     * grammar() its words are coloured as its language colours them, worked
+     * out on the server; without it, the text is drawn as it is written.
+     * Either way it is escaped as any value. A long line scrolls inside the
+     * box, and so does a long text, past a height. A text that is null or
+     * empty is missing.
      */
     public function code(string $label, ?string $code): DisplayValue
     {

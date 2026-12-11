@@ -2401,3 +2401,12 @@
         color: var(--phiki-dark-color) !important;
     }
 }
+
+/* The line of a checkbox, or of the label of a radio, with the (i) of its hint beside it. */
+@layer components {
+    .trama-choice-line {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(var(--spacing) * 2);
+    }
+}

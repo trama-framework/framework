@@ -232,6 +232,16 @@ class SelectField extends Field
         return array_key_exists($value, $this->options);
     }
 
+    /**
+     * A prefix and a suffix stand inside the box of the field.
+     *
+     * @internal
+     */
+    public function drawsAffixes(): bool
+    {
+        return true;
+    }
+
     public function view(): string
     {
         return 'trama::fields.select';

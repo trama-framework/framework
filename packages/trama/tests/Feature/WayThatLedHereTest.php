@@ -110,9 +110,9 @@ it('shows the exchange of a token made by a request that ended in a redirect, on
     $html = (string) test()->get('/watched/open')->assertOk()->getContent();
     $before = config('footers')[0]->ledHere[0];
 
-    expect($before->end)->toEqual(new SentElsewhere('/watched/_trama/gallery/text-field'))
+    expect($before->end)->toEqual(new SentElsewhere('/watched/_trama/gallery/failed-block'))
         ->and(array_map(static fn ($call): array => [$call->method, $call->path], $before->apiCalls))->toBe([['POST', '/auth/refresh']])
-        ->and($html)->toContain('Sent to /watched/_trama/gallery/text-field by the gallery', '/auth/refresh')
+        ->and($html)->toContain('Sent to /watched/_trama/gallery/failed-block by the gallery', '/auth/refresh')
         ->and($waiting.everywhere($html))->not->toContain('old-token-0b9d', 'new-token-c61e');
 });
 

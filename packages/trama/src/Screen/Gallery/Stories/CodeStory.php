@@ -31,13 +31,24 @@ final class CodeStory extends Story
     {
         return [
             StoryCase::display('A payload coloured as JSON', fn () => [
-                $this->display->code('Payload', "{\n    \"id\": 1042,\n    \"customer\": \"Acme Ltd\",\n    \"paid\": true,\n    \"total\": 1204.5,\n    \"note\": null\n}")->grammar(Grammar::Json),
+                $this->display->code('Payload', json_encode([
+                    'id' => 1042,
+                    'customer' => 'Acme Ltd',
+                    'paid' => true,
+                    'total' => 1204.5,
+                    'note' => null,
+                ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR))->grammar(Grammar::Json),
             ]),
             StoryCase::display('A query coloured as SQL', fn () => [
                 $this->display->code('Query', "SELECT id, name, city\nFROM customers\nWHERE blocked = false\n  AND created_at >= '2026-01-01'\nORDER BY name\nLIMIT 25;")->grammar(Grammar::Sql),
             ]),
             StoryCase::display('A payload with no grammar, as it is written, whose last line is longer than the box and scrolls inside it', fn () => [
-                $this->display->code('Payload', "{\n    \"id\": 1042,\n    \"customer\": \"Acme Ltd\",\n    \"lines\": [\n        { \"sku\": \"LOOM-01\", \"quantity\": 2 }\n    ],\n    \"note\": \"A long line that goes on past the width of the box, so that it scrolls inside it and the page keeps its width\"\n}"),
+                $this->display->code('Payload', json_encode([
+                    'id' => 1042,
+                    'customer' => 'Acme Ltd',
+                    'lines' => [['sku' => 'LOOM-01', 'quantity' => 2]],
+                    'note' => 'A long line that goes on past the width of the box, so that it scrolls inside it and the page keeps its width',
+                ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)),
             ]),
             StoryCase::display('Code that is missing keeps its label and a dash', fn () => [
                 $this->display->code('Payload', null),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Gallery;
 
+use ReflectionClass;
 use Trama\Screen\Gallery\Stories\AvatarStory;
 use Trama\Screen\Gallery\Stories\BadgeStory;
 use Trama\Screen\Gallery\Stories\CheckboxRadioStory;
@@ -30,23 +31,53 @@ use Trama\Screen\Gallery\Stories\ToggleButtonsStory;
 
 /**
  * The stories of the gallery, in sections. This is the one place that says
- * which sections exist, in which order, and what is in each.
+ * which sections exist, in which order, and what is in each. Inside a
+ * section the stories are in the alphabetical order of their names.
  *
  * @internal
  */
 final readonly class GalleryIndex
 {
     /**
+     * The sections, in the order of the documentation, each with its stories
+     * in the alphabetical order of the name the menu shows: a new story lands
+     * in its place. The gallery opens on the first story of the first one.
+     *
      * @return array<string, list<class-string<Story>>>
      */
     public function sections(): array
     {
-        return [
-            'Fields' => [TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class, CheckboxRadioStory::class, ToggleButtonsStory::class, ColorSliderStory::class],
+        return array_map(self::byName(...), [
+            'Page' => [LayoutStory::class, LoadingApartStory::class, FailedBlockStory::class, EmptyStateStory::class, PagePiecesStory::class],
             'Table' => [TableStory::class, TableFiltersStory::class, TableTitleStory::class],
             'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class, ImageStory::class, KeyValuesStory::class, CodeStory::class],
-            'Page' => [LayoutStory::class, LoadingApartStory::class, FailedBlockStory::class, EmptyStateStory::class, PagePiecesStory::class],
-        ];
+            'Form' => [TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class, CheckboxRadioStory::class, ToggleButtonsStory::class, ColorSliderStory::class],
+        ]);
+    }
+
+    /**
+     * The name the menu shows of a story: its title, which reads nothing of
+     * the story, so it is asked of one built with nothing.
+     *
+     * @param  class-string<Story>  $story
+     */
+    public function name(string $story): string
+    {
+        return new ReflectionClass($story)->newInstanceWithoutConstructor()->title();
+    }
+
+    /**
+     * Stories in the alphabetical order of their names, as a person reads
+     * them: capitals and small letters alike.
+     *
+     * @param  list<class-string<Story>>  $stories
+     * @return list<class-string<Story>>
+     */
+    private function byName(array $stories): array
+    {
+        usort($stories, fn (string $one, string $other): int => strcasecmp($this->name($one), $this->name($other)));
+
+        return $stories;
     }
 
     /**

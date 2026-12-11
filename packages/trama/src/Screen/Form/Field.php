@@ -135,6 +135,17 @@ abstract class Field
         return ['text' => $this->suffix, 'icon' => $this->suffixIcon];
     }
 
+    /**
+     * Whether the field draws a prefix and a suffix inside its box. A field
+     * that has no box of a text, or none they fit in, does not.
+     *
+     * @internal
+     */
+    public function drawsAffixes(): bool
+    {
+        return false;
+    }
+
     /** The label of the field. Without it, the label is written from the name of the field. */
     public function label(string $label): static
     {

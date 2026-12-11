@@ -5,8 +5,9 @@
 @php /** @var \Trama\Screen\Form\RadioFieldViewData $data */ @endphp
 
 <fieldset data-field-wrapper class="fi-fo-field trama-choice-field" @if ($data->field->errors !== []) aria-describedby="{{ $data->field->name }}-error" @endif>
-    <legend class="fi-fo-field-label">
+    <legend class="fi-fo-field-label trama-choice-line">
         <span class="fi-fo-field-label-content">{{ $data->field->label }}@if ($data->field->required && ! $data->field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif</span>
+        <x-trama::fields.hint :field="$data->field" />
     </legend>
 
     <div @class(['trama-choices', 'trama-choice-buttons' => $data->buttons])>

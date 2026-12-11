@@ -2067,3 +2067,44 @@
         height: calc(var(--spacing) * 48);
     }
 }
+
+/*
+ * Keys and values of a display: two columns, a key and its value in each
+ * line, the keys muted. A long value breaks in its own column. A long map
+ * says how many lines are not shown.
+ */
+@layer components {
+    .trama-key-values {
+        display: grid;
+        grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+        gap: calc(var(--spacing) * 1) calc(var(--spacing) * 4);
+        font-size: var(--text-sm);
+    }
+
+    .trama-key-value {
+        display: contents;
+    }
+
+    .trama-key {
+        color: var(--gray-500);
+        overflow-wrap: anywhere;
+    }
+
+    :where(.dark) .trama-key {
+        color: var(--gray-400);
+    }
+
+    .trama-key-value-text {
+        overflow-wrap: anywhere;
+    }
+
+    .trama-key-values-more {
+        margin-top: calc(var(--spacing) * 2);
+        font-size: var(--text-sm);
+        color: var(--gray-500);
+    }
+
+    :where(.dark) .trama-key-values-more {
+        color: var(--gray-400);
+    }
+}

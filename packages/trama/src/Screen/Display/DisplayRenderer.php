@@ -182,6 +182,12 @@ final readonly class DisplayRenderer
      */
     private function contentOf(DisplayValue $value): ?Htmlable
     {
+        $entries = $value->resolvedEntries();
+
+        if ($entries !== null) {
+            return $this->entries(...$entries);
+        }
+
         $icon = $value->resolvedIcon();
         $swatch = $value->resolvedSwatch();
         $image = $value->resolvedImage();
@@ -220,6 +226,31 @@ final readonly class DisplayRenderer
         };
 
         return new HtmlString($this->icons->render($icon, $size, 'trama-value-icon')->toHtml().'<span class="fi-sr-only">'.e((string) $value->text).'</span>');
+    }
+
+    /**
+     * Keys and values as two columns, a key and its value in each line, and
+     * a last line that says how many more there are.
+     *
+     * @param  array<array-key, scalar|null>  $shown
+     */
+    private function entries(array $shown, int $more): Htmlable
+    {
+        $lines = '';
+
+        foreach ($shown as $key => $entry) {
+            $text = match (true) {
+                $entry === null || $entry === '' => '<span aria-hidden="true">'.e($this->text('missing')).'</span><span class="fi-sr-only">'.e($this->text('missing_label')).'</span>',
+                is_bool($entry) => $entry ? 'true' : 'false',
+                default => e((string) $entry),
+            };
+
+            $lines .= '<div class="trama-key-value"><dt class="trama-key">'.e((string) $key).'</dt><dd class="trama-key-value-text">'.$text.'</dd></div>';
+        }
+
+        $rest = $more === 0 ? '' : '<p class="trama-key-values-more">'.e(str_replace(':count', (string) $more, $this->text('more'))).'</p>';
+
+        return new HtmlString('<dl class="trama-key-values">'.$lines.'</dl>'.$rest);
     }
 
     private function text(string $key): string

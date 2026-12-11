@@ -43,6 +43,11 @@ final class DisplayValue
 
     private ?string $imageUrl = null;
 
+    /** @var ?array<array-key, scalar|null> */
+    private ?array $entries = null;
+
+    private int $shown = 10;
+
     private Size $imageSize = Size::Medium;
 
     /**
@@ -146,6 +151,38 @@ final class DisplayValue
         $this->icon = $icon;
 
         return $this;
+    }
+
+    /**
+     * The keys and values the value shows, and how many lines of them.
+     *
+     * @internal A project builds keys and values with the display factory.
+     *
+     * @param  array<array-key, scalar|null>  $entries
+     */
+    public function withEntries(array $entries, int $shown): static
+    {
+        $this->entries = $entries;
+        $this->shown = $shown;
+
+        return $this;
+    }
+
+    /**
+     * The keys and values the value shows, the lines shown and how many more
+     * there are, or null for a value that is a text.
+     *
+     * @internal
+     *
+     * @return ?array{array<array-key, scalar|null>, int}
+     */
+    public function resolvedEntries(): ?array
+    {
+        if ($this->entries === null) {
+            return null;
+        }
+
+        return [array_slice($this->entries, 0, $this->shown, true), max(0, count($this->entries) - $this->shown)];
     }
 
     /**

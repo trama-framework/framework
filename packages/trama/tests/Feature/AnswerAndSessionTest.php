@@ -106,10 +106,10 @@ function everywhereARecordGoes(RequestRecord $record): string
 }
 
 /** Somebody with a session in the watched panel that ends when the test says. */
-function aSessionThatEnds(?string $when, string $token = 'a-token-of-the-test'): void
+function aSessionThatEnds(?string $when, string $token = 'a-token-of-the-test', ?User $user = null): void
 {
     session()->put(PanelSessions::key('watched'), app(PanelSessions::class)->sealed(
-        new Session($token, $when === null ? null : Authenticator::now()->modify($when), new User('1', 'Ana Souza', 'ana@example.com'), ['*']),
+        new Session($token, $when === null ? null : Authenticator::now()->modify($when), $user ?? new User('1', 'Ana Souza', 'ana@example.com'), ['*']),
     ));
 }
 
@@ -404,6 +404,19 @@ it('says a session ended because the API refused the token in the middle of a re
         ->and($html)->toContain('aria-label="The session ended: the API refused the token. A call to the API failed"')
         ->toContain(e('Ana Souza <ana@example.com>, id 1. The session ended: the API refused the token'))
         ->not->toContain('a-token-the-api-no-longer-takes');
+});
+
+it('says who was signed in by the username when the API gave no email, in the record kept for the way here and in the panel', function (): void {
+    Http::fake(['*/customers*' => Http::response(['title' => 'Unauthenticated'], 401)]);
+    aSessionThatEnds('+1 hour', user: new User('2', 'Ana of Acme', username: 'acme-ana'));
+
+    $this->get('/watched/members')->assertRedirect();
+    $this->get('/watched/members')->assertRedirect();
+
+    $html = (string) $this->get('/watched/open')->assertOk()->getContent();
+
+    expect(theRecordHanded()->ledHere[0]->signedIn?->user)->toEqual(new User('2', 'Ana of Acme', username: 'acme-ana'))
+        ->and($html)->toContain(e('Ana of Acme <acme-ana>, id 2. The session ended: the API refused the token'));
 });
 
 it('ends no session for someone who never signed in: the request sent to the login stays folded and unmarked', function (): void {

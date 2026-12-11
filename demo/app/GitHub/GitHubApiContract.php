@@ -26,7 +26,7 @@ use Trama\Data\SortDirection;
  * direction, a list that is a bare array with its next page in a header, and
  * an error that is a message.
  */
-final class GitHubApiContract extends TramaApiContract
+class GitHubApiContract extends TramaApiContract
 {
     /** The version of the API this contract was written against. GitHub answers this version while the header says it. */
     private const string API_VERSION = '2026-03-10';

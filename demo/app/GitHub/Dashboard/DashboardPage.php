@@ -21,9 +21,9 @@ use Trama\Screen\Weight;
 
 /**
  * What the account sees on GitHub, at a glance: who it is and its numbers,
- * the repositories pushed to last, its organisations, and the latest commits
- * and pull requests of a repository it chooses. Each part reads GitHub on its
- * own, when it is seen, and fails alone.
+ * the repositories pushed to last, its organisations, and its latest commits
+ * and pull requests in every repository, found by the search of GitHub. Each
+ * part reads GitHub on its own, when it is seen, and fails alone.
  *
  * Who the account is and its numbers are one display, read with one call: two
  * cards side by side, two to three, of the same height: the account (its name

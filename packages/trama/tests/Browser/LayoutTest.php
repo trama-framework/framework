@@ -360,7 +360,7 @@ it('says a block is busy during its first load when it comes into sight, and dur
     $page->assertNoJavaScriptErrors();
 });
 
-it('gives every field of the filters one height in a grid of cells, the (i) by the label, and the buttons under them', function (string $scheme): void {
+it('gives every field of the filters one height in one row, the (i) by the label, and the buttons right after the last field', function (string $scheme): void {
     $page = visit('/admin/_trama/gallery/table-filters', ['colorScheme' => $scheme])->resize(1680, 900);
     until($page, 'document.querySelector(".trama-hint") !== null && window.Livewire !== undefined', 'the filters are drawn');
 
@@ -370,17 +370,18 @@ it('gives every field of the filters one height in a grid of cells, the (i) by t
             const grid = filters.querySelector('.trama-ta-filters-fields')
             const controls = [...grid.querySelectorAll(':scope > .fi-fo-field .fi-input-wrp')].map((control) => control.getBoundingClientRect())
             const buttons = filters.querySelector('.trama-ta-filters-buttons').getBoundingClientRect()
+            const last = controls[controls.length - 1]
 
             return {
                 count: controls.length,
                 heights: [...new Set(controls.map((control) => Math.round(control.height)))].length,
                 tops: [...new Set(controls.map((control) => Math.round(control.top)))].length,
-                buttonsUnder: buttons.top >= Math.max(...controls.map((control) => control.bottom)),
+                buttonsAfterTheLast: buttons.left > last.right && Math.round(buttons.bottom) === Math.round(last.bottom),
             }
         })()
     JS);
 
-    expect($row)->toBe(['count' => 3, 'heights' => 1, 'tops' => 1, 'buttonsUnder' => true]);
+    expect($row)->toBe(['count' => 3, 'heights' => 1, 'tops' => 1, 'buttonsAfterTheLast' => true]);
 
     if (is_dir(__DIR__.'/Screenshots/9b6')) {
         $page->page()->screenshot(fullPage: false, filename: "9b6/filters-{$scheme}");

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
-use Trama\Screen\Display\DisplayValue;
+use Trama\Screen\Display\Value;
+use Trama\Screen\Piece\Piece;
 use Trama\Screen\VerticalAlignment;
 
 /**
@@ -16,7 +17,7 @@ final readonly class SectionBlock extends Block
     /**
      * @internal A project builds a block with the block factory.
      *
-     * @param  list<Block|DisplayValue>  $blocks  at least one: blocks on a page, values inside a display
+     * @param  list<Block|Value|Piece>  $blocks  at least one: blocks on a page, values inside a display
      * @param  bool  $comesWithPage  whether everything inside is ready with the page
      * @param  bool  $isFlush  whether its blocks fill its body from edge to edge
      * @param  VerticalAlignment  $verticalAlignment  where what it holds stands in the height it has left

@@ -1,16 +1,21 @@
 {{--
     One choice of a short list, every option in sight: a group with its label as its legend, a round button of the
-    radio inherited from Filament (inherited/README.md) for each option, and its errors under it.
+    radio inherited from Filament (inherited/README.md) for each option, and its errors under it. Drawn as buttons side
+    by side when $buttons is true. With its label inside, the label is read by assistive technology only.
 --}}
-@php /** @var \Trama\Screen\Form\RadioFieldViewData $data */ @endphp
+@php
+    /** @var \Trama\Screen\Form\SelectFieldViewData $data */
+    $buttons ??= false;
+@endphp
 
 <fieldset data-field-wrapper class="fi-fo-field trama-choice-field" @if ($data->field->errors !== []) aria-describedby="{{ $data->field->name }}-error" @endif>
-    <legend class="fi-fo-field-label trama-choice-line">
+    {{-- With its label inside, as a filter whose labels stand inside the fields: the label is read, not seen. --}}
+    <legend @class(['fi-fo-field-label trama-choice-line', 'fi-sr-only' => $data->field->labelInside])>
         <span class="fi-fo-field-label-content">{{ $data->field->label }}@if ($data->field->required && ! $data->field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif</span>
         <x-trama::fields.hint :field="$data->field" />
     </legend>
 
-    <div @class(['trama-choices', 'trama-choice-buttons' => $data->buttons])>
+    <div @class(['trama-choices', 'trama-choice-buttons' => $buttons])>
         @foreach ($data->options as $option)
             <label for="{{ $data->field->name }}-{{ $loop->index }}" class="trama-choice">
                 <input

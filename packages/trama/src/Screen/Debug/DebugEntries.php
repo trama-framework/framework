@@ -8,6 +8,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Routing\Router;
 use Trama\Data\CursorPagination;
 use Trama\Data\Pagination;
+use Trama\Data\User;
 use Trama\Instantiator;
 use Trama\Record\ApiAnswer;
 use Trama\Record\ApiCall;
@@ -92,7 +93,7 @@ final readonly class DebugEntries
         $facts['Ended'] = $this->ending($record);
         $facts['Signed in'] = ($record->signedIn === null
             ? 'Nobody'
-            : "{$record->signedIn->user->name} <{$record->signedIn->user->email}>, id {$record->signedIn->user->id}")
+            : "{$record->signedIn->user->name} <{$this->handleOf($record->signedIn->user)}>, id {$record->signedIn->user->id}")
             // Who is signed in and that a session ended are two facts, and both can be true of one request.
             .($record->sessionEnded === null ? '' : '. '.$this->sessionEnd($record->sessionEnded));
 
@@ -481,5 +482,11 @@ final readonly class DebugEntries
         $cut = strrchr($class, '\\');
 
         return $cut === false ? $class : substr($cut, 1);
+    }
+
+    /** The email of who is signed in, or the username when the API gave no email. */
+    private function handleOf(User $user): string
+    {
+        return $user->email ?? (string) $user->username;
     }
 }

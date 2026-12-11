@@ -14,7 +14,9 @@
 
     <div class="trama-user-menu-who">
         <span class="trama-user-menu-name">{{ $data->userName }}</span>
-        <span class="trama-user-menu-email">{{ $data->userEmail }}</span>
+        @if ($data->userEmail !== null)
+            <span class="trama-user-menu-email">{{ $data->userEmail }}</span>
+        @endif
     </div>
 
     <form method="POST" action="{{ $data->logoutUrl }}" class="trama-user-menu-out">

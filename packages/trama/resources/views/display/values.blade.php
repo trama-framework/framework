@@ -9,7 +9,7 @@
 <dl class="trama-display-values">
     @foreach ($data->values as $value)
         <div class="trama-display-value{{ $value->align === 'left' ? '' : ' trama-align-'.$value->align }}">
-            <dt class="trama-display-label">{{ $value->label }}</dt>
+            <dt @class(['trama-display-label', 'fi-sr-only' => $value->labelHidden])>{{ $value->label }}</dt>
             @if ($value->content !== null)
                 <dd class="trama-display-text {{ $value->classes }}">{{ $value->content }}</dd>
             @elseif ($value->avatar === null)

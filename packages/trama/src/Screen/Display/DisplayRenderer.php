@@ -21,6 +21,9 @@ use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\ColumnsViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\SectionViewData;
+use Trama\Screen\Piece\CodePiece;
+use Trama\Screen\Piece\Piece;
+use Trama\Screen\Piece\SeparatorPiece;
 use Trama\Screen\Size;
 use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Weight;
@@ -48,7 +51,7 @@ final readonly class DisplayRenderer
      * with no record, laid out as it will be, each label as it will be and,
      * in the place of each text, a grey bar of the size the text will have.
      *
-     * @param  list<DisplayValue|ColumnsBlock|SectionBlock>  $content  checked already
+     * @param  list<Value|ColumnsBlock|SectionBlock|Piece>  $content  checked already
      */
     public function skeleton(array $content, string $loading, VerticalAlignment $alignment = VerticalAlignment::Top): View
     {
@@ -56,7 +59,7 @@ final readonly class DisplayRenderer
     }
 
     /**
-     * @param  list<DisplayValue|ColumnsBlock|SectionBlock>  $content  checked already
+     * @param  list<Value|ColumnsBlock|SectionBlock|Piece>  $content  checked already
      * @param  ?string  $loading  for a skeleton, what a screen reader hears while the display loads
      * @param  VerticalAlignment  $alignment  where what it holds stands in the height it has left
      */
@@ -78,7 +81,7 @@ final readonly class DisplayRenderer
      * written one after the other are drawn together, side by side as many
      * as fit; in columns, each is a column of its own.
      *
-     * @param  list<DisplayValue|ColumnsBlock|SectionBlock>  $content
+     * @param  list<Value|ColumnsBlock|SectionBlock|Piece>  $content
      * @return list<ColumnsViewData|SectionViewData|Htmlable>
      */
     private function placed(array $content, bool $oneAColumn, bool $skeleton): array
@@ -87,7 +90,8 @@ final readonly class DisplayRenderer
         $values = [];
 
         foreach ($content as $item) {
-            if ($item instanceof DisplayValue) {
+            // A value, or code: both are drawn as values.
+            if ($item instanceof Value) {
                 $values[] = $item;
 
                 if ($oneAColumn) {
@@ -103,7 +107,14 @@ final readonly class DisplayRenderer
                 $values = [];
             }
 
-            /** @var list<DisplayValue|ColumnsBlock|SectionBlock> $inside checked already */
+            // A piece stands among the values, the width of its place; a separator is a line across.
+            if ($item instanceof Piece) {
+                $placed[] = new HtmlString($item instanceof SeparatorPiece ? $item->draw() : '<div class="trama-display-piece">'.$item->draw().'</div>');
+
+                continue;
+            }
+
+            /** @var list<Value|ColumnsBlock|SectionBlock|Piece> $inside checked already */
             $inside = $item->blocks;
 
             $placed[] = $item instanceof ColumnsBlock
@@ -121,7 +132,7 @@ final readonly class DisplayRenderer
     /**
      * Values drawn together.
      *
-     * @param  list<DisplayValue>  $values
+     * @param  list<Value>  $values
      */
     private function values(array $values, bool $skeleton): Htmlable
     {
@@ -131,11 +142,14 @@ final readonly class DisplayRenderer
         $view = 'trama::display.values';
 
         return new HtmlString($this->view->make($view, ['data' => new DisplayValuesViewData(
-            values: array_map(function (DisplayValue $value) use ($dash, $skeleton): DisplayValueViewData {
+            values: array_map(function (Value $value) use ($dash, $skeleton): DisplayValueViewData {
                 $missing = $value->text === null || $value->text === '';
+                // Code has no colour, weight, avatar or badge of its own: the ones of a plain value.
+                $text = $value instanceof DisplayValue ? $value : null;
 
                 return new DisplayValueViewData(
                     label: $value->label,
+                    labelHidden: $value instanceof CodePiece && $value->isLabelHidden(),
                     text: $missing ? $dash : (string) $value->text,
                     missing: $missing,
                     classes: implode(' ', [
@@ -145,13 +159,13 @@ final readonly class DisplayRenderer
                             Size::Large => 'large',
                             Size::ExtraLarge => 'extra-large',
                         },
-                        'trama-display-weight-'.match ($value->resolvedWeight()) {
+                        'trama-display-weight-'.match ($text?->resolvedWeight() ?? Weight::Normal) {
                             Weight::Normal => 'normal',
                             Weight::Medium => 'medium',
                             Weight::Bold => 'bold',
                         },
                         // A missing value is muted, whatever its colour: the dash says nothing.
-                        'trama-display-color-'.($missing ? 'muted' : match ($value->resolvedColor()) {
+                        'trama-display-color-'.($missing ? 'muted' : match ($text?->resolvedColor() ?? Color::Default) {
                             Color::Default => 'default',
                             Color::Muted => 'muted',
                             Color::Primary => 'primary',
@@ -162,15 +176,15 @@ final readonly class DisplayRenderer
                         }),
                     ]),
                     // A skeleton has no picture yet: its grey bar stands for the text and the avatar.
-                    avatar: $skeleton ? null : $value->resolvedAvatar(),
+                    avatar: $skeleton ? null : $text?->resolvedAvatar(),
                     // A missing value draws no badge: its short dash is what says it is missing.
-                    badge: $missing || $value->resolvedBadge() === null ? null : Badge::classOf($value->resolvedBadge()),
+                    badge: $missing || $text?->resolvedBadge() === null ? null : Badge::classOf($text->resolvedBadge()),
                     align: match ($value->resolvedHorizontalAlignment()) {
                         HorizontalAlignment::Left => 'left',
                         HorizontalAlignment::Center => 'center',
                         HorizontalAlignment::Right => 'right',
                     },
-                    content: $skeleton || $missing ? null : $this->contentOf($value),
+                    content: $skeleton || $missing ? null : ($value instanceof CodePiece ? new HtmlString($value->codeHtml($this->code)) : ($text === null ? null : $this->contentOf($text))),
                 );
             }, $values),
             missingLabel: $this->text('missing_label'),
@@ -184,10 +198,6 @@ final readonly class DisplayRenderer
      */
     private function contentOf(DisplayValue $value): ?Htmlable
     {
-        if ($value->isCode()) {
-            return new HtmlString($this->code->html((string) $value->text, $value->resolvedGrammar()));
-        }
-
         if ($value->resolvedGrammar() !== Grammar::Plain) {
             throw new LogicException("The value [{$value->label}] of a display has grammar(), which is of code: write it as \$display->code('{$value->label}', ...)->grammar(...).");
         }

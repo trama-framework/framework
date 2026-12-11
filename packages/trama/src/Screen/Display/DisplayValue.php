@@ -8,7 +8,6 @@ use LogicException;
 use Trama\Screen\Avatar;
 use Trama\Screen\Color;
 use Trama\Screen\Grammar;
-use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Picture;
 use Trama\Screen\Shape;
@@ -21,11 +20,12 @@ use Trama\Screen\Weight;
  * How large, how heavy and in which colour it is drawn can be said; nothing
  * else. Trama formats nothing: a currency, a date or capitals are written
  * before the text is handed over.
+ *
+ * A piece of code is a value too, of its own kind: CodePiece. A display draws
+ * both.
  */
-final class DisplayValue
+final class DisplayValue extends Value
 {
-    private Size $size = Size::Medium;
-
     private Color $color = Color::Default;
 
     private Weight $weight = Weight::Normal;
@@ -35,8 +35,6 @@ final class DisplayValue
     private ?Shape $avatarShape = null;
 
     private ?Color $badge = null;
-
-    private HorizontalAlignment $horizontalAlignment = HorizontalAlignment::Left;
 
     private ?IconSet $icon = null;
 
@@ -49,8 +47,6 @@ final class DisplayValue
 
     private int $shown = 10;
 
-    private bool $code = false;
-
     private Grammar $grammar = Grammar::Plain;
 
     private Size $imageSize = Size::Medium;
@@ -62,24 +58,6 @@ final class DisplayValue
     public function wide(): never
     {
         throw new LogicException("The value [{$this->label}] of a display is written wide(), which is gone. A value takes more room in columns: \$block->columns([\$display->value('{$this->label}', ...), \$display->value(...)])->widths([2, 1]).");
-    }
-
-    /**
-     * @internal A project builds a value with the display factory.
-     *
-     * @param  ?string  $text  the value, written; null or the empty text when it is missing
-     */
-    public function __construct(
-        public readonly string $label,
-        public readonly ?string $text,
-    ) {}
-
-    /** How large the value is drawn. The label keeps its size. The default is Size::Medium. */
-    public function size(Size $size): static
-    {
-        $this->size = $size;
-
-        return $this;
     }
 
     /** What the colour of the value means; the theme gives the shade. The default is Color::Default. */
@@ -159,18 +137,6 @@ final class DisplayValue
     }
 
     /**
-     * The text is drawn as code.
-     *
-     * @internal A project builds code with the display factory.
-     */
-    public function asCode(): static
-    {
-        $this->code = true;
-
-        return $this;
-    }
-
-    /**
      * The language the code is written in: its words are coloured as that
      * language colours them, in the light theme and in the dark one. The
      * colours are worked out on the server; nothing is added to the page in
@@ -192,16 +158,6 @@ final class DisplayValue
     public function resolvedGrammar(): Grammar
     {
         return $this->grammar;
-    }
-
-    /**
-     * Whether the text is drawn as code.
-     *
-     * @internal
-     */
-    public function isCode(): bool
-    {
-        return $this->code;
     }
 
     /**
@@ -291,31 +247,6 @@ final class DisplayValue
     public function resolvedIcon(): ?IconSet
     {
         return $this->icon;
-    }
-
-    /**
-     * Where the value stands across its room, its label and its text
-     * together: at the left, the default, in the center or at the right. A
-     * text that breaks keeps it in each line, and an avatar moves with its
-     * text. It is of this value alone: a container gives its values none.
-     */
-    public function horizontalAlignment(HorizontalAlignment $alignment): static
-    {
-        $this->horizontalAlignment = $alignment;
-
-        return $this;
-    }
-
-    /** Where the value stands across its room. */
-    public function resolvedHorizontalAlignment(): HorizontalAlignment
-    {
-        return $this->horizontalAlignment;
-    }
-
-    /** How large the value is drawn. */
-    public function resolvedSize(): Size
-    {
-        return $this->size;
     }
 
     /** What the colour of the value means. */

@@ -13,6 +13,8 @@ use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayValue;
+use Trama\Screen\Piece\NewLinePiece;
+use Trama\Screen\Piece\Piece;
 
 /**
  * Reads the blocks a page placed: the organisers, which place other blocks,
@@ -86,7 +88,15 @@ final readonly class PageLayout
                 continue;
             }
 
-            // A simple piece is drawn with the page: there is nothing to load or to count.
+            // A piece is drawn with the page: there is nothing to load or to count. A page stacks what it holds.
+            if ($block instanceof NewLinePiece) {
+                throw new LogicException("The page [{$pageClass}] has newLine(), which breaks a line of pieces. A page stacks its blocks, one under the other: there is no line to break. For a line across, write \$block->separator().");
+            }
+
+            if ($block instanceof Piece) {
+                continue;
+            }
+
             if ($block instanceof PieceBlock) {
                 $this->checkPiece($block, $pageClass);
 

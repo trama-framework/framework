@@ -15,6 +15,7 @@ use Trama\Data\Criteria;
 use Trama\Data\DataContext;
 use Trama\Data\Payload;
 use Trama\Data\SortDirection;
+use Trama\Data\SourceException;
 use Trama\Data\Sources;
 use Trama\Instantiator;
 use Trama\Screen\Table\ColumnFactory;
@@ -138,6 +139,32 @@ it('keeps a filter named in filtersInPath() out of the query, and hands it to pa
     expect($paths[1])->toBeInstanceOf(Criteria::class)
         ->and($paths[1]->filter('owner'))->toBe('acme');
 });
+
+it('refuses, before any call, a path built with an empty piece, naming the source, the operation and the path', function (string $path, Closure $ask, string $operation, string $built): void {
+    config()->set('source-path', $path);
+    $source = aConfiguredSource();
+    Http::fake();
+
+    expect(fn () => $ask($source))->toThrow(SourceException::class, ConfiguredCustomerSource::class." built the path [{$built}] for {$operation}(), and a value used to build it was empty: the path has an empty segment, or ends where a value was expected. Nothing was asked of the API.")
+        ->and(Http::recorded()->all())->toBe([]);
+})->with([
+    'an empty segment' => ['/users//events', fn ($source) => $source->list(new Criteria), 'list', '/users//events'],
+    'an end where a value was expected' => ['/owners/', fn ($source) => $source->list(new Criteria), 'list', '/owners/'],
+    'an empty id to find' => ['/customers', fn ($source) => $source->find('', new Criteria), 'find', '/customers/'],
+    'an empty segment, to find' => ['/owners//customers', fn ($source) => $source->find('1', new Criteria), 'find', '/owners//customers/1'],
+]);
+
+it('refuses, before any call, a list whose filter that goes in the path is empty', function (mixed $owner): void {
+    $source = aConfiguredSource(fn (ApiConfig $config): ApiConfig => tap($config, fn () => $config->request->url->filtersInPath('owner')));
+    Http::fake();
+
+    expect(fn () => $source->list(new Criteria(filters: ['owner' => $owner])))
+        ->toThrow(SourceException::class, ConfiguredCustomerSource::class.' puts the filter [owner] in its path, and its value was empty when list() built [/customers]. Nothing was asked of the API.')
+        ->and(Http::recorded()->all())->toBe([]);
+})->with([
+    'an empty text' => [''],
+    'null' => [null],
+]);
 
 it('answers the value of a filter, or null when it is blank', function (array $filters, string|int|bool|null $value): void {
     expect((new Criteria(filters: $filters))->filter('owner'))->toBe($value);

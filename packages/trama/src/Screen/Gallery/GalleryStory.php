@@ -30,7 +30,7 @@ use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
-use Trama\Screen\Display\DisplayValue;
+use Trama\Screen\Display\Value;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Form\SelectField;
@@ -42,6 +42,7 @@ use Trama\Screen\Page\ColumnsViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\PieceRenderer;
 use Trama\Screen\Page\SectionViewData;
+use Trama\Screen\Piece\Piece;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyState;
@@ -247,7 +248,7 @@ final class GalleryStory extends Component
             // A skeleton is drawn as a page draws it: the function of a display is called with no record.
             $built = $case->skeleton ? ($case->build)(null) : ($case->build)();
             // A display answers values, laid out, when it wants, in columns and sections.
-            $isDisplay = is_array($built) && $built !== [] && ($built[0] instanceof DisplayValue || $built[0] instanceof ColumnsBlock || $built[0] instanceof SectionBlock);
+            $isDisplay = is_array($built) && $built !== [] && ($built[0] instanceof Value || $built[0] instanceof ColumnsBlock || $built[0] instanceof SectionBlock);
             // A display, a layout, a failure and a skeleton keep nothing on the server.
             $keepsNothing = $isDisplay || $built instanceof Block || $built instanceof ApiException || $built instanceof EmptyState || $case->skeleton;
             $hasDisplay = $hasDisplay || $keepsNothing;
@@ -350,12 +351,12 @@ final class GalleryStory extends Component
         return view($view, ['blocks' => [$this->placed($layout)]]);
     }
 
-    private function placed(Block|DisplayValue $block): ColumnsViewData|SectionViewData|Htmlable
+    private function placed(mixed $block): ColumnsViewData|SectionViewData|Htmlable
     {
         return match (true) {
             $block instanceof ColumnsBlock => new ColumnsViewData($this->layout->template($block), array_map($this->placed(...), $block->blocks), $block->stretches),
             $block instanceof SectionBlock => new SectionViewData($block->title, array_map($this->placed(...), $block->blocks), $block->isFlush, strtolower($block->verticalAlignment->name)),
-            $block instanceof PieceBlock => $this->pieces->render($block),
+            $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
             $block instanceof TableBlock => new HtmlString($this->drawnTable($block)->render()),
             $block instanceof DisplayBlock => new HtmlString($this->displays->render($this->displayContent->of(($block->values)(new DisplayFactory, null), self::class), alignment: $block->verticalAlignment)->render()),
             default => throw new LogicException('A layout of the gallery holds tables, displays, columns and sections: the gallery draws them itself.'),

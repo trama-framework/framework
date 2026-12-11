@@ -121,6 +121,7 @@ abstract class ApiSource extends Source
     public function list(Criteria $criteria): ModelCollection
     {
         $path = $this->path($this->context($criteria), $criteria) ?? throw SourceException::hasNoPath(static::class, 'list');
+        $this->refuseAnEmptyPiece($path, 'list', $criteria);
 
         return $this->collectionFrom($this->api->getPaginated($path, $this->forTheApi($criteria)));
     }
@@ -133,6 +134,7 @@ abstract class ApiSource extends Source
     public function find(string $id, Criteria $criteria): Model
     {
         $path = $this->path($this->context($criteria), null) ?? throw SourceException::hasNoPath(static::class, 'find');
+        $this->refuseAnEmptyPiece($path.'/'.rawurlencode($id), 'find', null);
 
         return $this->modelFrom($this->api->getOne($path.'/'.rawurlencode($id)));
     }
@@ -162,6 +164,32 @@ abstract class ApiSource extends Source
             $list->pagination,
             $list->can,
         );
+    }
+
+    /**
+     * A path built with an empty value is refused before the API is asked: an
+     * empty segment ("/users//events"), an end where a value was expected
+     * ("/orders/"), or a filter that goes in the path with no value. The API
+     * would answer something else than what was meant, or an error that says
+     * nothing of the cause.
+     */
+    private function refuseAnEmptyPiece(string $path, string $operation, ?Criteria $criteria): void
+    {
+        $address = (string) parse_url($path, PHP_URL_PATH);
+
+        if (str_contains($address, '//') || ($address !== '/' && str_ends_with($address, '/'))) {
+            throw SourceException::emptyInPath(static::class, $operation, $path);
+        }
+
+        if ($criteria === null) {
+            return;
+        }
+
+        foreach ($this->api->config()->request->url->resolvedFiltersInPath() as $name) {
+            if (array_key_exists($name, $criteria->filters) && $criteria->filter($name) === null) {
+                throw SourceException::emptyFilterInPath(static::class, $operation, $name, $path);
+            }
+        }
     }
 
     /**

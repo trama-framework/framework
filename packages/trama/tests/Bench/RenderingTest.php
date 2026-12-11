@@ -168,7 +168,7 @@ function benchPanel(): void
 
     // The panel over GitHub, over its recorded answers.
     Route::middleware('web')->group(GitHubPanel::routes());
-    session()->put(PanelSessions::key('github'), app(PanelSessions::class)->sealed(new Session('a-token', null, new User('9001', 'Ana of Acme', ''), ['repo', 'read:org'])));
+    session()->put(PanelSessions::key('github'), app(PanelSessions::class)->sealed(new Session('a-token', null, new User('9001', 'Ana of Acme', username: 'acme-ana'), ['repo', 'read:org'])));
 
     foreach (['shop', 'silent-shop', 'debug-shop', 'supported-shop'] as $panel) {
         session()->put(PanelSessions::key($panel), app(PanelSessions::class)->sealed(

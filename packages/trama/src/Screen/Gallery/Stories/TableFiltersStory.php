@@ -29,7 +29,7 @@ final class TableFiltersStory extends Story
 
     public function description(): string
     {
-        return 'A row of fields above a table: a text, or a select with a fixed list. Nothing is asked while a field changes: "Apply" asks once, with every filter, and so does Enter in a text. "Clear" is there when a filter has a value. The gallery filters its own rows where an API would.';
+        return 'A row of fields above a table: a text, a select, or a radio, drawn as buttons with buttons(). The fields and their buttons stand in one row, each the width it needs, and wrap to the next only when they do not fit. Nothing is asked while a field changes: "Apply" asks once, with every filter, and so does Enter in a text. "Clear" is there when a filter has a value. The gallery filters its own rows where an API would.';
     }
 
     public function cases(): array
@@ -64,6 +64,30 @@ final class TableFiltersStory extends Story
                 rows: $this->rows(),
                 emptyState: $empty,
                 filterValues: ['city' => 'lisbon'],
+            ),
+            StoryCase::filteredTable(
+                'A radio drawn as buttons among the filters, its options in sight and one chosen, beside a text',
+                fn () => [
+                    $this->field->radio('blocked')->label('State')->options(['false' => 'Active', 'true' => 'Blocked'])->selected('false')->buttons(),
+                    $this->field->text('name'),
+                ],
+                $columns,
+                rows: $this->rows(),
+                emptyState: $empty,
+                filterValues: ['blocked' => 'false'],
+            ),
+            StoryCase::filteredTable(
+                'Buttons among filters whose labels stand inside: on one line at the height of a select, their label read and not seen, the width they need',
+                fn () => [
+                    $this->field->radio('blocked')->label('State')->options(['false' => 'Active', 'true' => 'Blocked'])->selected('false')->buttons(),
+                    $this->field->select('city')->optionsFrom(GalleryCitySource::class, value: 'id', label: 'name')->searchable(),
+                    $this->field->text('name'),
+                ],
+                $columns,
+                rows: $this->rows(),
+                emptyState: $empty,
+                filterValues: ['blocked' => 'false'],
+                labelsInside: true,
             ),
             StoryCase::filteredTable(
                 'The labels inside the fields: in place of an empty value, faded, and the (i) before the arrow',

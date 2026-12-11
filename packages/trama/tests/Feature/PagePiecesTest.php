@@ -67,11 +67,46 @@ it('refuses a list with no item, naming the page', function (): void {
         ->toBe('The page ['.ConfiguredLayoutPage::class."] has a list with no item. A list has at least one: \$block->list(['...']).");
 });
 
-it('refuses a piece of a page inside a display, naming the page', function (): void {
+it('refuses a list of a page inside a display, naming the page', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [$block->text('A note')])->record(CustomerSource::class, '1')->withPage(),
+        $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [$block->list(['A note'])])->record(CustomerSource::class, '1')->withPage(),
     ]);
 
     expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())
-        ->toBe('A display of the page ['.ConfiguredLayoutPage::class.'] holds a text, a piece of a page. Inside a display, columns and sections hold values, $display->value(...): place the text on the page, beside the display.');
+        ->toBe('A display of the page ['.ConfiguredLayoutPage::class.'] holds a list, a piece of a page. Inside a display, columns and sections hold values, $display->value(...): place the list on the page, beside the display.');
+});
+
+it('draws the pieces of a display among its values, a separator as a line across, and code with its label hidden', function (): void {
+    config()->set('layout-blocks', static fn ($block): array => [
+        $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
+            $display->value('Name', $customer?->name),
+            $display->separator(),
+            $display->badge('Gold <client>', Color::Warning),
+            $display->code('Payload', '{"id": 1}')->hideLabel(),
+        ])->record(CustomerSource::class, '1')->withPage(),
+    ]);
+
+    expect((string) $this->get('/layout/any')->assertOk()->getContent())
+        ->toMatch('#Ada Lovelace.*<hr class="trama-piece-separator">.*<div class="trama-display-piece"><span class="trama-badge trama-badge-warning trama-piece-badge" title="Gold &lt;client&gt;">Gold &lt;client&gt;</span></div>#s')
+        ->toContain('<dt class="trama-display-label fi-sr-only">Payload</dt>');
+});
+
+it('refuses newLine() alone on a page and in a display: each stacks what it holds', function (Closure $blocks, string $message): void {
+    config()->set('layout-blocks', $blocks);
+
+    expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())->toBe($message);
+})->with([
+    'on a page' => [static fn ($block): array => [$block->text('A'), $block->newLine()], 'The page ['.ConfiguredLayoutPage::class.'] has newLine(), which breaks a line of pieces. A page stacks its blocks, one under the other: there is no line to break. For a line across, write $block->separator().'],
+    'in a display' => [static fn ($block): array => [$block->display(fn (DisplayFactory $display): array => [$display->newLine()])->record(CustomerSource::class, '1')->withPage()], 'A display of the page ['.ConfiguredLayoutPage::class.'] has newLine(), which breaks a line of pieces. A display stacks its values: there is no line to break. For a line across, write $display->separator().'],
+]);
+
+it('draws any piece on a page, a separator as a line across', function (): void {
+    config()->set('layout-blocks', static fn ($block): array => [
+        $block->badge('New', Color::Success),
+        $block->separator(),
+        $block->code('Command', 'make check'),
+    ]);
+
+    expect((string) $this->get('/layout/any')->assertOk()->getContent())
+        ->toContain('<div class="trama-page-piece"><span class="trama-badge trama-badge-success trama-piece-badge" title="New">New</span></div>', '<hr class="trama-piece-separator trama-page-separator">', '<span class="trama-display-label">Command</span>');
 });

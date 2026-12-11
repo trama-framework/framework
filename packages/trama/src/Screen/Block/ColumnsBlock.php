@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
-use Trama\Screen\Display\DisplayValue;
+use Trama\Screen\Display\Value;
+use Trama\Screen\Piece\Piece;
 
 /**
  * Blocks side by side, one a column, in the order they are written. The
@@ -17,7 +18,7 @@ final readonly class ColumnsBlock extends Block
     /**
      * @internal A project builds a block with the block factory.
      *
-     * @param  list<Block|DisplayValue>  $blocks  one a column: blocks on a page, values inside a display
+     * @param  list<Block|Value|Piece>  $blocks  one a column: blocks on a page, values inside a display
      * @param  list<int|float>  $widths  the proportion of each column, or none for equal columns
      * @param  bool  $comesWithPage  whether everything inside is ready with the page
      * @param  bool  $stretches  whether each column takes the height of the tallest of its row

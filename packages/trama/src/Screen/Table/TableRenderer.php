@@ -83,8 +83,13 @@ final readonly class TableRenderer
 
             foreach ($columns as $index => $column) {
                 // A text column reads more of the row than its value: the address of its avatar, and its shape.
-                $cells[] = $draw[$index]($column instanceof TextColumn ? $column->cellOf($row, $this->icons) : $column->viewData(data_get($row, $column->name)));
-                $alignments[] = $column instanceof TextColumn ? strtolower($column->verticalAlignmentOf($row)->name) : 'top';
+                $cells[] = $draw[$index](match (true) {
+                    $column instanceof TextColumn => $column->cellOf($row, $this->icons),
+                    // A raw column draws from the whole row.
+                    $column instanceof RawColumn => $column->cellOf($row),
+                    default => $column->viewData(data_get($row, $column->name)),
+                });
+                $alignments[] = $column instanceof TextColumn || $column instanceof RawColumn ? strtolower($column->verticalAlignmentOf($row)->name) : 'top';
             }
 
             $id = $row instanceof Model ? $row->id : ($row['id'] ?? $position);

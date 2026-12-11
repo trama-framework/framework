@@ -72,7 +72,7 @@ function recorded(string $name): ApiResponse
 /** Somebody signed in to the panel over GitHub, with a token of the test. */
 function signedInOnGitHub(): Session
 {
-    $session = new Session('a-token-of-the-test', null, new User('9001', 'Ana of Acme', ''), ['repo', 'read:org']);
+    $session = new Session('a-token-of-the-test', null, new User('9001', 'Ana of Acme', username: 'acme-ana'), ['repo', 'read:org']);
 
     session()->put(PanelSessions::key('github'), app(PanelSessions::class)->sealed($session));
 
@@ -110,7 +110,7 @@ it('has every recorded answer written in the shape it names, with invented data 
         ->and($recording['status'])->toBeInt()
         // Every account, organisation and repository is of Acme.
         ->and(preg_match_all('#github\.com/(?:repos/|users/)?([a-z-]+)#', json_encode($recording, JSON_UNESCAPED_SLASHES), $found))->toBeInt()
-        ->and(array_diff(array_unique($found[1]), ['acme', 'acme-ana', 'acme-rui', 'user', 'issues', 'orgs', 'login', 'rest', 'en']))->toBe([]);
+        ->and(array_diff(array_unique($found[1]), ['acme', 'acme-ana', 'acme-rui', 'user', 'issues', 'orgs', 'login', 'rest', 'en', 'search']))->toBe([]);
 })->with(fn (): array => (new GitHubRecordings)->names());
 
 // The contract
@@ -119,7 +119,7 @@ it('asks GitHub with its token in a header, the media type and the version of th
     $contract = app(GitHubApiContract::class);
 
     expect($contract->baseUrl())->toBe('https://api.github.com')
-        ->and($contract->headers(new Session('a-token-of-the-test', null, new User('1', 'Ana', ''), [])))->toBe([
+        ->and($contract->headers(new Session('a-token-of-the-test', null, new User('1', 'Ana', username: 'acme-ana'), [])))->toBe([
             'Authorization' => 'Bearer a-token-of-the-test',
             'Accept' => 'application/vnd.github+json',
             'X-GitHub-Api-Version' => '2026-03-10',
@@ -181,7 +181,7 @@ it('takes a source with a contract of its own to the query its API receives, and
     recordings()->answer();
 
     $recording = aRecording();
-    $source = app(Sources::class)->of(RepositorySource::class, new Session('a-token-of-the-test', null, new User('9001', 'Ana of Acme', ''), ['repo']), $recording);
+    $source = app(Sources::class)->of(RepositorySource::class, new Session('a-token-of-the-test', null, new User('9001', 'Ana of Acme', username: 'acme-ana'), ['repo']), $recording);
 
     $repositories = $source->list(new Criteria(filters: ['visibility' => 'private'], orderBy: 'pushedAt', orderDir: SortDirection::Descending, pageSize: 30));
 
@@ -422,7 +422,7 @@ it('signs in whoever comes back from GitHub with the state that left: the code i
         ->and($session?->expiresAt)->toBeNull()
         ->and($session?->scopes)->toBe(['repo', 'read:org'])
         // This person shows a name and no email.
-        ->and([$session?->user->id, $session?->user->name, $session?->user->email])->toBe(['9001', 'Ana of Acme', '']);
+        ->and([$session?->user->id, $session?->user->name, $session?->user->email, $session?->user->username])->toBe(['9001', 'Ana of Acme', null, 'acme-ana']);
 
     $calls = array_map(static fn (array $call): array => [$call[0]->method(), strtok($call[0]->url(), '?')], Http::recorded()->all());
 

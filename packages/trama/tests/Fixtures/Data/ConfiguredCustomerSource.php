@@ -31,7 +31,9 @@ final class ConfiguredCustomerSource extends ApiSource
     {
         config()->set('source-paths', [...config('source-paths', []), $criteria]);
 
-        return '/customers';
+        $path = config('source-path', '/customers');
+
+        return is_string($path) ? $path : '/customers';
     }
 
     protected function toModel(Payload $payload): Customer

@@ -20,6 +20,7 @@ use Trama\Screen\Gallery\Stories\KeyValuesStory;
 use Trama\Screen\Gallery\Stories\LayoutStory;
 use Trama\Screen\Gallery\Stories\LoadingApartStory;
 use Trama\Screen\Gallery\Stories\PagePiecesStory;
+use Trama\Screen\Gallery\Stories\RawCellStory;
 use Trama\Screen\Gallery\Stories\SelectStory;
 use Trama\Screen\Gallery\Stories\TableFiltersStory;
 use Trama\Screen\Gallery\Stories\TableStory;
@@ -49,7 +50,7 @@ final readonly class GalleryIndex
     {
         return array_map(self::byName(...), [
             'Page' => [LayoutStory::class, LoadingApartStory::class, FailedBlockStory::class, EmptyStateStory::class, PagePiecesStory::class],
-            'Table' => [TableStory::class, TableFiltersStory::class, TableTitleStory::class],
+            'Table' => [RawCellStory::class, TableStory::class, TableFiltersStory::class, TableTitleStory::class],
             'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class, ImageStory::class, KeyValuesStory::class, CodeStory::class],
             'Form' => [TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class, CheckboxRadioStory::class, ToggleButtonsStory::class, ColorSliderStory::class],
         ]);

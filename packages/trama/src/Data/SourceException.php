@@ -14,4 +14,16 @@ final class SourceException extends LogicException
     {
         return new self("{$source} has no path. Define path() or override {$operation}().");
     }
+
+    /** A path was built with an empty piece: an empty segment, or nothing where a value ends it. */
+    public static function emptyInPath(string $source, string $operation, string $path): self
+    {
+        return new self("{$source} built the path [{$path}] for {$operation}(), and a value used to build it was empty: the path has an empty segment, or ends where a value was expected. Nothing was asked of the API.");
+    }
+
+    /** A filter that goes in the path has no value. */
+    public static function emptyFilterInPath(string $source, string $operation, string $filter, string $path): self
+    {
+        return new self("{$source} puts the filter [{$filter}] in its path, and its value was empty when {$operation}() built [{$path}]. Nothing was asked of the API.");
+    }
 }

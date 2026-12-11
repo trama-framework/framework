@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Trama\Screen\Display;
 
 use LogicException;
+use Trama\Screen\Piece\PieceFactory;
 
 /**
- * Builds the values of a display.
+ * Builds the values of a display, and the pieces every place shares: a text,
+ * a badge, code, a line across. A display stacks what it holds; newLine() has
+ * nothing to break there, and is refused.
  */
-final readonly class DisplayFactory
+final readonly class DisplayFactory extends PieceFactory
 {
     /**
      * A value: its label, and its text already written. A text that is null
@@ -18,20 +21,6 @@ final readonly class DisplayFactory
     public function value(string $label, ?string $text): DisplayValue
     {
         return new DisplayValue($label, $text);
-    }
-
-    /**
-     * Code: a text drawn as it is written, in a monospaced box, keeping its
-     * spaces and its lines, such as the body of a request or a payload. With
-     * grammar() its words are coloured as its language colours them, worked
-     * out on the server; without it, the text is drawn as it is written.
-     * Either way it is escaped as any value. A long line scrolls inside the
-     * box, and so does a long text, past a height. A text that is null or
-     * empty is missing.
-     */
-    public function code(string $label, ?string $code): DisplayValue
-    {
-        return new DisplayValue($label, $code)->asCode();
     }
 
     /**

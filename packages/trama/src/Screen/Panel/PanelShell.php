@@ -63,7 +63,8 @@ final readonly class PanelShell
                 $this->assets->url('trama.js'),
             ],
             userName: $session?->user->name,
-            userEmail: $session?->user->email,
+            // Under the name, the email; the username when the API gave no email.
+            userEmail: $session === null ? null : $session->user->email ?? $session->user->username,
             logoutUrl: $session === null ? null : $this->url->route("trama.{$key}.logout"),
         );
     }

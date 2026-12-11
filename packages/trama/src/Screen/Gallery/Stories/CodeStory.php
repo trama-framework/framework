@@ -9,6 +9,7 @@ use Trama\Screen\Gallery\GalleryCity;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Grammar;
+use Trama\Screen\Size;
 
 /**
  * @internal
@@ -49,6 +50,9 @@ final class CodeStory extends Story
                     'lines' => [['sku' => 'LOOM-01', 'quantity' => 2]],
                     'note' => 'A long line that goes on past the width of the box, so that it scrolls inside it and the page keeps its width',
                 ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)),
+            ]),
+            StoryCase::display('A small command, its label read and not seen', fn () => [
+                $this->display->code('Command', 'make check')->grammar(Grammar::Shell)->size(Size::Small)->hideLabel(),
             ]),
             StoryCase::display('Code that is missing keeps its label and a dash', fn () => [
                 $this->display->code('Payload', null),

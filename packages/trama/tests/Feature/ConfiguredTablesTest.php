@@ -230,7 +230,7 @@ it('has every choice of a contract at the default the old methods had', function
 
 it('refuses a contract that still writes a choice as a method of its own, where it is built, naming it and where the choice is written now', function (object $contract, string $method, string $now): void {
     app()->bind('acme.contract', fn (): object => $contract);
-    $apis = new Apis(app(Instantiator::class), app(Factory::class), app(Translator::class), new Session('a-token', null, new User('1', 'Ana', ''), []), aRecording(), CustomerSource::class);
+    $apis = new Apis(app(Instantiator::class), app(Factory::class), app(Translator::class), new Session('a-token', null, new User('1', 'Ana', username: 'acme-ana'), []), aRecording(), CustomerSource::class);
 
     expect(fn () => $apis->of($contract::class))->toThrow(LogicException::class, 'The API contract ['.$contract::class."] has {$method}(), which Trama no longer calls. Write the choice in config(ApiConfig \$config): {$now}.");
 })->with([

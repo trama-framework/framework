@@ -11,13 +11,12 @@ use LogicException;
  * for two to five options the person reads at once. A longer list is a
  * select. Its value is the value of the option chosen.
  *
- * @extends Field<RadioFieldViewData>
+ * It is a select in all it takes, its options, the option it comes with, the
+ * rules of a filter of a table, and is drawn another way: as round buttons,
+ * or as buttons side by side with buttons().
  */
-class RadioField extends Field
+class RadioField extends SelectField
 {
-    /** @var array<string, string> */
-    private array $options = [];
-
     private bool $buttons = false;
 
     /**
@@ -33,35 +32,28 @@ class RadioField extends Field
     }
 
     /**
-     * The options, as value => label, in the order they are shown. There is
-     * at least one.
+     * A radio has no box for a prefix or a suffix.
      *
-     * @param  array<string, string>  $options
+     * @internal
      */
-    public function options(array $options): static
+    public function drawsAffixes(): bool
     {
-        $this->options = $options;
-
-        return $this;
+        return false;
     }
 
     public function view(): string
     {
-        return 'trama::fields.radio';
+        return $this->buttons ? 'trama::fields.radio-buttons' : 'trama::fields.radio';
     }
 
-    public function viewData(FieldViewData $field): RadioFieldViewData
+    public function viewData(FieldViewData $field): SelectFieldViewData
     {
-        if ($this->options === []) {
+        $data = parent::viewData($field);
+
+        if ($data->options === [] && $this->optionsSource() === null) {
             throw new LogicException("The radio [{$this->name}] has no option. Write them with options(['value' => 'Label', ...]).");
         }
 
-        $options = [];
-
-        foreach ($this->options as $value => $label) {
-            $options[] = new SelectOption(value: (string) $value, label: $label);
-        }
-
-        return new RadioFieldViewData(field: $field, options: $options, buttons: $this->buttons);
+        return $data;
     }
 }

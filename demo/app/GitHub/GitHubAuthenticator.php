@@ -91,7 +91,7 @@ final class GitHubAuthenticator extends RedirectAuthenticator
         $id = $answer->json('id');
         $login = $answer->json('login');
 
-        if (! $answer->successful() || ! is_int($id) || ! is_string($login)) {
+        if (! $answer->successful() || ! is_int($id) || ! is_string($login) || $login === '') {
             throw new ApiException($answer->successful() ? 0 : $answer->status(), new ApiError('GitHub did not say who signed in. Try again.'));
         }
 
@@ -101,7 +101,8 @@ final class GitHubAuthenticator extends RedirectAuthenticator
         return new Session(
             token: $token,
             expiresAt: null,
-            user: new User((string) $id, is_string($name) && $name !== '' ? $name : $login, is_string($email) ? $email : ''),
+            // The login is the username: the search of GitHub and the events of a person are asked by it.
+            user: new User((string) $id, is_string($name) && $name !== '' ? $name : $login, is_string($email) && $email !== '' ? $email : null, username: $login),
             scopes: array_values(array_filter(array_map(trim(...), explode(',', $scope)), static fn (string $one): bool => $one !== '')),
         );
     }

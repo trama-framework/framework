@@ -33,7 +33,7 @@ beforeEach(function (): void {
 
     // The session a login on GitHub would have left, for the browser of the test.
     Route::middleware('web')->get('/signed-in-on-github-for-the-test', function (Request $request, PanelSessions $sessions): string {
-        $sessions->put($request, 'github', new Session('a-token-of-the-test', null, new User('9001', 'Ana of Acme', ''), ['repo', 'read:org']));
+        $sessions->put($request, 'github', new Session('a-token-of-the-test', null, new User('9001', 'Ana of Acme', username: 'acme-ana'), ['repo', 'read:org']));
 
         return 'Signed in.';
     });
@@ -262,7 +262,7 @@ it('shows the dashboard on a wide screen: the account and its numbers in two car
         ->and($page->script('document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
 
     untilEveryPartLoaded($page);
-    untilOnGitHub($page, 'document.body.innerText.includes("Tighten the warp before weaving") && document.body.innerText.includes("Try a wider warp")', 'the commits and the pull requests loaded');
+    untilOnGitHub($page, 'document.body.innerText.includes("Tighten the warp before weaving") && document.body.innerText.includes("Keep the notes of each loom")', 'the commits and the pull requests loaded');
 
     $page->script('window.scrollTo(0, 0)');
     keepPicture($page, "dashboard-1280-{$scheme}");
@@ -274,7 +274,7 @@ it('stacks the dashboard on a phone, in the written order, with nothing wider th
     $page = openOnGitHub('/github', 390, $scheme);
 
     untilEveryPartLoaded($page);
-    untilOnGitHub($page, 'document.body.innerText.includes("Try a wider warp")', 'the pull requests loaded');
+    untilOnGitHub($page, 'document.body.innerText.includes("Keep the notes of each loom")', 'the pull requests loaded');
 
     $tops = $page->script('["Account", "Numbers", "Repositories in sight", "Organisations", "Commits", "Pull requests"].map((title) => Math.round([...document.querySelectorAll(".fi-section-header-heading")].find((heading) => heading.innerText === title).getBoundingClientRect().top + window.scrollY))');
 
@@ -299,7 +299,7 @@ it('reads the account once for its two cards: the debug panel has one update of 
     $page = openOnGitHub('/github');
 
     untilEveryPartLoaded($page);
-    untilOnGitHub($page, 'document.body.innerText.includes("Ana of Acme") && document.body.innerText.includes("Try a wider warp")', 'every part loaded');
+    untilOnGitHub($page, 'document.body.innerText.includes("Ana of Acme") && document.body.innerText.includes("Keep the notes of each loom")', 'every part loaded');
     // The display and the four tables, each loaded in an update of its own.
     untilOnGitHub($page, 'window.Alpine.$data(document.querySelector(".trama-debug")).updates >= 5', 'the debug panel counted the five updates');
 
@@ -315,7 +315,7 @@ it('reads the account once for its two cards: the debug panel has one update of 
     $page->assertNoJavaScriptErrors();
 });
 
-it('shows the commits of another repository as soon as it is chosen', function (): void {
+it('asks the commits of a repository as soon as it is chosen, by the search of GitHub', function (): void {
     $page = openOnGitHub('/github');
 
     untilEveryPartLoaded($page);
@@ -324,7 +324,8 @@ it('shows the commits of another repository as soon as it is chosen', function (
     $page->click('#commit_filter-repository');
     $page->click('[data-trama-table-address="commit_"] .trama-ta-filters [role="option"]:has-text("acme-ana/notes")');
 
-    untilOnGitHub($page, 'document.body.innerText.includes("Write down the sizes of the looms") && ! document.body.innerText.includes("Tighten the warp before weaving")', 'the commits of the other repository');
+    // The search with "repo:acme-ana/notes" finds only the commit of that repository.
+    untilOnGitHub($page, 'document.body.innerText.includes("Write down the sizes of the looms") && ! document.body.innerText.includes("Tighten the warp before weaving")', 'the commits of the repository chosen');
 
     $page->assertNoJavaScriptErrors();
 });
@@ -363,80 +364,98 @@ it('shows the lists with their new filters and the avatars of the owners', funct
     ['/github/issues?filter[repository]=acme/loom', 'issues-repository-loom'],
 ]);
 
-it('lays the filters of the issues out as Filament does at 1280: one row of cells, each filter in its own, "Apply" and "Clear" under them', function (): void {
+it('lays the filters of the issues out in one row at 1280: each field the width it needs, "Apply" and "Clear" right after the last one, at its foot', function (): void {
     $page = openOnGitHub('/github/issues?filter[repository]=acme/loom');
 
     $row = $page->script(<<<'JS'
         (() => {
-            const grid = document.querySelector('.trama-ta-filters-fields')
-            const fields = [...grid.querySelectorAll(':scope > .fi-fo-field')]
+            const fields = [...document.querySelectorAll('.trama-ta-filters-fields > .fi-fo-field')]
             const controls = fields.map((field) => field.querySelector('.fi-input-wrp').getBoundingClientRect())
-            const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length
+            const bar = document.querySelector('.trama-ta-filters .fi-ta-filters').getBoundingClientRect()
             const buttons = document.querySelector('.trama-ta-filters-buttons')
+            const placed = buttons.getBoundingClientRect()
+            const last = fields[fields.length - 1].getBoundingClientRect()
 
             return {
                 fields: fields.length,
-                columns,
                 lines: new Set(fields.map((field) => Math.round(field.getBoundingClientRect().top))).size,
                 heights: new Set(controls.map((control) => Math.round(control.height))).size,
-                inTheirCell: fields.every((field) => field.getBoundingClientRect().width <= grid.getBoundingClientRect().width / columns + 1),
-                buttonsUnder: buttons.getBoundingClientRect().top >= Math.max(...controls.map((control) => control.bottom)),
+                // No field stretched to the row: each one well under its width.
+                noneStretched: fields.every((field) => field.getBoundingClientRect().width <= bar.width / 2),
+                buttonsAfterTheLast: Math.round(placed.left - last.right) === 24 && Math.round(placed.bottom) === Math.round(controls[controls.length - 1].bottom),
                 order: [...buttons.querySelectorAll('button')].map((button) => button.innerText.trim()),
                 noLineUnder: document.querySelector('.trama-select-note') === null,
             }
         })()
     JS);
 
-    // 3 columns: the count of Filament's grid for a table of this width (from 42rem of the table).
-    expect($row)->toBe(['fields' => 3, 'columns' => 3, 'lines' => 1, 'heights' => 1, 'inTheirCell' => true, 'buttonsUnder' => true, 'order' => ['Apply', 'Clear'], 'noLineUnder' => true]);
+    expect($row)->toBe(['fields' => 3, 'lines' => 1, 'heights' => 1, 'noneStretched' => true, 'buttonsAfterTheLast' => true, 'order' => ['Apply', 'Clear'], 'noLineUnder' => true]);
 
     keepPicture($page, 'issues-filters');
 
     $page->assertNoJavaScriptErrors();
 });
 
-it('keeps the (i) of a field with its label inside, in the box of its field, before the arrow, and nowhere else', function (): void {
-    $page = openOnGitHub('/github');
-
-    untilEveryPartLoaded($page);
-    untilOnGitHub($page, 'document.querySelectorAll(".trama-hint-inside").length === 2', 'the commits and the pull requests drew their filters');
-
-    expect($page->script(<<<'JS'
-        [...document.querySelectorAll('.trama-hint-inside')].map((hint) => {
-            const inside = hint.getBoundingClientRect()
-            const box = hint.closest('.fi-input-wrp').getBoundingClientRect()
-            const arrow = box.right - 32
-
-            return inside.left >= box.left && inside.right <= arrow + 1 && inside.top >= box.top && inside.bottom <= box.bottom
-        })
-    JS))->toBe([true, true]);
-
-    $page->assertNoJavaScriptErrors();
-});
-
-it('keeps the gap of the grid between two filters, and between the filters and their actions', function (): void {
+it('keeps the gap of the panel between two filters', function (): void {
     $page = openOnGitHub('/github/repositories');
 
     $gaps = $page->script(<<<'JS'
         (() => {
-            const grid = document.querySelector('.trama-ta-filters-fields')
-            const [first, second] = [...grid.querySelectorAll(':scope > .fi-fo-field')].map((field) => field.getBoundingClientRect())
-            const filters = document.querySelector('.trama-ta-filters .fi-ta-filters')
-            const actions = document.querySelector('.trama-ta-filters-buttons')
+            const [first, second] = [...document.querySelectorAll('.trama-ta-filters-fields > .fi-fo-field')].map((field) => field.getBoundingClientRect())
 
             return {
                 between: Math.round(second.left - first.right),
-                grid: parseFloat(getComputedStyle(grid).columnGap),
-                actions: actions === null ? null : Math.round(actions.getBoundingClientRect().top - grid.getBoundingClientRect().bottom) === Math.round(parseFloat(getComputedStyle(filters).rowGap)),
+                bar: parseFloat(getComputedStyle(document.querySelector('.trama-ta-filters .fi-ta-filters')).columnGap),
             }
         })()
     JS);
 
-    expect($gaps['between'])->toBe((int) $gaps['grid'])
-        ->and($gaps['grid'])->toEqual(24);
+    expect($gaps)->toEqual(['between' => 24, 'bar' => 24]);
 
     keepPicture($page, 'repositories-owner-acme');
 });
+
+it('puts "Clear" right after the last filter of the commits and of the pull requests, and under them on a phone', function (int $width, array $expected): void {
+    $page = openOnGitHub('/github');
+    $page->resize($width, 900);
+
+    untilEveryPartLoaded($page);
+    untilOnGitHub($page, 'document.querySelectorAll("[data-trama-table-address] .trama-ta-filters-clear").length >= 1 && document.querySelector("[data-trama-table-address=pull_request_] .trama-choice-buttons") !== null', 'the filters of the commits and of the pull requests');
+
+    // The commits get a repository chosen, so "Clear" shows.
+    $page->click('#commit_filter-repository');
+    $page->click('[data-trama-table-address="commit_"] .trama-ta-filters [role="option"]:has-text("acme-ana/notes")');
+    untilOnGitHub($page, 'document.querySelector("[data-trama-table-address=commit_] .trama-ta-filters-clear") !== null', 'the commits filtered');
+
+    $placed = $page->script(<<<'JS'
+        (() => {
+            const of = (address) => {
+                const bar = document.querySelector(`[data-trama-table-address=${address}] .trama-ta-filters`)
+                const fields = [...bar.querySelectorAll('.trama-ta-filters-fields > *')].map((field) => field.getBoundingClientRect())
+                const clear = bar.querySelector('.trama-ta-filters-clear').getBoundingClientRect()
+                const last = fields[fields.length - 1]
+
+                return {
+                    clearBesideTheLast: Math.round(clear.bottom) === Math.round(last.bottom) && clear.left > last.right,
+                    fieldsOnOneRow: new Set(fields.map((field) => Math.round(field.top))).size === 1,
+                    nothingWider: bar.scrollWidth <= bar.clientWidth + 1,
+                }
+            }
+
+            return { commits: of('commit_'), pulls: of('pull_request_') }
+        })()
+    JS);
+
+    expect($placed)->toBe($expected);
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    // Half the dashboard each: the select of the commits and its "Clear" fit, and so do the buttons of the state of
+    // the pull requests, their only filter, and theirs.
+    'wide' => [1280, ['commits' => ['clearBesideTheLast' => true, 'fieldsOnOneRow' => true, 'nothingWider' => true], 'pulls' => ['clearBesideTheLast' => true, 'fieldsOnOneRow' => true, 'nothingWider' => true]]],
+    // A phone: every field takes the row, "Clear" under them.
+    'phone' => [390, ['commits' => ['clearBesideTheLast' => false, 'fieldsOnOneRow' => true, 'nothingWider' => true], 'pulls' => ['clearBesideTheLast' => false, 'fieldsOnOneRow' => true, 'nothingWider' => true]]],
+]);
 
 it('gives the message of a commit the room the other columns leave, which keep their content on one line', function (): void {
     $page = openOnGitHub('/github');
@@ -446,14 +465,18 @@ it('gives the message of a commit the room the other columns leave, which keep t
 
     $layout = $page->script(<<<'JS'
         (() => {
-            const cell = [...document.querySelectorAll('.trama-wrap')].find((text) => text.textContent.trim() === 'Tighten the warp before weaving')
+            // The cell of the message: its text, a new line, and the badge of its repository.
+            const cell = [...document.querySelectorAll('.trama-raw.trama-wrap')].find((raw) => raw.firstChild?.textContent === 'Tighten the warp before weaving')
             const table = cell.closest('table')
             const range = document.createRange()
-            range.selectNodeContents(cell)
+            range.selectNodeContents(cell.firstChild)
+            const message = [...range.getClientRects()]
+            const badge = cell.querySelector('.trama-badge').getBoundingClientRect()
             const others = [...table.querySelectorAll('tbody .fi-ta-text:not(.trama-wrap)')]
 
             return {
-                lines: new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size,
+                lines: new Set(message.map((rect) => Math.round(rect.top))).size,
+                badgeUnder: badge.top >= Math.max(...message.map((rect) => rect.bottom)) - 1 && cell.querySelector('.trama-badge').textContent === 'acme/loom',
                 // The words of each other cell, not its avatar, on one line.
                 othersOnOneLine: others.every((text) => { const words = [...text.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '').pop(); if (words === undefined) { return true } const line = document.createRange(); line.selectNodeContents(words); return new Set([...line.getClientRects()].map((rect) => Math.round(rect.top))).size === 1 }),
                 fillsTheTable: Math.round(table.getBoundingClientRect().width) === Math.round(table.parentElement.clientWidth),
@@ -461,7 +484,7 @@ it('gives the message of a commit the room the other columns leave, which keep t
         })()
     JS);
 
-    // With the recorded commits, Author ("Someone of Acme", with its avatar) and When take about 280 of the 436 px
-    // of the table: the message keeps what is left, three short lines.
-    expect($layout)->toBe(['lines' => 3, 'othersOnOneLine' => true, 'fillsTheTable' => true]);
+    // With the recorded commits, When takes a small part of the table: the message keeps what is left, and its
+    // repository stands as a badge on the line under it.
+    expect($layout)->toBe(['lines' => 1, 'badgeUnder' => true, 'othersOnOneLine' => true, 'fillsTheTable' => true]);
 });

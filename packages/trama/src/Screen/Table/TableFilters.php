@@ -13,6 +13,7 @@ use Trama\Screen\Form\FieldAffixes;
 use Trama\Screen\Form\FieldBinding;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldViewData;
+use Trama\Screen\Form\RadioField;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\SelectFieldViewData;
 use Trama\Screen\Form\SelectOption;
@@ -48,7 +49,7 @@ final readonly class TableFilters
     ) {}
 
     /**
-     * The filters a table declares. A filter is a text or a select with a
+     * The filters a table declares. A filter is a text, a select or a radio with a
      * fixed list: anything else is refused here, with the table and the
      * field named, and so are two filters of the same name and an option
      * that comes selected and is not one of the options.
@@ -64,7 +65,7 @@ final readonly class TableFilters
             if (! $filter instanceof TextField && ! $filter instanceof SelectField) {
                 $what = $filter instanceof Field ? "the field [{$filter->name}], a [".$filter::class.']' : 'a ['.get_debug_type($filter).']';
 
-                throw new LogicException('The table ['.$table::class."] lists {$what} in filters(). A filter is a text or a select: a TextField, a SelectField, or a class that extends one of them.");
+                throw new LogicException('The table ['.$table::class."] lists {$what} in filters(). A filter is a text, a select or a radio: a TextField, a SelectField, a RadioField, or a class that extends one of them.");
             }
 
             if (in_array($filter->name, $names, true)) {
@@ -342,7 +343,8 @@ final readonly class TableFilters
             labelInside: $labelInside,
         ));
 
-        if ($data instanceof SelectFieldViewData) {
+        // A radio shows its options as they are: what clears it is "Clear", as for a text.
+        if ($data instanceof SelectFieldViewData && ! $filter instanceof RadioField) {
             // With the label inside the box, the label takes the place of a value that is not chosen.
             $any = $labelInside ? $filter->resolvedLabel() : $this->text('filters.any');
 

@@ -41,6 +41,7 @@ use Trama\Screen\Page\WelcomePageData;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
+use Trama\Screen\Piece\Piece;
 use Trama\Screen\Plugin\PluginFooters;
 use Trama\Screen\Table\TableAddress;
 use Trama\Screen\Table\TableConfigs;
@@ -151,7 +152,7 @@ final readonly class PageController
             $blocks[] = match (true) {
                 $block instanceof ColumnsBlock => new ColumnsViewData($this->layout->template($block), $this->placed($block->blocks, $drawn), $block->stretches),
                 $block instanceof SectionBlock => new SectionViewData($block->title, $this->placed($block->blocks, $drawn), $block->isFlush, strtolower($block->verticalAlignment->name)),
-                $block instanceof PieceBlock => $this->pieces->render($block),
+                $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
                 default => array_shift($drawn) ?? throw new LogicException('A page placed more blocks than it drew.'),
             };
         }

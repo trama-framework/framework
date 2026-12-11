@@ -9,7 +9,8 @@ use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Source;
 use Trama\Screen\Display\DisplayFactory;
-use Trama\Screen\Display\DisplayValue;
+use Trama\Screen\Display\Value;
+use Trama\Screen\Piece\Piece;
 use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\VerticalAlignment;
@@ -35,7 +36,7 @@ final readonly class DisplayBlock extends Block
     /**
      * @internal A project builds a block with the block factory.
      *
-     * @param  Closure(DisplayFactory, ?Model): list<DisplayValue|ColumnsBlock|SectionBlock>  $values
+     * @param  Closure(DisplayFactory, ?Model): list<Value|ColumnsBlock|SectionBlock|Piece>  $values
      * @param  ?class-string<Source<Model>>  $sourceClass  the source of the record, or null until record() is written
      * @param  bool  $comesWithPage  whether it is ready with its page, and not loaded when it is seen
      * @param  ?Closure(EmptyStateFactory, DataContext<Model>): EmptyState  $emptyState  what it shows when its record is not there, or null to fail

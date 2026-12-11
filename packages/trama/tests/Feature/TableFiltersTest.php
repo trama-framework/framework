@@ -191,11 +191,11 @@ it('refuses what is not a filter, naming the table and the field', function (Clo
 })->with([
     'a field that is neither a text nor a select' => [
         fn (): array => [new ToggleField('blocked')],
-        'The table [{table}] lists the field [blocked], a ['.ToggleField::class.'] in filters(). A filter is a text or a select: a TextField, a SelectField, or a class that extends one of them.',
+        'The table [{table}] lists the field [blocked], a ['.ToggleField::class.'] in filters(). A filter is a text, a select or a radio: a TextField, a SelectField, a RadioField, or a class that extends one of them.',
     ],
     'something that is not a field' => [
         fn (): array => [(new ColumnFactory)->text('name')],
-        'The table [{table}] lists a [Trama\\Screen\\Table\\TextColumn] in filters(). A filter is a text or a select: a TextField, a SelectField, or a class that extends one of them.',
+        'The table [{table}] lists a [Trama\\Screen\\Table\\TextColumn] in filters(). A filter is a text, a select or a radio: a TextField, a SelectField, a RadioField, or a class that extends one of them.',
     ],
     'two filters of the same name' => [
         fn (FieldFactory $field): array => [$field->text('name'), $field->select('name')],

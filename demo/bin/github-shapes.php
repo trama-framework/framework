@@ -165,8 +165,6 @@ $lists = [
     ...($organisation === null ? [] : ['orgs-acme-repos' => ['/orgs/'.rawurlencode($organisation).'/repos', ['type' => 'all']]]),
     ...($repository === null ? [] : [
         'repo-issues-loom' => ["/repos/{$repository}/issues", ['state' => 'all']],
-        'repo-commits-loom' => ["/repos/{$repository}/commits", []],
-        'repo-pulls-loom' => ["/repos/{$repository}/pulls", ['state' => 'all']],
     ]),
 ];
 
@@ -174,6 +172,33 @@ foreach ($lists as $name => [$path, $query]) {
     [$was, $found] = $compareFirst($name, $path, [...$query, 'per_page' => '1']);
     $faults = [...$faults, ...$found];
     $compared += $was ? 1 : 0;
+}
+
+// The searches of the dashboard: their records are in "items". What the account finds may be nothing: then it is not compared.
+[$status, , $me] = $ask('/user', [], $token);
+$login = $status === 200 && is_array($me) && isset($me['login']) && is_string($me['login']) ? $me['login'] : null;
+
+foreach ($login === null ? [] : [
+    'search-commits' => ['/search/commits', ['q' => "author:{$login}"]],
+    'search-issues-prs' => ['/search/issues', ['q' => "type:pr involves:{$login}"]],
+] as $name => [$path, $query]) {
+    [$status, , $body] = $ask($path, [...$query, 'per_page' => '1'], $token);
+    $items = is_array($body) && isset($body['items']) && is_array($body['items']) ? $body['items'] : null;
+
+    if ($status !== 200 || $items === null) {
+        $faults[] = "{$name}: GET {$path} answered {$status}, and no \"items\"";
+
+        continue;
+    }
+
+    if ($items === []) {
+        echo "::notice::{$name}: nothing found at {$path}, so its shape was not compared.\n";
+
+        continue;
+    }
+
+    $faults = [...$faults, ...array_map(static fn (string $fault): string => "{$name}: {$fault}", $differences($recording($name)['body']['items'][0], $items[0], 'record'))];
+    $compared++;
 }
 
 if ($repository === null) {

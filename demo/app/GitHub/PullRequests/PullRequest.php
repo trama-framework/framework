@@ -13,7 +13,8 @@ use Trama\Data\Model;
 final readonly class PullRequest implements Model
 {
     /**
-     * @param  string  $state  "Open", "Draft" or "Closed"
+     * @param  string  $state  "Open", "Draft", "Merged" or "Closed"
+     * @param  string  $repository  the full name of its repository, "owner/name"
      * @param  string  $author  the login of who opened it, or "" when GitHub no longer knows the account
      */
     public function __construct(
@@ -23,6 +24,7 @@ final readonly class PullRequest implements Model
         public string $author,
         public string $authorAvatarUrl,
         public string $updatedAt,
+        public string $repository,
         public Meta $meta,
     ) {}
 }

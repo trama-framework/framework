@@ -4,55 +4,74 @@ declare(strict_types=1);
 
 namespace App\GitHub\Commits;
 
-use App\GitHub\GitHubApiContract;
+use App\GitHub\GitHubLogin;
+use App\GitHub\GitHubSearchApiContract;
 use DateTimeZone;
 use Trama\Data\Api\ApiConfig;
+use Trama\Data\Api\Apis;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\DataContext;
 use Trama\Data\ModelCollection;
 use Trama\Data\Payload;
+use Trama\Data\SortDirection;
 
 /**
- * The commits of one repository, the latest first: GET
- * /repos/{owner}/{repo}/commits, of its default branch. GitHub sorts this
- * list by nothing: it is in the order of the history. With no repository
- * chosen there is nothing to ask.
+ * The commits of whoever is signed in, across every repository GitHub sees,
+ * the latest first: GET /search/commits with "author:{login}". A repository
+ * chosen narrows it with "repo:owner/name".
  *
  * @extends ApiSource<Commit>
  */
 final class CommitSource extends ApiSource
 {
-    protected function apiContract(): string
+    /**
+     * The session of whoever is signed in, kept as the source is built: the filters of a list are written before the
+     * call, and only path() is handed the context.
+     */
+    public function __construct(private readonly Apis $apisOfTheRequest)
     {
-        return GitHubApiContract::class;
+        parent::__construct($apisOfTheRequest);
     }
 
-    /** The repository is not a filter of GitHub: it is in the address of the list. */
+    /** The login of whoever is signed in, which the session keeps as the username. */
+    private function login(): string
+    {
+        return GitHubLogin::of($this->apisOfTheRequest->session, self::class);
+    }
+
+    protected function apiContract(): string
+    {
+        return GitHubSearchApiContract::class;
+    }
+
+    /** The latest first: GitHub sorts the commits found by "author-date". */
     protected function config(ApiConfig $config): ApiConfig
     {
-        $config->request->url->filtersInPath('repository');
+        $config->request->sortBy('committedAt', SortDirection::Descending);
+        $config->model->sortableAs(['committedAt' => 'author-date']);
 
         return $config;
     }
 
     protected function path(DataContext $context, ?Criteria $criteria): ?string
     {
-        $repository = $criteria?->filter('repository');
-
-        return $repository === null ? null : '/repos/'.implode('/', array_map(rawurlencode(...), explode('/', (string) $repository, 2))).'/commits';
+        return '/search/commits';
     }
 
-    /** With no repository chosen there is nothing to ask. Nothing but the repository is a filter of this list. */
+    /** The filters of the table, as qualifiers of the search: the author is whoever is signed in. */
     public function list(Criteria $criteria): ModelCollection
     {
-        $repository = $criteria->filter('repository');
-
-        if (! is_string($repository) || ! str_contains($repository, '/')) {
-            return new ModelCollection([]);
-        }
-
-        return parent::list(new Criteria(filters: ['repository' => $repository], pageSize: $criteria->pageSize, cursor: $criteria->cursor));
+        return parent::list(new Criteria(
+            filters: [
+                'author' => $this->login(),
+                'repo' => $criteria->filter('repository'),
+            ],
+            orderBy: $criteria->orderBy,
+            orderDir: $criteria->orderDir,
+            pageSize: $criteria->pageSize,
+            cursor: $criteria->cursor,
+        ));
     }
 
     protected function toModel(Payload $payload): Commit
@@ -67,6 +86,7 @@ final class CommitSource extends ApiSource
             author: $author?->nullableString('login') ?? $written?->nullableString('name') ?? '',
             authorAvatarUrl: $author?->nullableString('avatarUrl') ?? '',
             committedAt: $written?->nullableDateTime('date')?->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d') ?? '',
+            repository: $payload->nested('repository')->string('fullName'),
             meta: $payload->meta(),
         );
     }

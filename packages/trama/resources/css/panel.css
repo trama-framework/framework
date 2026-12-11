@@ -778,23 +778,68 @@
 /*
  * The filters of a table, above it: the container, the grid and the actions
  * are Filament's own (fi-ta-filters-above-content-ctn, fi-ta-filters, fi-grid,
- * fi-ta-filters-actions-ctn), inherited. The grid counts its columns by the
- * width of the table, not of the screen: a table in half a dashboard has the
- * columns of its own width, and a cell stays at least 12rem. Every control of
- * the grid has one height.
+ * fi-ta-filters-actions-ctn), inherited. The row is measured by the width of
+ * the table, not of the screen. Every control of the row has one height.
  */
 @layer components {
     .trama-ta-filters {
         container-type: inline-size;
     }
 
-    /* The gap between two cells is the one of a schema of Filament (fi-sc-has-gap: gap-6), whose grid the filters are. */
+    /*
+     * The bar of filters is one row: the fields, each the width it needs, and
+     * the buttons right after the last field, at the foot of the fields. They
+     * go to the next row only when they do not fit. The gap is the one of a
+     * schema of Filament (fi-sc-has-gap: gap-6). The fields of the grid of
+     * Filament take their place in the row.
+     */
+    .trama-ta-filters .fi-ta-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: calc(var(--spacing) * 4) calc(var(--spacing) * 6);
+    }
+
     .trama-ta-filters .trama-ta-filters-fields {
-        gap: calc(var(--spacing) * 6);
+        display: contents;
+    }
+
+    /* A text or a select: a sensible width, never the whole row. */
+    .trama-ta-filters .trama-ta-filters-fields > * {
+        flex: 0 1 13rem;
+        min-width: min(12rem, 100%);
+    }
+
+    .trama-ta-filters .trama-ta-filters-buttons {
+        flex: 0 0 auto;
+        margin: 0;
     }
 
     .trama-ta-filters .fi-input-wrp {
         height: calc(var(--spacing) * 9);
+    }
+
+    /* On a narrow table, as on a phone, each field takes the whole row, the buttons under them. */
+    @container (max-width: 24rem) {
+        .trama-ta-filters .trama-ta-filters-fields > * {
+            flex-basis: 100%;
+        }
+    }
+
+    /* Buttons among the filters: on one line, at the height of a select, the width they need. */
+    .trama-ta-filters .trama-choice-buttons {
+        flex-wrap: nowrap;
+        height: calc(var(--spacing) * 9);
+    }
+
+    .trama-ta-filters .trama-choice-buttons > .trama-choice {
+        display: inline-flex;
+        align-items: center;
+        white-space: nowrap;
+    }
+
+    .trama-ta-filters .trama-ta-filters-fields > .trama-choice-field:has(.trama-choice-buttons) {
+        flex: 0 0 auto;
     }
 
     .trama-ta-no-results-clear {
@@ -2408,5 +2453,108 @@
         display: inline-flex;
         align-items: center;
         gap: calc(var(--spacing) * 2);
+    }
+}
+
+/*
+ * Pieces: what a raw cell is built from, one after the other on the line of
+ * the text. An icon, an avatar and a swatch stand in the middle of the line;
+ * code is a small box in the line; a separator is a line across the cell, in
+ * the colour of the lines of the table.
+ */
+@layer components {
+    .trama-raw .trama-avatar,
+    .trama-raw .trama-swatch,
+    .trama-raw .trama-picture {
+        display: inline-block;
+        vertical-align: middle;
+    }
+
+    .trama-raw .trama-avatar {
+        display: inline-flex;
+    }
+
+    /*
+     * A cell greys its icons and stacks them, in light and in dark: an icon
+     * piece stands in the line, in the colour of what holds it. The cell is
+     * named twice to outweigh the inherited rules.
+     */
+    .fi-ta-text.fi-ta-text-item .fi-icon.trama-piece-glyph,
+    .trama-piece-glyph {
+        display: inline-block;
+        vertical-align: -0.125em;
+        color: inherit;
+    }
+
+    /* Code: its label above it, as a value of a display has it, and the box of the code, as small as it can be. */
+    .trama-piece-code {
+        display: inline-block;
+        max-width: 100%;
+        vertical-align: top;
+    }
+
+    .trama-piece-code > .trama-display-label {
+        display: block;
+        margin-bottom: calc(var(--spacing) * 1);
+    }
+
+    .trama-raw .trama-piece-code .trama-code {
+        max-height: none;
+        padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5);
+        border-radius: var(--radius-md);
+    }
+
+    /* The size of code follows the size of its value: medium is the size of code everywhere. */
+    .trama-display-size-small .trama-code {
+        font-size: var(--text-xs);
+    }
+
+    .trama-display-size-large .trama-code,
+    .trama-display-size-extra-large .trama-code {
+        font-size: var(--text-base);
+    }
+
+    /* A separator in a display or on a page: a line across, between values or blocks. */
+    .trama-display-content > .trama-piece-separator,
+    .trama-page-separator {
+        margin: 0;
+    }
+
+    .trama-display-piece,
+    .trama-page-piece {
+        min-width: 0;
+    }
+
+    /* A badge stays on one line: a name longer than the place is cut with an ellipsis. */
+    .trama-piece-badge {
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    /* A text in so many lines at most, cut with an ellipsis. It is a box of its own, so a new line after it is not one more line. */
+    .trama-line-clamp {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--trama-line-clamp);
+        line-clamp: var(--trama-line-clamp);
+    }
+
+    .trama-line-clamp + br {
+        display: none;
+    }
+
+    .trama-piece-separator {
+        margin: calc(var(--spacing) * 1.5) 0;
+        border: 0;
+        border-top: 1px solid var(--gray-200);
+    }
+
+    :where(.dark) .trama-piece-separator {
+        border-top-color: rgb(255 255 255 / 0.1);
     }
 }

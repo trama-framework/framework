@@ -115,6 +115,7 @@ final readonly class LedHere
                 'id' => $record->signedIn->user->id,
                 'name' => $record->signedIn->user->name,
                 'email' => $record->signedIn->user->email,
+                'username' => $record->signedIn->user->username,
                 'scopes' => $record->signedIn->scopes,
                 'expires_at' => $record->signedIn->expiresAt?->format(DATE_ATOM),
             ],
@@ -268,7 +269,10 @@ final readonly class LedHere
 
     private function signedIn(mixed $plain): ?SignedIn
     {
-        if (! is_array($plain) || ! is_string($plain['id'] ?? null) || ! is_string($plain['name'] ?? null) || ! is_string($plain['email'] ?? null)) {
+        $email = is_array($plain) && is_string($plain['email'] ?? null) && $plain['email'] !== '' ? $plain['email'] : null;
+        $username = is_array($plain) && is_string($plain['username'] ?? null) && $plain['username'] !== '' ? $plain['username'] : null;
+
+        if (! is_array($plain) || ! is_string($plain['id'] ?? null) || ! is_string($plain['name'] ?? null) || ($email === null && $username === null)) {
             return null;
         }
 
@@ -279,7 +283,7 @@ final readonly class LedHere
         }
 
         return new SignedIn(
-            new User($plain['id'], $plain['name'], $plain['email']),
+            new User($plain['id'], $plain['name'], $email, $username),
             array_values(array_filter(is_array($plain['scopes'] ?? null) ? $plain['scopes'] : [], is_string(...))),
             $expiresAt,
         );

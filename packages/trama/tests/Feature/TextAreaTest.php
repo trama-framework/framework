@@ -30,5 +30,5 @@ it('refuses fewer than one line, naming the field', function (): void {
 
 it('is no filter of a table: a filter is a text or a select', function (): void {
     expect(fn () => app(TableFilters::class)->of(aConfiguredTable(fn (FieldFactory $field): array => [$field->textarea('notes')])))
-        ->toThrow(LogicException::class, 'A filter is a text or a select');
+        ->toThrow(LogicException::class, 'A filter is a text, a select or a radio');
 });

@@ -7,14 +7,19 @@ namespace Trama\Screen\Block;
 use Closure;
 use Trama\Data\Model;
 use Trama\Screen\Display\DisplayFactory;
-use Trama\Screen\Display\DisplayValue;
-use Trama\Screen\Icon\IconSet;
+use Trama\Screen\Display\Value;
+use Trama\Screen\Piece\Piece;
+use Trama\Screen\Piece\PieceFactory;
 use Trama\Screen\Table\Table;
 
 /**
- * Builds the blocks of a page.
+ * Builds the blocks of a page, and the pieces every place shares: a text, an
+ * icon, an image, a badge, code, a line across. A page stacks what it holds;
+ * newLine() has nothing to break there, and is refused. On a page, a text is
+ * a paragraph, an icon is large and grey unless a colour is said, and an
+ * image is large unless a size is said.
  */
-final readonly class BlockFactory
+final readonly class BlockFactory extends PieceFactory
 {
     /**
      * A table: the list of records a Table class describes.
@@ -34,38 +39,11 @@ final readonly class BlockFactory
      * record is said with record(). A display that loads apart is first
      * called with null, for its skeleton.
      *
-     * @param  Closure(DisplayFactory, ?Model): list<DisplayValue|ColumnsBlock|SectionBlock>  $values
+     * @param  Closure(DisplayFactory, ?Model): list<Value|ColumnsBlock|SectionBlock|Piece>  $values
      */
     public function display(Closure $values): DisplayBlock
     {
         return new DisplayBlock($values);
-    }
-
-    /**
-     * A paragraph of text, written by the project, drawn with the page.
-     */
-    public function text(string $text): TextBlock
-    {
-        return new TextBlock($text);
-    }
-
-    /**
-     * An icon, alone and large, drawn with the page: decoration, unless
-     * label() gives it words for a screen reader.
-     */
-    public function icon(IconSet $icon): IconBlock
-    {
-        return new IconBlock($icon);
-    }
-
-    /**
-     * An image at an address the project gives, drawn with the page. The
-     * alternative is what a screen reader reads, and what is seen where it
-     * does not load.
-     */
-    public function image(string $url, string $alternative): ImageBlock
-    {
-        return new ImageBlock($url, $alternative);
     }
 
     /**
@@ -85,7 +63,7 @@ final readonly class BlockFactory
      * they stack in the same order. Inside the function of a display they
      * place values the same way.
      *
-     * @param  list<Block|DisplayValue>  $blocks  blocks on a page, values inside a display
+     * @param  list<Block|Value|Piece>  $blocks  blocks on a page, values inside a display
      */
     public function columns(array $blocks): ColumnsBlock
     {
@@ -98,7 +76,7 @@ final readonly class BlockFactory
      * groups values in a box the same way, and the display draws no frame
      * of its own: its sections are its cards.
      *
-     * @param  list<Block|DisplayValue>  $blocks  blocks on a page, values inside a display
+     * @param  list<Block|Value|Piece>  $blocks  blocks on a page, values inside a display
      */
     public function section(string $title, array $blocks): SectionBlock
     {

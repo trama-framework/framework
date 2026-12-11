@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Auth;
 
 use Illuminate\Http\Client\ConnectionException;
+use LogicException;
 use Override;
 use SensitiveParameter;
 use Trama\Data\Api\ApiError;
@@ -68,7 +69,7 @@ abstract class FormAuthenticator extends Authenticator
 
     /**
      * The session an authentication call answered: "token", "expires_at",
-     * "user" with "id", "name" and "email", and "scopes".
+     * "user" with "id", "name", and "email", "username" or both, and "scopes".
      *
      * @param  array<array-key, mixed>  $body
      */
@@ -83,10 +84,10 @@ abstract class FormAuthenticator extends Authenticator
             return new Session(
                 token: $payload->string('token'),
                 expiresAt: $payload->dateTime('expires_at'),
-                user: new User($user->string('id'), $user->string('name'), $user->string('email')),
+                user: new User($user->string('id'), $user->string('name'), $user->nullableString('email'), $user->nullableString('username')),
                 scopes: array_values(array_filter(is_array($scopes) ? $scopes : [], is_string(...))),
             );
-        } catch (PayloadException) {
+        } catch (PayloadException|LogicException) {
             // The API answered something that is not a session. The person gets a message, not a stack trace.
             throw new ApiException(0, new ApiError($this->message('failed')));
         }

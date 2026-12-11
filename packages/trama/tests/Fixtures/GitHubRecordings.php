@@ -69,10 +69,9 @@ final class GitHubRecordings
             $path === '/user/orgs' => 'user-orgs',
             $path === '/orgs/acme/repos' => 'orgs-acme-repos',
             $path === '/repos/acme/loom/issues' => 'repo-issues-loom',
-            $path === '/repos/acme/loom/commits' => 'repo-commits-loom',
-            $path === '/repos/acme-ana/notes/commits' => 'repo-commits-notes',
-            $path === '/repos/acme/loom/pulls' => 'repo-pulls-loom',
-            $path === '/repos/acme-ana/notes/pulls' => 'repo-pulls-notes',
+            $path === '/search/commits' => str_contains($query['q'] ?? '', 'repo:acme-ana/notes') ? 'search-commits-notes' : 'search-commits',
+            $path === '/search/issues' => 'search-issues-prs',
+            $path === '/users/acme-ana/events' => 'user-events',
             $path === '/user/repos' => match (true) {
                 ($query['sort'] ?? '') === 'pushed' && ($query['direction'] ?? '') === 'desc' && ($query['per_page'] ?? '') === '6' => 'user-repos-recent',
                 ($query['affiliation'] ?? '') === 'owner' => 'user-repos-owned',

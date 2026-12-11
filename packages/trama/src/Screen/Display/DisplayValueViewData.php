@@ -22,6 +22,7 @@ final readonly class DisplayValueViewData
      * @param  ?string  $badge  the classes of the badge the text is drawn in, or null for a text drawn plain
      * @param  string  $align  where it stands across its room: left, center or right
      * @param  ?Htmlable  $content  what is drawn in the place of the text, drawn already, such as an icon; null for the text
+     * @param  bool  $labelHidden  whether the label is read by a screen reader and not seen
      */
     public function __construct(
         public string $label,
@@ -32,5 +33,6 @@ final readonly class DisplayValueViewData
         public ?string $badge = null,
         public string $align = 'left',
         public ?Htmlable $content = null,
+        public bool $labelHidden = false,
     ) {}
 }

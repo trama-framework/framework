@@ -69,7 +69,7 @@ final readonly class PanelSessions
         return [
             'token' => $this->encrypter->encrypt($session->token),
             'expires_at' => $session->expiresAt?->format(DATE_ATOM),
-            'user' => ['id' => $session->user->id, 'name' => $session->user->name, 'email' => $session->user->email],
+            'user' => ['id' => $session->user->id, 'name' => $session->user->name, 'email' => $session->user->email, 'username' => $session->user->username],
             'scopes' => $session->scopes,
         ];
     }
@@ -91,14 +91,18 @@ final readonly class PanelSessions
 
         $user = $sealed['user'];
 
-        if (! is_string($token) || ! is_string($user['id'] ?? null) || ! is_string($user['name'] ?? null) || ! is_string($user['email'] ?? null)) {
+        // A session kept before the username was kept has none: it still opens.
+        $email = is_string($user['email'] ?? null) && $user['email'] !== '' ? $user['email'] : null;
+        $username = is_string($user['username'] ?? null) && $user['username'] !== '' ? $user['username'] : null;
+
+        if (! is_string($token) || ! is_string($user['id'] ?? null) || ! is_string($user['name'] ?? null) || ($email === null && $username === null)) {
             return null;
         }
 
         return new Session(
             token: $token,
             expiresAt: $expiresAt,
-            user: new User($user['id'], $user['name'], $user['email']),
+            user: new User($user['id'], $user['name'], $email, $username),
             scopes: array_values(array_filter(is_array($sealed['scopes'] ?? null) ? $sealed['scopes'] : [], is_string(...))),
         );
     }

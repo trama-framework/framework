@@ -29,3 +29,10 @@ it('refuses a radio with no option, naming it', function (): void {
     expect(fn () => app(FieldRenderer::class)->render((new FieldFactory)->radio('plan'), null, [], 'formData.plan'))
         ->toThrow(LogicException::class, "The radio [plan] has no option. Write them with options(['value' => 'Label', ...]).");
 });
+
+it('draws a radio as toggle buttons when it says so, the same round buttons inside, and as a list otherwise', function (): void {
+    $renderer = app(FieldRenderer::class);
+
+    expect($renderer->render((new FieldFactory)->radio('period')->options(['day' => 'Day', 'week' => 'Week'])->buttons(), null, [], 'formData.period')->render())->toContain('<div class="trama-choices trama-choice-buttons">', 'type="radio"')
+        ->and($renderer->render((new FieldFactory)->radio('period')->options(['day' => 'Day']), null, [], 'formData.period')->render())->toContain('<div class="trama-choices">');
+});

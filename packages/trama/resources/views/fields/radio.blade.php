@@ -9,7 +9,7 @@
         <span class="fi-fo-field-label-content">{{ $data->field->label }}@if ($data->field->required && ! $data->field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif</span>
     </legend>
 
-    <div class="trama-choices">
+    <div @class(['trama-choices', 'trama-choice-buttons' => $data->buttons])>
         @foreach ($data->options as $option)
             <label for="{{ $data->field->name }}-{{ $loop->index }}" class="trama-choice">
                 <input

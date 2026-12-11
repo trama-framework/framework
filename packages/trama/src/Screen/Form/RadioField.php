@@ -18,6 +18,20 @@ class RadioField extends Field
     /** @var array<string, string> */
     private array $options = [];
 
+    private bool $buttons = false;
+
+    /**
+     * The options drawn as buttons side by side, the one chosen pressed,
+     * for a short choice read at a glance, such as a period or a view. It is
+     * the same field: one choice, and the same keys of a keyboard.
+     */
+    public function buttons(): static
+    {
+        $this->buttons = true;
+
+        return $this;
+    }
+
     /**
      * The options, as value => label, in the order they are shown. There is
      * at least one.
@@ -48,6 +62,6 @@ class RadioField extends Field
             $options[] = new SelectOption(value: (string) $value, label: $label);
         }
 
-        return new RadioFieldViewData(field: $field, options: $options);
+        return new RadioFieldViewData(field: $field, options: $options, buttons: $this->buttons);
     }
 }

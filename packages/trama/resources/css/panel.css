@@ -2239,3 +2239,77 @@
         color: var(--gray-500);
     }
 }
+
+/*
+ * A radio drawn as buttons side by side: each option a button, the one chosen
+ * pressed, in the colour of the panel. The round button is kept for a screen
+ * reader and the keyboard, out of sight.
+ */
+@layer components {
+    .trama-choice-buttons {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 0;
+        width: fit-content;
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-xs);
+        outline: 1px solid rgb(3 7 18 / 0.1);
+    }
+
+    :where(.dark) .trama-choice-buttons {
+        outline-color: rgb(255 255 255 / 0.2);
+    }
+
+    .trama-choice-buttons > .trama-choice {
+        position: relative;
+        gap: 0;
+        padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+        font-weight: var(--font-weight-medium);
+        background: white;
+    }
+
+    :where(.dark) .trama-choice-buttons > .trama-choice {
+        background: rgb(255 255 255 / 0.05);
+    }
+
+    .trama-choice-buttons > .trama-choice:first-child {
+        border-start-start-radius: var(--radius-lg);
+        border-end-start-radius: var(--radius-lg);
+    }
+
+    .trama-choice-buttons > .trama-choice:last-child {
+        border-start-end-radius: var(--radius-lg);
+        border-end-end-radius: var(--radius-lg);
+    }
+
+    .trama-choice-buttons > .trama-choice + .trama-choice {
+        border-inline-start: 1px solid rgb(3 7 18 / 0.1);
+    }
+
+    :where(.dark) .trama-choice-buttons > .trama-choice + .trama-choice {
+        border-inline-start-color: rgb(255 255 255 / 0.2);
+    }
+
+    .trama-choice-buttons > .trama-choice > input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+    }
+
+    .trama-choice-buttons > .trama-choice:has(input:checked) {
+        background: var(--primary-600);
+        color: white;
+    }
+
+    :where(.dark) .trama-choice-buttons > .trama-choice:has(input:checked) {
+        background: var(--primary-500);
+        color: var(--gray-950);
+    }
+
+    .trama-choice-buttons > .trama-choice:has(input:focus-visible) {
+        outline: 2px solid var(--primary-600);
+        outline-offset: 2px;
+        z-index: 1;
+    }
+}

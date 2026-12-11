@@ -25,6 +25,7 @@ use Trama\Screen\Gallery\Stories\TableTitleStory;
 use Trama\Screen\Gallery\Stories\TextAreaStory;
 use Trama\Screen\Gallery\Stories\TextFieldStory;
 use Trama\Screen\Gallery\Stories\TextTypeStory;
+use Trama\Screen\Gallery\Stories\ToggleButtonsStory;
 
 /**
  * The stories of the gallery, in sections. This is the one place that says
@@ -40,7 +41,7 @@ final readonly class GalleryIndex
     public function sections(): array
     {
         return [
-            'Fields' => [TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class, CheckboxRadioStory::class],
+            'Fields' => [TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class, CheckboxRadioStory::class, ToggleButtonsStory::class],
             'Table' => [TableStory::class, TableFiltersStory::class, TableTitleStory::class],
             'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class, ImageStory::class, KeyValuesStory::class, CodeStory::class],
             'Page' => [LayoutStory::class, LoadingApartStory::class, FailedBlockStory::class, EmptyStateStory::class, PagePiecesStory::class],

@@ -2011,3 +2011,28 @@
         color: inherit;
     }
 }
+
+/*
+ * A swatch: a small square of the colour the data gives, before the text of
+ * a value or of a cell, at the size of the text. A faint edge keeps a light
+ * colour seen on a light page, and a dark one on a dark page.
+ */
+@layer components {
+    .trama-with-swatch {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4em;
+    }
+
+    .trama-swatch {
+        flex-shrink: 0;
+        width: 0.9em;
+        height: 0.9em;
+        border-radius: 0.2em;
+        box-shadow: inset 0 0 0 1px rgb(3 7 18 / 0.15);
+    }
+
+    :where(.dark) .trama-swatch {
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+    }
+}

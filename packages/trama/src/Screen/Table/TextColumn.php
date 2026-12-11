@@ -16,6 +16,7 @@ use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Shape;
+use Trama\Screen\Swatch;
 use Trama\Screen\Tint;
 use Trama\Screen\VerticalAlignment;
 
@@ -42,6 +43,23 @@ class TextColumn extends Column
     private IconSet|Closure|null $icon = null;
 
     private Color|Closure|null $color = null;
+
+    private ?Closure $swatch = null;
+
+    /**
+     * A small square of a colour before the text of each row, such as the
+     * colour of a label. The function receives the row and answers the
+     * colour as the API writes it in hexadecimal, "d73a4a" or "#0e8a16"; null,
+     * or a colour not written so, draws none for that row.
+     *
+     * @param  Closure(never): ?string  $color  receives the row, of the type the source answers
+     */
+    public function swatch(Closure $color): static
+    {
+        $this->swatch = $color;
+
+        return $this;
+    }
 
     /**
      * An icon in the place of the text of each row, for a yes or no or a
@@ -184,14 +202,18 @@ class TextColumn extends Column
         $text ??= '';
         $badge = $this->badgeOf($row, $text);
         $color = $this->colorOf($row);
-        $content = $missing || $text === '' ? null : $this->contentOf($row, $text, $icons);
+
+        if ($this->icon !== null && $this->swatch !== null) {
+            throw new LogicException("The column [{$this->name}] has both an icon and a swatch. An icon takes the place of the text, and a swatch stands before it: write one of them.");
+        }
+        $content = $missing || $text === '' ? null : $this->contentOf($row, $text, $icons, $badge);
 
         if ($this->avatarProperty === null) {
             return $badge === null && ! $this->wraps && $this->format === null && $color === null && $content === null ? $cell : new TextCellViewData($text, null, $badge, $this->wraps, $missing && $badge === null, $content, $color);
         }
 
-        if ($content !== null) {
-            throw new LogicException("The column [{$this->name}] has both an icon and an avatar. An icon takes the place of the text, and an avatar stands before it: write one of them.");
+        if ($this->icon !== null || $this->swatch !== null) {
+            throw new LogicException("The column [{$this->name}] has both ".($this->icon === null ? 'a swatch' : 'an icon').' and an avatar. '.($this->icon === null ? 'Each stands before the text' : 'An icon takes the place of the text, and an avatar stands before it').': write one of them.');
         }
 
         $url = data_get($row, $this->avatarProperty);
@@ -203,6 +225,28 @@ class TextColumn extends Column
 
         // The avatar is not formatted: its initials come from the value itself.
         return new TextCellViewData($text, Avatar::of(is_string($url) ? $url : null, $shape, $cell->text), $badge, $this->wraps, $missing && $badge === null, null, $color);
+    }
+
+    /** The text of one row with its swatch before it, or null for a column with none, or a row whose colour is none. */
+    private function swatchOf(mixed $row, string $text, ?string $badge): ?Htmlable
+    {
+        if ($this->swatch === null) {
+            return null;
+        }
+
+        $color = ($this->swatch)($row);
+
+        if ($color !== null && ! is_string($color)) {
+            throw new LogicException("The column [{$this->name}] has a swatch whose function answered something that is not a text or null: a ".get_debug_type($color).'.');
+        }
+
+        $swatch = Swatch::of($color);
+
+        if ($swatch === null) {
+            return null;
+        }
+
+        return new HtmlString('<span class="trama-with-swatch">'.$swatch->toHtml().($badge === null ? e($text) : '<span class="'.e($badge).'">'.e($text).'</span>').'</span>');
     }
 
     /** The class of the colour of one row, or null for the colour of the table. */
@@ -225,10 +269,10 @@ class TextColumn extends Column
      * What is drawn in the place of the text of one row, or null for the
      * text: an icon, with the text for a screen reader.
      */
-    private function contentOf(mixed $row, string $text, ?IconRenderer $icons): ?Htmlable
+    private function contentOf(mixed $row, string $text, ?IconRenderer $icons, ?string $badge): ?Htmlable
     {
         if ($this->icon === null) {
-            return null;
+            return $this->swatchOf($row, $text, $badge);
         }
 
         $icon = $this->icon instanceof Closure ? ($this->icon)($row) : $this->icon;

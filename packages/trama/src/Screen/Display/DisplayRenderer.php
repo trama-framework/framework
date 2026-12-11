@@ -183,13 +183,25 @@ final readonly class DisplayRenderer
     private function contentOf(DisplayValue $value): ?Htmlable
     {
         $icon = $value->resolvedIcon();
+        $swatch = $value->resolvedSwatch();
 
-        if ($icon === null) {
+        if ($icon === null && $swatch === null) {
             return null;
         }
 
+        if ($icon !== null && $swatch !== null) {
+            throw new LogicException("The value [{$value->label}] of a display has both an icon and a swatch. An icon takes the place of the text, and a swatch stands before it: write one of them.");
+        }
+
         if ($value->resolvedAvatar() !== null) {
-            throw new LogicException("The value [{$value->label}] of a display has both an icon and an avatar. An icon takes the place of the text, and an avatar stands before it: write one of them.");
+            throw new LogicException("The value [{$value->label}] of a display has both ".($icon === null ? 'a swatch' : 'an icon').' and an avatar. '.($icon === null ? 'Each stands before the text' : 'An icon takes the place of the text, and an avatar stands before it').': write one of them.');
+        }
+
+        if ($icon === null) {
+            $badge = $value->resolvedBadge();
+            $text = e((string) $value->text);
+
+            return new HtmlString('<span class="trama-with-swatch">'.$swatch->toHtml().($badge === null ? $text : '<span class="'.Badge::classOf($badge).'">'.$text.'</span>').'</span>');
         }
 
         $size = match ($value->resolvedSize()) {

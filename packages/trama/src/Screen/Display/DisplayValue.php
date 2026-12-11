@@ -11,6 +11,7 @@ use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Shape;
 use Trama\Screen\Size;
+use Trama\Screen\Swatch;
 use Trama\Screen\Weight;
 
 /**
@@ -36,6 +37,8 @@ final class DisplayValue
     private HorizontalAlignment $horizontalAlignment = HorizontalAlignment::Left;
 
     private ?IconSet $icon = null;
+
+    private ?string $swatch = null;
 
     /**
      * Refused, with a message: a value takes more room in columns of the
@@ -138,6 +141,28 @@ final class DisplayValue
         $this->icon = $icon;
 
         return $this;
+    }
+
+    /**
+     * A small square of a colour before the text, such as the colour of a
+     * label: the colour as the API writes it in hexadecimal, "d73a4a" or
+     * "#0e8a16". A colour that is null, or not written so, draws none.
+     */
+    public function swatch(?string $color): static
+    {
+        $this->swatch = $color;
+
+        return $this;
+    }
+
+    /**
+     * The swatch before the text, or null for a value with none.
+     *
+     * @internal
+     */
+    public function resolvedSwatch(): ?Swatch
+    {
+        return Swatch::of($this->swatch);
     }
 
     /**

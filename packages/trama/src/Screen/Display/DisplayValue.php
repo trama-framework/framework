@@ -9,6 +9,7 @@ use Trama\Screen\Avatar;
 use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Icon\IconSet;
+use Trama\Screen\Picture;
 use Trama\Screen\Shape;
 use Trama\Screen\Size;
 use Trama\Screen\Swatch;
@@ -39,6 +40,10 @@ final class DisplayValue
     private ?IconSet $icon = null;
 
     private ?string $swatch = null;
+
+    private ?string $imageUrl = null;
+
+    private Size $imageSize = Size::Medium;
 
     /**
      * Refused, with a message: a value takes more room in columns of the
@@ -141,6 +146,31 @@ final class DisplayValue
         $this->icon = $icon;
 
         return $this;
+    }
+
+    /**
+     * A picture in the place of the text: a logo, a photo, a preview, at the
+     * address the project gives, at a height of the scale of the panel. The
+     * text is its alternative: a screen reader reads it, and it is seen where
+     * the picture does not load. With no address, the text is drawn. For the
+     * small round picture of a person, before the text, see avatar().
+     */
+    public function image(?string $url, Size $size = Size::Medium): static
+    {
+        $this->imageUrl = $url;
+        $this->imageSize = $size;
+
+        return $this;
+    }
+
+    /**
+     * The picture in the place of the text, or null for a value with none.
+     *
+     * @internal
+     */
+    public function resolvedImage(): ?Picture
+    {
+        return Picture::of($this->imageUrl, $this->imageSize, (string) $this->text);
     }
 
     /**

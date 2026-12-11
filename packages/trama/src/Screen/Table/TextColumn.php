@@ -15,7 +15,9 @@ use Trama\Screen\Color;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Icon\IconSize;
+use Trama\Screen\Picture;
 use Trama\Screen\Shape;
+use Trama\Screen\Size;
 use Trama\Screen\Swatch;
 use Trama\Screen\Tint;
 use Trama\Screen\VerticalAlignment;
@@ -45,6 +47,26 @@ class TextColumn extends Column
     private Color|Closure|null $color = null;
 
     private ?Closure $swatch = null;
+
+    private ?string $imageProperty = null;
+
+    private Size $imageSize = Size::Small;
+
+    /**
+     * A picture in the place of the text of each row: a logo, a photo, a
+     * preview, at the address a property of the row gives, at a height of
+     * the scale of the panel; the row grows to it. The text is its
+     * alternative: a screen reader reads it, and it is seen where the picture
+     * does not load. A row with no address draws its text. For the small
+     * round picture of a person, before the text, see avatar().
+     */
+    public function image(string $property, Size $size = Size::Small): static
+    {
+        $this->imageProperty = $property;
+        $this->imageSize = $size;
+
+        return $this;
+    }
 
     /**
      * A small square of a colour before the text of each row, such as the
@@ -271,6 +293,19 @@ class TextColumn extends Column
      */
     private function contentOf(mixed $row, string $text, ?IconRenderer $icons, ?string $badge): ?Htmlable
     {
+        if ($this->imageProperty !== null) {
+            if ($this->icon !== null || $this->swatch !== null || $this->avatarProperty !== null) {
+                throw new LogicException("The column [{$this->name}] has an image and ".($this->icon !== null ? 'an icon' : ($this->swatch !== null ? 'a swatch' : 'an avatar')).'. An image takes the place of the text: write one of them.');
+            }
+
+            $url = data_get($row, $this->imageProperty);
+            $picture = Picture::of(is_string($url) ? $url : null, $this->imageSize, $text);
+
+            if ($picture !== null) {
+                return new HtmlString($picture->toHtml());
+            }
+        }
+
         if ($this->icon === null) {
             return $this->swatchOf($row, $text, $badge);
         }

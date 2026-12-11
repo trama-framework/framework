@@ -184,6 +184,15 @@ final readonly class DisplayRenderer
     {
         $icon = $value->resolvedIcon();
         $swatch = $value->resolvedSwatch();
+        $image = $value->resolvedImage();
+
+        if ($image !== null) {
+            if ($icon !== null || $swatch !== null || $value->resolvedAvatar() !== null) {
+                throw new LogicException("The value [{$value->label}] of a display has an image and ".($icon !== null ? 'an icon' : ($swatch !== null ? 'a swatch' : 'an avatar')).'. An image takes the place of the text: write one of them.');
+            }
+
+            return new HtmlString($image->toHtml());
+        }
 
         if ($icon === null && $swatch === null) {
             return null;

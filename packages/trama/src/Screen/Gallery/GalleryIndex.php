@@ -10,6 +10,7 @@ use Trama\Screen\Gallery\Stories\ColourStory;
 use Trama\Screen\Gallery\Stories\DisplayStory;
 use Trama\Screen\Gallery\Stories\FailedBlockStory;
 use Trama\Screen\Gallery\Stories\IconStory;
+use Trama\Screen\Gallery\Stories\ImageStory;
 use Trama\Screen\Gallery\Stories\LayoutStory;
 use Trama\Screen\Gallery\Stories\LoadingApartStory;
 use Trama\Screen\Gallery\Stories\SelectStory;
@@ -33,7 +34,7 @@ final readonly class GalleryIndex
         return [
             'Fields' => [TextFieldStory::class, SelectStory::class],
             'Table' => [TableStory::class, TableFiltersStory::class],
-            'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class],
+            'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class, ImageStory::class],
             'Page' => [LayoutStory::class, LoadingApartStory::class, FailedBlockStory::class],
         ];
     }

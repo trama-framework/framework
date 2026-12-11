@@ -21,6 +21,18 @@ final readonly class DisplayFactory
     }
 
     /**
+     * Code: a text drawn as it is written, in a monospaced box, keeping its
+     * spaces and its lines, such as the body of a request or a payload. It is
+     * not coloured by language: what is drawn is the text, escaped as any
+     * value. A long line scrolls inside the box, and so does a long text,
+     * past a height. A text that is null or empty is missing.
+     */
+    public function code(string $label, ?string $code): DisplayValue
+    {
+        return new DisplayValue($label, $code)->asCode();
+    }
+
+    /**
      * Keys and values: a map of the record, such as its headers or its
      * metadata, drawn as two columns under the label, a key and its value in
      * each line, in the order of the map. A long map shows its first lines

@@ -48,6 +48,8 @@ final class DisplayValue
 
     private int $shown = 10;
 
+    private bool $code = false;
+
     private Size $imageSize = Size::Medium;
 
     /**
@@ -151,6 +153,28 @@ final class DisplayValue
         $this->icon = $icon;
 
         return $this;
+    }
+
+    /**
+     * The text is drawn as code.
+     *
+     * @internal A project builds code with the display factory.
+     */
+    public function asCode(): static
+    {
+        $this->code = true;
+
+        return $this;
+    }
+
+    /**
+     * Whether the text is drawn as code.
+     *
+     * @internal
+     */
+    public function isCode(): bool
+    {
+        return $this->code;
     }
 
     /**

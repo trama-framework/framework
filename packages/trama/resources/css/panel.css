@@ -2108,3 +2108,34 @@
         color: var(--gray-400);
     }
 }
+
+/*
+ * Code in a display: the text as it is written, in a monospaced box that
+ * keeps its spaces and its lines. A long line, and a long text past a
+ * height, scroll inside the box.
+ */
+@layer components {
+    .trama-code {
+        max-height: 20rem;
+        overflow: auto;
+        margin: 0;
+        padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+        border-radius: var(--radius-lg);
+        background: var(--gray-50);
+        box-shadow: inset 0 0 0 1px rgb(3 7 18 / 0.05);
+        font-family: var(--font-mono);
+        font-size: var(--text-sm);
+        font-weight: var(--font-weight-normal);
+        line-height: 1.6;
+        color: var(--gray-950);
+        white-space: pre;
+        overflow-wrap: normal;
+        tab-size: 4;
+    }
+
+    :where(.dark) .trama-code {
+        background: rgb(255 255 255 / 0.05);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+        color: white;
+    }
+}

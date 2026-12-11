@@ -182,6 +182,10 @@ final readonly class DisplayRenderer
      */
     private function contentOf(DisplayValue $value): ?Htmlable
     {
+        if ($value->isCode()) {
+            return new HtmlString('<pre class="trama-code"><code>'.e((string) $value->text).'</code></pre>');
+        }
+
         $entries = $value->resolvedEntries();
 
         if ($entries !== null) {

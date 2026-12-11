@@ -6,6 +6,7 @@ namespace Trama\Screen\Gallery;
 
 use Trama\Screen\Gallery\Stories\AvatarStory;
 use Trama\Screen\Gallery\Stories\BadgeStory;
+use Trama\Screen\Gallery\Stories\CodeStory;
 use Trama\Screen\Gallery\Stories\ColourStory;
 use Trama\Screen\Gallery\Stories\DisplayStory;
 use Trama\Screen\Gallery\Stories\FailedBlockStory;
@@ -35,7 +36,7 @@ final readonly class GalleryIndex
         return [
             'Fields' => [TextFieldStory::class, SelectStory::class],
             'Table' => [TableStory::class, TableFiltersStory::class],
-            'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class, ImageStory::class, KeyValuesStory::class],
+            'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class, ImageStory::class, KeyValuesStory::class, CodeStory::class],
             'Page' => [LayoutStory::class, LoadingApartStory::class, FailedBlockStory::class],
         ];
     }

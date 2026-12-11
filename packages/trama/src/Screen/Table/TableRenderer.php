@@ -16,6 +16,7 @@ use Trama\Data\CursorPagination;
 use Trama\Data\Model;
 use Trama\Data\Pagination;
 use Trama\Data\SortDirection;
+use Trama\Screen\Icon\IconRenderer;
 
 /**
  * Draws a table: builds what its view receives and hands it over as $data.
@@ -33,6 +34,7 @@ final readonly class TableRenderer
     public function __construct(
         private Factory $view,
         private Translator $translator,
+        private IconRenderer $icons,
     ) {}
 
     /**
@@ -80,7 +82,7 @@ final readonly class TableRenderer
 
             foreach ($columns as $index => $column) {
                 // A text column reads more of the row than its value: the address of its avatar, and its shape.
-                $cells[] = $draw[$index]($column instanceof TextColumn ? $column->cellOf($row) : $column->viewData(data_get($row, $column->name)));
+                $cells[] = $draw[$index]($column instanceof TextColumn ? $column->cellOf($row, $this->icons) : $column->viewData(data_get($row, $column->name)));
                 $alignments[] = $column instanceof TextColumn ? strtolower($column->verticalAlignmentOf($row)->name) : 'top';
             }
 

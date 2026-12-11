@@ -9,11 +9,14 @@ use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;
+use LogicException;
 use Trama\Screen\Badge;
 use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
+use Trama\Screen\Icon\IconRenderer;
+use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\ColumnsViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\SectionViewData;
@@ -35,6 +38,7 @@ final readonly class DisplayRenderer
         private Factory $view,
         private Translator $translator,
         private PageLayout $layout,
+        private IconRenderer $icons,
     ) {}
 
     /**
@@ -125,7 +129,7 @@ final readonly class DisplayRenderer
         $view = 'trama::display.values';
 
         return new HtmlString($this->view->make($view, ['data' => new DisplayValuesViewData(
-            values: array_map(static function (DisplayValue $value) use ($dash, $skeleton): DisplayValueViewData {
+            values: array_map(function (DisplayValue $value) use ($dash, $skeleton): DisplayValueViewData {
                 $missing = $value->text === null || $value->text === '';
 
                 return new DisplayValueViewData(
@@ -164,11 +168,37 @@ final readonly class DisplayRenderer
                         HorizontalAlignment::Center => 'center',
                         HorizontalAlignment::Right => 'right',
                     },
+                    content: $skeleton || $missing ? null : $this->contentOf($value),
                 );
             }, $values),
             missingLabel: $this->text('missing_label'),
             skeleton: $skeleton,
         )])->render());
+    }
+
+    /**
+     * What is drawn in the place of the text of a value, or null for the
+     * text: an icon, with the text for a screen reader.
+     */
+    private function contentOf(DisplayValue $value): ?Htmlable
+    {
+        $icon = $value->resolvedIcon();
+
+        if ($icon === null) {
+            return null;
+        }
+
+        if ($value->resolvedAvatar() !== null) {
+            throw new LogicException("The value [{$value->label}] of a display has both an icon and an avatar. An icon takes the place of the text, and an avatar stands before it: write one of them.");
+        }
+
+        $size = match ($value->resolvedSize()) {
+            Size::Small => IconSize::Small,
+            Size::Medium => IconSize::Medium,
+            Size::Large, Size::ExtraLarge => IconSize::Large,
+        };
+
+        return new HtmlString($this->icons->render($icon, $size, 'trama-value-icon')->toHtml().'<span class="fi-sr-only">'.e((string) $value->text).'</span>');
     }
 
     private function text(string $key): string

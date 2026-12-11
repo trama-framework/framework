@@ -10,7 +10,9 @@
     @foreach ($data->values as $value)
         <div class="trama-display-value{{ $value->align === 'left' ? '' : ' trama-align-'.$value->align }}">
             <dt class="trama-display-label">{{ $value->label }}</dt>
-            @if ($value->avatar === null)
+            @if ($value->content !== null)
+                <dd class="trama-display-text {{ $value->classes }}">{{ $value->content }}</dd>
+            @elseif ($value->avatar === null)
                 <dd class="trama-display-text {{ $value->classes }}">@if ($data->skeleton)<span class="trama-skeleton-bar" aria-hidden="true">&nbsp;</span>@elseif ($value->missing)<span aria-hidden="true">{{ $value->text }}</span><span class="fi-sr-only">{{ $data->missingLabel }}</span>@elseif ($value->badge !== null)<span class="{{ $value->badge }}">{{ $value->text }}</span>@else{{ $value->text }}@endif</dd>
             @else
                 <dd class="trama-display-text {{ $value->classes }} trama-with-avatar">{{ $value->avatar }}<span class="trama-with-avatar-text">@if ($data->skeleton)<span class="trama-skeleton-bar" aria-hidden="true">&nbsp;</span>@elseif ($value->missing)<span aria-hidden="true">{{ $value->text }}</span><span class="fi-sr-only">{{ $data->missingLabel }}</span>@elseif ($value->badge !== null)<span class="{{ $value->badge }}">{{ $value->text }}</span>@else{{ $value->text }}@endif</span></dd>

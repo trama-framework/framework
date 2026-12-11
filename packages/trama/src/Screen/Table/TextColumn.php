@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace Trama\Screen\Table;
 
 use Closure;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Data\Ref;
 use Trama\Screen\Avatar;
 use Trama\Screen\Badge;
 use Trama\Screen\Color;
+use Trama\Screen\Icon\IconRenderer;
+use Trama\Screen\Icon\IconSet;
+use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Shape;
+use Trama\Screen\Tint;
 use Trama\Screen\VerticalAlignment;
 
 /**
@@ -32,6 +38,40 @@ class TextColumn extends Column
     private VerticalAlignment|Closure $verticalAlignment = VerticalAlignment::Top;
 
     private ?Closure $format = null;
+
+    private IconSet|Closure|null $icon = null;
+
+    private Color|Closure|null $color = null;
+
+    /**
+     * An icon in the place of the text of each row, for a yes or no or a
+     * state, in the colour of color(). The text stays, for a screen reader.
+     * It holds for every row, unless it is a function, which receives the row
+     * and answers its icon, or null to draw the text of that row.
+     *
+     * @param  IconSet|Closure(never): ?IconSet  $icon  a function receives the row, of the type the source answers
+     */
+    public function icon(IconSet|Closure $icon): static
+    {
+        $this->icon = $icon;
+
+        return $this;
+    }
+
+    /**
+     * What the colour of the text, or of the icon, of each row means; the
+     * theme gives the shade. It holds for every row, unless it is a
+     * function, which receives the row and answers its colour. By default
+     * the colour of the table.
+     *
+     * @param  Color|Closure(never): Color  $color  a function receives the row, of the type the source answers
+     */
+    public function color(Color|Closure $color): static
+    {
+        $this->color = $color;
+
+        return $this;
+    }
 
     /**
      * What the cell shows, written by the project from the row: a cut, a
@@ -135,7 +175,7 @@ class TextColumn extends Column
      *
      * @internal Called by the renderer of a table.
      */
-    final public function cellOf(mixed $row): TextCellViewData
+    final public function cellOf(mixed $row, ?IconRenderer $icons = null): TextCellViewData
     {
         $cell = $this->viewData(data_get($row, $this->name));
         $text = $this->format === null ? $cell->text : $this->formatted($row);
@@ -143,9 +183,15 @@ class TextColumn extends Column
         $missing = $this->format !== null && ($text === null || $text === '');
         $text ??= '';
         $badge = $this->badgeOf($row, $text);
+        $color = $this->colorOf($row);
+        $content = $missing || $text === '' ? null : $this->contentOf($row, $text, $icons);
 
         if ($this->avatarProperty === null) {
-            return $badge === null && ! $this->wraps && $this->format === null ? $cell : new TextCellViewData($text, null, $badge, $this->wraps, $missing && $badge === null);
+            return $badge === null && ! $this->wraps && $this->format === null && $color === null && $content === null ? $cell : new TextCellViewData($text, null, $badge, $this->wraps, $missing && $badge === null, $content, $color);
+        }
+
+        if ($content !== null) {
+            throw new LogicException("The column [{$this->name}] has both an icon and an avatar. An icon takes the place of the text, and an avatar stands before it: write one of them.");
         }
 
         $url = data_get($row, $this->avatarProperty);
@@ -156,7 +202,48 @@ class TextColumn extends Column
         }
 
         // The avatar is not formatted: its initials come from the value itself.
-        return new TextCellViewData($text, Avatar::of(is_string($url) ? $url : null, $shape, $cell->text), $badge, $this->wraps, $missing && $badge === null);
+        return new TextCellViewData($text, Avatar::of(is_string($url) ? $url : null, $shape, $cell->text), $badge, $this->wraps, $missing && $badge === null, null, $color);
+    }
+
+    /** The class of the colour of one row, or null for the colour of the table. */
+    private function colorOf(mixed $row): ?string
+    {
+        if ($this->color === null) {
+            return null;
+        }
+
+        $color = $this->color instanceof Closure ? ($this->color)($row) : $this->color;
+
+        if (! $color instanceof Color) {
+            throw new LogicException("The column [{$this->name}] has a colour whose function answered something that is not a Color: a ".get_debug_type($color).'.');
+        }
+
+        return Tint::classOf($color);
+    }
+
+    /**
+     * What is drawn in the place of the text of one row, or null for the
+     * text: an icon, with the text for a screen reader.
+     */
+    private function contentOf(mixed $row, string $text, ?IconRenderer $icons): ?Htmlable
+    {
+        if ($this->icon === null) {
+            return null;
+        }
+
+        $icon = $this->icon instanceof Closure ? ($this->icon)($row) : $this->icon;
+
+        if ($icon === null) {
+            return null;
+        }
+
+        if (! $icon instanceof IconSet) {
+            throw new LogicException("The column [{$this->name}] has an icon whose function answered something that is not an icon: a ".get_debug_type($icon).'.');
+        }
+
+        $drawn = ($icons ?? new IconRenderer)->render($icon, IconSize::Medium, 'trama-value-icon');
+
+        return new HtmlString($drawn->toHtml().'<span class="fi-sr-only">'.e($text).'</span>');
     }
 
     /** The text the function of format() answered for a row: a text, or null for a missing one. */

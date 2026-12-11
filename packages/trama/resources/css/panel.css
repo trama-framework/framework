@@ -1991,3 +1991,23 @@
         flex: 0 1 auto;
     }
 }
+
+/*
+ * An icon in the place of the text of a value or of a cell, in the colour of
+ * the text and at its size. The text stays, for a screen reader.
+ */
+@layer components {
+    .trama-value-icon {
+        display: inline-block;
+        vertical-align: middle;
+    }
+
+    /*
+     * A cell greys its icons, in light and in dark: this one is the value, in
+     * the colour of its text. The cell is named twice to outweigh the
+     * inherited rule of the dark theme.
+     */
+    .fi-ta-text.fi-ta-text-item > .fi-icon.trama-value-icon {
+        color: inherit;
+    }
+}

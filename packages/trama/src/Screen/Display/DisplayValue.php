@@ -8,6 +8,7 @@ use LogicException;
 use Trama\Screen\Avatar;
 use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
+use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Shape;
 use Trama\Screen\Size;
 use Trama\Screen\Weight;
@@ -33,6 +34,8 @@ final class DisplayValue
     private ?Color $badge = null;
 
     private HorizontalAlignment $horizontalAlignment = HorizontalAlignment::Left;
+
+    private ?IconSet $icon = null;
 
     /**
      * Refused, with a message: a value takes more room in columns of the
@@ -122,6 +125,29 @@ final class DisplayValue
     public function resolvedBadge(): ?Color
     {
         return $this->badge;
+    }
+
+    /**
+     * An icon in the place of the text, for a yes or no or a state: drawn at
+     * the size of the value and in its colour. The text stays, for a screen
+     * reader. Null draws the text, so a function of the record may answer an
+     * icon for some records only. A missing value keeps its short dash.
+     */
+    public function icon(?IconSet $icon): static
+    {
+        $this->icon = $icon;
+
+        return $this;
+    }
+
+    /**
+     * The icon in the place of the text, or null for a value drawn as text.
+     *
+     * @internal
+     */
+    public function resolvedIcon(): ?IconSet
+    {
+        return $this->icon;
     }
 
     /**

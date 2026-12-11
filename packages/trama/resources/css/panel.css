@@ -2313,3 +2313,70 @@
         z-index: 1;
     }
 }
+
+/*
+ * A colour field: the square of the picker of the browser at the start of
+ * the box, and the colour written beside it. A slider: the slider of the
+ * browser, in the colour of the panel, and the number chosen beside it.
+ */
+@layer components {
+    .trama-color-field,
+    .trama-color-field > .fi-input-wrp-content-ctn {
+        display: flex;
+        align-items: center;
+    }
+
+    .trama-color-field > .fi-input-wrp-content-ctn {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .trama-color-picker {
+        flex-shrink: 0;
+        width: calc(var(--spacing) * 6);
+        height: calc(var(--spacing) * 6);
+        margin-inline-start: calc(var(--spacing) * 2);
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: none;
+        cursor: pointer;
+    }
+
+    .trama-color-picker::-webkit-color-swatch-wrapper {
+        padding: 0;
+    }
+
+    .trama-color-picker::-webkit-color-swatch {
+        border: 0;
+        border-radius: var(--radius-sm);
+    }
+
+    .trama-slider {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--spacing) * 3);
+        min-height: calc(var(--spacing) * 9);
+    }
+
+    .trama-slider > input[type='range'] {
+        flex: 1 1 auto;
+        accent-color: var(--primary-600);
+    }
+
+    :where(.dark) .trama-slider > input[type='range'] {
+        accent-color: var(--primary-500);
+    }
+
+    .trama-slider-value {
+        min-width: 3ch;
+        font-size: var(--text-sm);
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+        color: var(--gray-950);
+    }
+
+    :where(.dark) .trama-slider-value {
+        color: white;
+    }
+}

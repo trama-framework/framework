@@ -12,5 +12,6 @@ final readonly class TextFieldViewData
     public function __construct(
         public FieldViewData $field,
         public ?string $placeholder,
+        public string $type = 'text',
     ) {}
 }

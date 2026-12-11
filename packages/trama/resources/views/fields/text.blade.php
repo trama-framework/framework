@@ -13,7 +13,8 @@
         class="fi-fo-text-input"
     >
         <input
-            type="text"
+            type="{{ $data->type }}"
+            @if ($data->type === 'password') autocomplete="current-password" @endif
             id="{{ $data->field->name }}"
             class="fi-input"
             @if ($data->placeholder !== null || $data->field->labelInside) placeholder="{{ $data->placeholder ?? $data->field->label }}" @endif

@@ -2139,3 +2139,45 @@
         color: white;
     }
 }
+
+/*
+ * The simple pieces of a page: a paragraph of text, an icon alone, an image,
+ * and a list with bullets or numbers. They are drawn with the page, in the
+ * place they are written, at the measure of the text of the panel.
+ */
+@layer components {
+    .trama-piece-text {
+        max-width: 70ch;
+        font-size: var(--text-sm);
+        line-height: 1.6;
+    }
+
+    .trama-piece-icon > .fi-icon {
+        width: calc(var(--spacing) * 10);
+        height: calc(var(--spacing) * 10);
+    }
+
+    .trama-piece-list {
+        max-width: 70ch;
+        padding-inline-start: 1.5em;
+        font-size: var(--text-sm);
+        line-height: 1.6;
+        color: var(--gray-950);
+    }
+
+    :where(.dark) .trama-piece-list {
+        color: white;
+    }
+
+    .trama-piece-list-bulleted {
+        list-style: disc;
+    }
+
+    .trama-piece-list-ordered {
+        list-style: decimal;
+    }
+
+    .trama-piece-list > li + li {
+        margin-top: calc(var(--spacing) * 1);
+    }
+}

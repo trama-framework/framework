@@ -7,6 +7,7 @@ namespace Trama\Screen\Display;
 use LogicException;
 use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\DisplayBlock;
+use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Page\PageLayout;
@@ -93,6 +94,12 @@ final readonly class DisplayContent
             $this->of($item->blocks, $pageClass);
 
             return $item;
+        }
+
+        if ($item instanceof PieceBlock) {
+            $kind = strtolower((string) preg_replace('/Block$/', '', substr((string) strrchr('\\'.$item::class, '\\'), 1)));
+
+            throw new LogicException("A display of the page [{$pageClass}] holds a {$kind}, a piece of a page. Inside a display, columns and sections hold values, \$display->value(...): place the {$kind} on the page, beside the display.");
         }
 
         if ($item instanceof TableBlock || $item instanceof DisplayBlock) {

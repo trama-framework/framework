@@ -8,6 +8,8 @@ use LogicException;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\DisplayBlock;
+use Trama\Screen\Block\ListBlock;
+use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayValue;
@@ -84,11 +86,26 @@ final readonly class PageLayout
                 continue;
             }
 
+            // A simple piece is drawn with the page: there is nothing to load or to count.
+            if ($block instanceof PieceBlock) {
+                $this->checkPiece($block, $pageClass);
+
+                continue;
+            }
+
             if ($block instanceof DisplayValue) {
                 throw new LogicException("The page [{$pageClass}] has the value [{$block->label}] outside a display. A value is of a display, inside its function: \$block->display(fn (DisplayFactory \$display, ?Model \$record): array => [\$display->value('{$block->label}', ...)]).");
             }
 
             throw self::cannotDraw($pageClass, $block);
+        }
+    }
+
+    /** A list with no item says nothing: it is refused, naming the page. */
+    private function checkPiece(PieceBlock $piece, string $pageClass): void
+    {
+        if ($piece instanceof ListBlock && $piece->items === []) {
+            throw new LogicException("The page [{$pageClass}] has a list with no item. A list has at least one: \$block->list(['...']).");
         }
     }
 

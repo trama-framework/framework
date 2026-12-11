@@ -8,6 +8,7 @@ use Closure;
 use Trama\Data\Model;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayValue;
+use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Table\Table;
 
 /**
@@ -38,6 +39,44 @@ final readonly class BlockFactory
     public function display(Closure $values): DisplayBlock
     {
         return new DisplayBlock($values);
+    }
+
+    /**
+     * A paragraph of text, written by the project, drawn with the page.
+     */
+    public function text(string $text): TextBlock
+    {
+        return new TextBlock($text);
+    }
+
+    /**
+     * An icon, alone and large, drawn with the page: decoration, unless
+     * label() gives it words for a screen reader.
+     */
+    public function icon(IconSet $icon): IconBlock
+    {
+        return new IconBlock($icon);
+    }
+
+    /**
+     * An image at an address the project gives, drawn with the page. The
+     * alternative is what a screen reader reads, and what is seen where it
+     * does not load.
+     */
+    public function image(string $url, string $alternative): ImageBlock
+    {
+        return new ImageBlock($url, $alternative);
+    }
+
+    /**
+     * A list of texts, drawn with the page: with bullets, or numbered with
+     * ordered() when the order matters, as steps. It has at least one item.
+     *
+     * @param  list<string>  $items
+     */
+    public function list(array $items): ListBlock
+    {
+        return new ListBlock($items);
     }
 
     /**

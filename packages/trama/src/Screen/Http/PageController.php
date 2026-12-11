@@ -6,6 +6,7 @@ namespace Trama\Screen\Http;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Block\DisplayBlockComponent;
+use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Block\TableBlockComponent;
@@ -32,6 +34,7 @@ use Trama\Screen\Page\ColumnsViewData;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\PageViewData;
+use Trama\Screen\Page\PieceRenderer;
 use Trama\Screen\Page\SectionViewData;
 use Trama\Screen\Page\WelcomePage;
 use Trama\Screen\Page\WelcomePageData;
@@ -68,6 +71,7 @@ final readonly class PageController
         private TableFilters $filters,
         private TableConfigs $configs,
         private PageLayout $layout,
+        private PieceRenderer $pieces,
     ) {}
 
     public function __invoke(Request $request): View
@@ -137,7 +141,7 @@ final readonly class PageController
      *
      * @param  array<array-key, mixed>  $placed  checked already, by the layout of the page
      * @param  list<BlockViewData>  $drawn  one a block that draws something, depth first; taken as they are placed
-     * @return list<BlockViewData|ColumnsViewData|SectionViewData>
+     * @return list<BlockViewData|ColumnsViewData|SectionViewData|Htmlable>
      */
     private function placed(array $placed, array &$drawn): array
     {
@@ -147,6 +151,7 @@ final readonly class PageController
             $blocks[] = match (true) {
                 $block instanceof ColumnsBlock => new ColumnsViewData($this->layout->template($block), $this->placed($block->blocks, $drawn), $block->stretches),
                 $block instanceof SectionBlock => new SectionViewData($block->title, $this->placed($block->blocks, $drawn), $block->isFlush, strtolower($block->verticalAlignment->name)),
+                $block instanceof PieceBlock => $this->pieces->render($block),
                 default => array_shift($drawn) ?? throw new LogicException('A page placed more blocks than it drew.'),
             };
         }

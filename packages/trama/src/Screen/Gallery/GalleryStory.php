@@ -24,6 +24,7 @@ use Trama\Screen\Block\Block;
 use Trama\Screen\Block\BlockFailure;
 use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\DisplayBlock;
+use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayContent;
@@ -39,6 +40,7 @@ use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\ColumnsViewData;
 use Trama\Screen\Page\PageLayout;
+use Trama\Screen\Page\PieceRenderer;
 use Trama\Screen\Page\SectionViewData;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
@@ -122,6 +124,8 @@ final class GalleryStory extends Component
 
     private IconRenderer $icons;
 
+    private PieceRenderer $pieces;
+
     public function boot(
         GalleryIndex $index,
         Instantiator $instantiator,
@@ -138,7 +142,9 @@ final class GalleryStory extends Component
         PageLayout $layout,
         DisplayContent $displayContent,
         IconRenderer $icons,
+        PieceRenderer $pieces,
     ): void {
+        $this->pieces = $pieces;
         $this->displayContent = $displayContent;
         $this->icons = $icons;
         $this->failures = $failures;
@@ -349,6 +355,7 @@ final class GalleryStory extends Component
         return match (true) {
             $block instanceof ColumnsBlock => new ColumnsViewData($this->layout->template($block), array_map($this->placed(...), $block->blocks), $block->stretches),
             $block instanceof SectionBlock => new SectionViewData($block->title, array_map($this->placed(...), $block->blocks), $block->isFlush, strtolower($block->verticalAlignment->name)),
+            $block instanceof PieceBlock => $this->pieces->render($block),
             $block instanceof TableBlock => new HtmlString($this->drawnTable($block)->render()),
             $block instanceof DisplayBlock => new HtmlString($this->displays->render($this->displayContent->of(($block->values)(new DisplayFactory, null), self::class), alignment: $block->verticalAlignment)->render()),
             default => throw new LogicException('A layout of the gallery holds tables, displays, columns and sections: the gallery draws them itself.'),

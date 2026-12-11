@@ -18,7 +18,7 @@ final readonly class PageViewData
 {
     /**
      * @param  ?MenuViewData  $menu  null when the panel has nothing to navigate
-     * @param  list<BlockViewData|ColumnsViewData|SectionViewData>  $blocks  the blocks, and the organisers that place them, in the order written
+     * @param  list<BlockViewData|ColumnsViewData|SectionViewData|Htmlable>  $blocks  the blocks, and the organisers that place them, in the order written; a simple piece comes drawn
      * @param  ?Htmlable  $footer  what the plugins of the panel show at the foot of the page, drawn when the shell gets there
      * @param  ?Htmlable  $sidebarFooter  what the plugins of the panel show at the foot of the sidebar, drawn when the shell gets there
      */

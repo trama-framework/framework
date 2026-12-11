@@ -31,5 +31,6 @@ final readonly class TableSkeletonViewData
         public bool $labelsInside = false,
         public bool $actions = false,
         public string $verticalAlignment = 'top',
+        public ?string $title = null,
     ) {}
 }

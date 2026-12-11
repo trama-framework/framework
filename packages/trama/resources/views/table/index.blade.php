@@ -14,6 +14,11 @@
 <div @class(['fi-ta', 'trama-vertical-align-'.$data->verticalAlignment => $data->verticalAlignment !== 'top']) @if ($data->addressPrefix !== null) data-trama-table-address="{{ $data->addressPrefix }}" @endif>
     <div @class(['fi-ta-ctn', 'fi-ta-ctn-with-footer' => $data->rows === [] || $data->pagination !== null])>
         <div class="fi-ta-main">
+            @if ($data->title !== null)
+                <div class="fi-ta-header">
+                    <h2 class="fi-ta-header-heading">{{ $data->title }}</h2>
+                </div>
+            @endif
             @if ($data->filters !== null)
                 {{--
                     The filters, above the table, always in sight, laid out as Filament lays out the filters above the

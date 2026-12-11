@@ -231,6 +231,8 @@ it('keeps in the state of a table block the panel, the page, its route, the tabl
         'sortedDescending' => false,
         'cursorIsFromTheAddress' => false,
         // Where what the table holds stands in its frame, as its block says: at the top.
+        // The title of the table, as its block says: none.
+        'title' => null,
         'verticalAlignment' => 'top',
         // The size of a page the person chose: none, the table gives it.
         'size' => null,

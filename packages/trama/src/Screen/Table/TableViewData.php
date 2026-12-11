@@ -16,6 +16,7 @@ final readonly class TableViewData
      * @param  ?PaginationViewData  $pagination  null when the list is not cut in pages
      * @param  ?string  $addressPrefix  what comes before the names this table uses in the address of its page, or null when it keeps nothing there
      * @param  ?TableFiltersViewData  $filters  the row of filters above the table, or null for a table with none
+     * @param  ?string  $title  the title in the head of its frame, or null for none
      * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left: top, center or bottom
      */
     public function __construct(
@@ -26,5 +27,6 @@ final readonly class TableViewData
         public ?string $addressPrefix = null,
         public ?TableFiltersViewData $filters = null,
         public string $verticalAlignment = 'top',
+        public ?string $title = null,
     ) {}
 }

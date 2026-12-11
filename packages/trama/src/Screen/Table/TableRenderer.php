@@ -59,6 +59,7 @@ final readonly class TableRenderer
         ?TableFiltersViewData $filters = null,
         ?PageSizesViewData $sizes = null,
         string $verticalAlignment = 'top',
+        ?string $title = null,
     ): View {
         $headers = [];
 
@@ -108,6 +109,7 @@ final readonly class TableRenderer
                 addressPrefix: $addressPrefix,
                 filters: $filters,
                 verticalAlignment: $verticalAlignment,
+                title: $title,
             ),
         ]);
     }
@@ -126,7 +128,7 @@ final readonly class TableRenderer
      * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left: top, center or bottom
      * @param  ?string  $sortedBy  the column the list will be sorted by, whose arrow is drawn as it will be, or null
      */
-    public function skeleton(array $columns, int $rows, array $filters, bool $footer, string $loading, bool $labelsInside = false, bool $actions = false, string $verticalAlignment = 'top', ?string $sortedBy = null, SortDirection $sortDirection = SortDirection::Ascending): View
+    public function skeleton(array $columns, int $rows, array $filters, bool $footer, string $loading, bool $labelsInside = false, bool $actions = false, string $verticalAlignment = 'top', ?string $sortedBy = null, SortDirection $sortDirection = SortDirection::Ascending, ?string $title = null): View
     {
         /** @var view-string $view */
         $view = 'trama::table.skeleton';
@@ -141,6 +143,7 @@ final readonly class TableRenderer
                 labelsInside: $labelsInside,
                 actions: $actions,
                 verticalAlignment: $verticalAlignment,
+                title: $title,
             ),
         ]);
     }

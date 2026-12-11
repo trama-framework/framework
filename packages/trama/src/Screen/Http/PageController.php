@@ -201,6 +201,7 @@ final readonly class PageController
                 'pageClass' => $pageClass,
                 'tableClass' => $block->tableClass,
                 'addressPrefix' => $addressPrefix,
+                ...($block->title === null ? [] : ['title' => $block->title]),
                 // Where what it holds stands in its frame, when the block says other than the top.
                 ...($block->verticalAlignment === VerticalAlignment::Top ? [] : ['verticalAlignment' => strtolower($block->verticalAlignment->name)]),
                 ...($block->comesWithPage ? [] : [...$apart, 'query' => $request->query->all()]),

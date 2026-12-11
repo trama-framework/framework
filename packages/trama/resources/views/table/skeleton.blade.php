@@ -15,6 +15,11 @@
     <span class="fi-sr-only" role="status">{{ $data->loading }}</span>
     <div @class(['fi-ta-ctn', 'fi-ta-ctn-with-footer' => $data->footer]) aria-hidden="true">
         <div class="fi-ta-main">
+            @if ($data->title !== null)
+                <div class="fi-ta-header">
+                    <h2 class="fi-ta-header-heading">{{ $data->title }}</h2>
+                </div>
+            @endif
             @if ($data->filters !== [])
                 {{-- The filters as the table will draw them: the same container, grid and actions, the labels above or inside. --}}
                 <div class="fi-ta-filters-above-content-ctn trama-ta-filters">

@@ -19,16 +19,29 @@ final readonly class TableBlock extends Block
      * @param  class-string<Table>  $tableClass
      * @param  bool  $comesWithPage  whether it is ready with its page, and not loaded when it is seen
      * @param  VerticalAlignment  $verticalAlignment  where what it holds stands in the height it has left
+     * @param  ?string  $title  the title in the head of its frame, or null for none
      */
     public function __construct(
         public string $tableClass,
         public bool $comesWithPage = false,
         public VerticalAlignment $verticalAlignment = VerticalAlignment::Top,
+        public ?string $title = null,
     ) {}
 
     public function withPage(): static
     {
-        return new self($this->tableClass, true, $this->verticalAlignment);
+        return new self($this->tableClass, true, $this->verticalAlignment, $this->title);
+    }
+
+    /**
+     * A title of the table, in the head of its own frame, above its filters
+     * and its rows: no section around it is needed for a title. The table
+     * class stays the same wherever it is placed; the page that places it
+     * names it.
+     */
+    public function title(string $title): self
+    {
+        return new self($this->tableClass, $this->comesWithPage, $this->verticalAlignment, $title);
     }
 
     /**
@@ -40,6 +53,6 @@ final readonly class TableBlock extends Block
      */
     public function verticalAlignment(VerticalAlignment $alignment): self
     {
-        return new self($this->tableClass, $this->comesWithPage, $alignment);
+        return new self($this->tableClass, $this->comesWithPage, $alignment, $this->title);
     }
 }

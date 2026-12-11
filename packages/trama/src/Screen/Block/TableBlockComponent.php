@@ -102,6 +102,10 @@ final class TableBlockComponent extends BlockComponent
     #[Locked]
     public bool $cursorIsFromTheAddress = false;
 
+    /** The title in the head of the frame of the table, as its block says, or null for none. */
+    #[Locked]
+    public ?string $title = null;
+
     /** Where what the table holds stands in the height its frame has left: top, center or bottom. Its block says it. */
     #[Locked]
     public string $verticalAlignment = 'top';
@@ -152,8 +156,9 @@ final class TableBlockComponent extends BlockComponent
      * @param  ?array<array-key, mixed>  $query  for a table that loads apart, the query of the address its page opened with; it is checked as any address is
      * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left, as its block says
      */
-    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, string $verticalAlignment = 'top'): void
+    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, string $verticalAlignment = 'top', ?string $title = null): void
     {
+        $this->title = $title;
         $this->tableClass = $tableClass;
         $this->addressPrefix = $addressPrefix;
         $this->verticalAlignment = self::alignmentNamed($verticalAlignment);
@@ -228,6 +233,7 @@ final class TableBlockComponent extends BlockComponent
             // "Apply" always, when the filters apply on it. "Clear" alone, under filters that apply as they change, depends on values the skeleton does not read.
             actions: ! $this->config()->filters->appliesOnChange(),
             loading: $loading,
+            title: is_string($params['title'] ?? null) ? $params['title'] : null,
             verticalAlignment: is_string($alignment) ? self::alignmentNamed($alignment) : 'top',
             // The arrow of the order the list will be in, as the address said it, or the one it starts in.
             sortedBy: $this->sortedBy ?? $this->startingOrder()[0] ?? null,
@@ -439,6 +445,7 @@ final class TableBlockComponent extends BlockComponent
             addressPrefix: $this->addressPrefix,
             filters: $this->tableFilters()->viewData($this->declaredFilters(), $this->filters, $this->addressPrefix, 'applyFilters', [], $clear, $config->filters->appliesOnChange(), $config->filters->hasLabelsInside()),
             verticalAlignment: $this->verticalAlignment,
+            title: $this->title,
         );
     }
 

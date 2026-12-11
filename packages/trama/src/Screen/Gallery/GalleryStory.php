@@ -375,6 +375,7 @@ final class GalleryStory extends Component
             sortMethod: null,
             emptyState: new EmptyStateViewData('No records found.', null),
             verticalAlignment: strtolower($block->verticalAlignment->name),
+            title: $block->title,
         );
     }
 

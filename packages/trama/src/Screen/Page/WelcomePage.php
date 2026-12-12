@@ -7,6 +7,7 @@ namespace Trama\Screen\Page;
 use Illuminate\Contracts\Translation\Translator;
 use Trama\Data\DataContext;
 use Trama\Screen\Block\BlockFactory;
+use Trama\Texts;
 
 /**
  * The page a new panel starts with: it says the panel is running and what to
@@ -28,9 +29,7 @@ final class WelcomePage extends Page
      */
     public function title(DataContext $context): string
     {
-        $title = $this->translator->get('trama::layout.welcome.title');
-
-        return is_string($title) ? $title : '';
+        return (new Texts($this->translator))->get('trama::layout.welcome.title');
     }
 
     /**

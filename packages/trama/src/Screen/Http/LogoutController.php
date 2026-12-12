@@ -35,11 +35,7 @@ final readonly class LogoutController
 
     public function __invoke(Request $request): RedirectResponse
     {
-        $panelClass = $request->route('panelClass');
-
-        if (! is_string($panelClass) || ! is_a($panelClass, Panel::class, true)) {
-            throw new NotFoundHttpException;
-        }
+        $panelClass = PanelRoutes::panelClassOrNotFound($request);
 
         $panel = $this->instantiator->make($panelClass);
 
@@ -66,6 +62,6 @@ final readonly class LogoutController
         $request->session()->regenerate(true);
         $request->session()->regenerateToken();
 
-        return new RedirectResponse($this->url->route("trama.{$key}.login"));
+        return new RedirectResponse($this->url->route(PanelRoutes::named($key, 'login')));
     }
 }

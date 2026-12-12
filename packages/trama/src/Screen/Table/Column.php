@@ -9,6 +9,7 @@ use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Part\HasLabel;
 use Trama\Screen\Part\Label;
+use Trama\Screen\Part\LabelFromItsName;
 use Trama\Screen\VerticalAlignment;
 
 /**
@@ -20,6 +21,7 @@ use Trama\Screen\VerticalAlignment;
 abstract class Column
 {
     use HasLabel;
+    use LabelFromItsName;
 
     private ?Label $label = null;
 
@@ -71,33 +73,6 @@ abstract class Column
     public function sortable(): static
     {
         return clone ($this, ['sortable' => true]);
-    }
-
-    /**
-     * The label given to the column, or one made from its name:
-     * "billingAddress.zipCode" becomes "Zip code".
-     */
-    final public function resolvedLabel(): string
-    {
-        return $this->resolvedLabelPart()->text;
-    }
-
-    /**
-     * The label of the header with its style: the one given with label(), or
-     * one made from its name.
-     *
-     * @internal
-     */
-    final public function resolvedLabelPart(): Label
-    {
-        if ($this->label !== null) {
-            return $this->label;
-        }
-
-        $property = substr((string) strrchr('.'.$this->name, '.'), 1);
-        $words = strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])|[_-]+/', ' ', $property));
-
-        return new Label(ucfirst(trim($words)));
     }
 
     /** Whether the column was marked as sortable. */

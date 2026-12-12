@@ -20,6 +20,7 @@ use Trama\Screen\Service\HasWeight;
 use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Size;
 use Trama\Screen\Weight;
+use Trama\Texts;
 
 /**
  * Keys and values: a map, such as the headers or the metadata of a record,
@@ -105,7 +106,7 @@ final readonly class KeyValuesPiece implements Labelled
         }
 
         $more = max(0, count($entries) - $this->shown);
-        $rest = $more === 0 ? '' : '<p class="trama-key-values-more">'.e((string) __('trama::display.more', ['count' => (string) $more])).'</p>';
+        $rest = $more === 0 ? '' : '<p class="trama-key-values-more">'.e(Texts::of('trama::display.more', ['count' => (string) $more])).'</p>';
 
         return '<dl class="trama-key-values">'.$lines.'</dl>'.$rest;
     }

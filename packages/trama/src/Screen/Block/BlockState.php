@@ -17,6 +17,7 @@ use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateViewData;
+use Trama\Texts;
 
 /**
  * Draws what a block shows, in its own place, instead of what it reads: that
@@ -83,8 +84,6 @@ final readonly class BlockState
 
     private function text(string $key): string
     {
-        $text = $this->translator->get("trama::layout.block.{$key}");
-
-        return is_string($text) ? $text : $key;
+        return (new Texts($this->translator))->get("trama::layout.block.{$key}");
     }
 }

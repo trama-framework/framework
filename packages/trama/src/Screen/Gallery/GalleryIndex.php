@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Gallery;
 
 use ReflectionClass;
+use Trama\Data\Names;
 use Trama\Screen\Gallery\Stories\AvatarStory;
 use Trama\Screen\Gallery\Stories\BadgeStory;
 use Trama\Screen\Gallery\Stories\CheckboxRadioStory;
@@ -89,9 +90,7 @@ final readonly class GalleryIndex
      */
     public function slug(string $story): string
     {
-        $name = (string) preg_replace('/Story$/', '', substr((string) strrchr('\\'.$story, '\\'), 1));
-
-        return strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])/', '-', $name));
+        return str_replace(' ', '-', Names::words(Names::shortClass($story, 'Story')));
     }
 
     /**

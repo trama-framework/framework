@@ -7,6 +7,7 @@ namespace Trama\Screen\Block;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use LogicException;
+use Trama\Answered;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
@@ -124,7 +125,7 @@ final readonly class SectionBlock extends Block implements Piece
 
         foreach ($this->items as $position => $item) {
             if (! $item instanceof Piece) {
-                throw new LogicException("A section of a cell has, at position {$position}, ".(is_string($item) ? 'a string' : 'a '.get_debug_type($item)).', which is not a piece. In a cell, a section holds pieces only: write $cell->text(...) for a text.');
+                throw new LogicException("A section of a cell has, at position {$position}, ".Answered::describe($item).', which is not a piece. In a cell, a section holds pieces only: write $cell->text(...) for a text.');
             }
 
             $drawn[] = new HtmlString($item->draw());

@@ -34,6 +34,7 @@ use Trama\Screen\Page\PieceRenderer;
 use Trama\Screen\Page\SectionViewData;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Table\EmptyState;
+use Trama\Texts;
 
 /**
  * Shows one story of the gallery, and holds what its fields keep on the
@@ -241,9 +242,7 @@ final class GalleryStory extends Component
     /** What a screen reader hears while a skeleton of the gallery loads, as a block says it. */
     public static function loading(): string
     {
-        $text = __('trama::layout.block.loading');
-
-        return is_string($text) ? $text : 'Loading';
+        return Texts::of('trama::layout.block.loading');
     }
 
     private function resolveStory(): Story

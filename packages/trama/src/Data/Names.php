@@ -18,6 +18,32 @@ final readonly class Names
         return strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])/', '_', $name));
     }
 
+    /** The label of a field read from its name: billingAddress.zipCode is "Zip code", is_active is "Is active". */
+    public static function label(string $name): string
+    {
+        $property = substr((string) strrchr('.'.$name, '.'), 1);
+
+        return ucfirst(trim(self::words($property)));
+    }
+
+    /** The words of a name, in lower case: zipCode is "zip code", is_active is "is active". */
+    public static function words(string $name): string
+    {
+        return strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])|[_-]+/', ' ', $name));
+    }
+
+    /**
+     * The name of a class without its namespace, and without a suffix it
+     * ends with: Trama\Screen\Table\OrderItemTable with "Table" is
+     * OrderItem.
+     */
+    public static function shortClass(string $class, string $suffix = ''): string
+    {
+        $short = substr((string) strrchr('\\'.$class, '\\'), 1);
+
+        return $suffix !== '' && str_ends_with($short, $suffix) && $short !== $suffix ? substr($short, 0, -strlen($suffix)) : $short;
+    }
+
     /** billing_address becomes billingAddress */
     public static function toCamelCase(string $name): string
     {

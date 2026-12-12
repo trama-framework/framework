@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Contracts\View\View;
 use LogicException;
 use ReflectionFunction;
+use Trama\Answered;
 use Trama\Data\Api\NotFoundException;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Page\Page;
@@ -115,7 +116,7 @@ final class DisplayBlockComponent extends BlockComponent
         $written = $emptyState(new EmptyStateFactory, $this->context());
 
         if (! $written instanceof EmptyState) {
-            throw new LogicException("A display of the page [{$this->pageClass}] has an empty state whose function answered something that is not an empty state: a ".get_debug_type($written).'. It answers $emptyState->title(...).');
+            throw Answered::refusal("A display of the page [{$this->pageClass}] has an empty state whose function", 'an empty state', $written, 'It answers $emptyState->title(...).');
         }
 
         return $this->make(BlockState::class)->empty($written);

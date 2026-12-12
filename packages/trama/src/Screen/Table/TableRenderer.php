@@ -17,6 +17,7 @@ use Trama\Data\Model;
 use Trama\Data\Pagination;
 use Trama\Data\SortDirection;
 use Trama\Screen\Part\TitleViewData;
+use Trama\Texts;
 
 /**
  * Draws a table: builds what its view receives and hands it over as $data.
@@ -263,9 +264,7 @@ final readonly class TableRenderer
 
     private function text(string $key): string
     {
-        $text = $this->translator->get("trama::table.pagination.{$key}");
-
-        return is_string($text) ? $text : $key;
+        return (new Texts($this->translator))->get("trama::table.pagination.{$key}");
     }
 
     /**

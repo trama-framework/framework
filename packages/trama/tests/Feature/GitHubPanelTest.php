@@ -274,6 +274,16 @@ it('lists the issues of the person, says which of them is a pull request, and as
     ]);
 });
 
+it('says the repository of each issue of one repository, which its list does not repeat', function (): void {
+    recordings()->answer();
+
+    $source = app(Sources::class)->of(IssueSource::class, signedInOnGitHub(), aRecording());
+    $issues = $source->list(new Criteria(filters: ['repository' => 'acme/loom'], pageSize: 10));
+
+    expect($issues->items)->not->toBe([])
+        ->and(array_unique(array_map(static fn (Issue $issue): string => $issue->repository, $issues->items)))->toBe(['acme/loom']);
+});
+
 it('throws what each refusal of GitHub is, with the words of the contract', function (string $recording, string $exception, string $message): void {
     recordings()->answer(['/user/repos' => $recording]);
 

@@ -7,6 +7,7 @@ namespace Trama\Screen\Form;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use LogicException;
+use Trama\Data\Names;
 
 /**
  * Draws a field: builds what its view receives and hands it over as $data.
@@ -44,7 +45,7 @@ final readonly class FieldRenderer
 
         // What a field does not draw is never left to silence.
         if (! $field->drawsAffixes() && ($field->affixAt(AffixPosition::Prefix) !== null || $field->affixAt(AffixPosition::Suffix) !== null)) {
-            $kind = strtolower((string) preg_replace('/(?<=[a-z])(?=[A-Z])/', ' ', (string) preg_replace('/Field$/', '', substr((string) strrchr('\\'.$field::class, '\\'), 1))));
+            $kind = Names::words(Names::shortClass($field::class, 'Field'));
 
             throw new LogicException("The field [{$field->name}], at [{$path}], has affix(), which a {$kind} does not draw. An affix stands inside the box of a text field or of a select; say it in the label or in hint() instead.");
         }

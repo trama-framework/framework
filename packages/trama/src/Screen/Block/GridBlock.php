@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use LogicException;
+use Trama\Answered;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
@@ -115,11 +115,7 @@ final readonly class GridBlock extends Block implements Piece
 
         foreach ($this->items as $position => $item) {
             if (! $item instanceof Piece) {
-                $kind = match (true) {
-                    is_string($item) => 'a string',
-                    $item instanceof Htmlable => 'HTML (an Htmlable)',
-                    default => 'a '.get_debug_type($item),
-                };
+                $kind = Answered::describe($item);
 
                 throw new LogicException("A grid of a cell has, at position {$position}, {$kind}, which is not a piece. In a cell, a grid holds pieces only: write \$cell->text(...) for a text.");
             }

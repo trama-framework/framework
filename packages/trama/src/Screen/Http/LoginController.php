@@ -33,6 +33,7 @@ use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
 use Trama\Screen\Plugin\LedHere;
+use Trama\Texts;
 
 /**
  * The login page of a panel, and what happens when it is sent, or when the
@@ -83,7 +84,7 @@ final readonly class LoginController
 
         return $this->view->make($view, ['data' => new LoginViewData(
             // Where the person was going travels with the form, in its address.
-            action: $this->withRedirectTo($this->url->route($authenticator instanceof RedirectAuthenticator ? "trama.{$key}.login.leave" : "trama.{$key}.login.send"), $request, $panel),
+            action: $this->withRedirectTo($this->url->route($authenticator instanceof RedirectAuthenticator ? PanelRoutes::named($key, 'login.leave') : PanelRoutes::named($key, 'login.send')), $request, $panel),
             email: is_string($email) ? $email : '',
             error: is_string($error) ? $error : null,
             shell: $this->shell->data($panel, $this->text('heading')),
@@ -160,7 +161,7 @@ final readonly class LoginController
             'redirectTo' => $this->guard->redirectTo($request->query(SessionGuard::REDIRECT_TO), $panel),
         ]);
 
-        return new RedirectResponse($authenticator->redirectTo($state, $this->url->route("trama.{$key}.login.callback")));
+        return new RedirectResponse($authenticator->redirectTo($state, $this->url->route(PanelRoutes::named($key, 'login.callback'))));
     }
 
     /** The person came back from signing in somewhere else. */
@@ -201,7 +202,7 @@ final readonly class LoginController
         $this->limiter->hit($attemptsOfTheAddress, self::PAUSE_IN_SECONDS);
 
         try {
-            $session = $authenticator->loginFromCallback(new CallbackData($query, $this->url->route("trama.{$key}.login.callback")));
+            $session = $authenticator->loginFromCallback(new CallbackData($query, $this->url->route(PanelRoutes::named($key, 'login.callback'))));
         } catch (ApiException $exception) {
             return $this->back($request, $panel, '', $exception->getMessage(), $redirectTo);
         }
@@ -228,7 +229,7 @@ final readonly class LoginController
     /** Where the authenticator says a login leads, always under the address of the panel. */
     private function afterLogin(string $key, Authenticator $authenticator, Session $session): string
     {
-        return rtrim(rtrim($this->url->route("trama.{$key}.home"), '/').'/'.ltrim($authenticator->afterLoginPath($session), '/'), '/');
+        return rtrim(rtrim($this->url->route(PanelRoutes::named($key, 'home')), '/').'/'.ltrim($authenticator->afterLoginPath($session), '/'), '/');
     }
 
     private function attemptsOfTheAddress(Request $request, string $key): string
@@ -245,7 +246,7 @@ final readonly class LoginController
         $request->session()->flashInput(['email' => $email]);
         $request->session()->flash('trama.login.error', $error);
 
-        $login = $this->url->route('trama.'.PanelRoutes::key($panel).'.login');
+        $login = $this->url->route(PanelRoutes::name($panel, 'login'));
 
         return $this->keptOnTheWay($request, $panel, new RedirectResponse($redirectTo === null ? $login : $login.'?'.SessionGuard::REDIRECT_TO.'='.rawurlencode($redirectTo)));
     }
@@ -280,11 +281,7 @@ final readonly class LoginController
      */
     private function panel(Request $request): array
     {
-        $panelClass = $request->route('panelClass');
-
-        if (! is_string($panelClass) || ! is_a($panelClass, Panel::class, true)) {
-            throw new NotFoundHttpException;
-        }
+        $panelClass = PanelRoutes::panelClassOrNotFound($request);
 
         $panel = $this->instantiator->make($panelClass);
 
@@ -300,8 +297,6 @@ final readonly class LoginController
      */
     private function text(string $name, array $replace = []): string
     {
-        $text = $this->translator->get("trama::auth.{$name}", $replace);
-
-        return is_string($text) ? $text : '';
+        return (new Texts($this->translator))->get("trama::auth.{$name}", $replace);
     }
 }

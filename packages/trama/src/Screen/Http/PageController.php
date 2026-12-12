@@ -75,10 +75,10 @@ final readonly class PageController
 
     public function __invoke(Request $request): View
     {
-        $panelClass = $request->route('panelClass');
+        $panelClass = PanelRoutes::panelClassOrNotFound($request);
         $pageClass = $request->route(PanelRoutes::PAGE);
 
-        if (! is_string($panelClass) || ! is_subclass_of($panelClass, Panel::class) || ! is_string($pageClass) || ! is_subclass_of($pageClass, Page::class)) {
+        if (! is_string($pageClass) || ! is_subclass_of($pageClass, Page::class)) {
             throw new NotFoundHttpException;
         }
 
@@ -225,7 +225,7 @@ final readonly class PageController
 
     private function welcome(Request $request, Panel $panel, string $title, ?Session $session): View
     {
-        $gallery = 'trama.'.PanelRoutes::key($panel).'.gallery';
+        $gallery = PanelRoutes::name($panel, 'gallery');
 
         /** @var view-string $view The analyser does not see the views of a package. */
         $view = 'trama::page.welcome';

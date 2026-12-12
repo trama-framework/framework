@@ -6,7 +6,7 @@ namespace Trama\Screen\Table;
 
 use Closure;
 use Illuminate\Support\HtmlString;
-use LogicException;
+use Trama\Answered;
 use Trama\Data\Ref;
 use Trama\Screen\Color;
 use Trama\Screen\Part\IconPart;
@@ -89,7 +89,7 @@ class TextColumn extends Column
         $text = $format($row);
 
         if ($text !== null && ! is_string($text)) {
-            throw new LogicException("The column [{$this->name}] has a format whose function answered something that is not a text or null: a ".get_debug_type($text).'.');
+            throw Answered::refusal("The column [{$this->name}] has a format whose function", 'a text or null', $text);
         }
 
         return $text;
@@ -111,7 +111,7 @@ class TextColumn extends Column
             $color = ($this->badgeColor)($row);
 
             if (! $color instanceof Color) {
-                throw new LogicException("The column [{$this->name}] has a badge whose function answered something that is not a Color: a ".get_debug_type($color).'.');
+                throw Answered::refusal("The column [{$this->name}] has a badge whose function", 'a Color', $color);
             }
 
             return new BadgePiece($text, $color, $this->icon);

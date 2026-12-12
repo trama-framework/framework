@@ -13,6 +13,7 @@ use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\TextField;
+use Trama\Texts;
 
 /**
  * The filters of a table: which fields may be one, the value each has, and
@@ -327,8 +328,6 @@ final readonly class TableFilters
 
     private function text(string $key): string
     {
-        $text = $this->translator->get("trama::table.{$key}");
-
-        return is_string($text) ? $text : $key;
+        return (new Texts($this->translator))->get("trama::table.{$key}");
     }
 }

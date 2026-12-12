@@ -6,6 +6,8 @@ namespace Trama\Screen\Part;
 
 use Closure;
 use LogicException;
+use Trama\Answered;
+use Trama\Data\Names;
 
 /**
  * The style of an auxiliary part, given by the function a project writes:
@@ -31,9 +33,9 @@ final readonly class Styled
         $styled = $style($default);
 
         if (! $styled instanceof $default) {
-            $class = substr((string) strrchr('\\'.$default::class, '\\'), 1);
+            $class = Names::shortClass($default::class);
 
-            throw new LogicException("The function of {$method} answered a ".get_debug_type($styled).". It receives the {$class} and answers it, changed: fn ({$class} \$style) => \$style->...().");
+            throw new LogicException("The function of {$method} answered ".Answered::describe($styled).". It receives the {$class} and answers it, changed: fn ({$class} \$style) => \$style->...().");
         }
 
         return $styled;

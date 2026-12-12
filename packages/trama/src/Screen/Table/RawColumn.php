@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Trama\Screen\Table;
 
 use Closure;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use LogicException;
+use Trama\Answered;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Service\Wraps;
@@ -55,29 +55,20 @@ final class RawColumn extends Column
         $pieces = ($this->pieces)(new CellFactory, $row);
 
         if (! is_array($pieces)) {
-            throw new LogicException("The column [{$this->name}] has a function that answered something that is not a list of pieces: a ".get_debug_type($pieces).'. It answers an array of pieces, such as [$cell->text(...), $cell->badge(...)].');
+            throw Answered::refusal("The column [{$this->name}] has a function that", 'a list of pieces', $pieces, 'It answers an array of pieces, such as [$cell->text(...), $cell->badge(...)].');
         }
 
         $html = '';
 
         foreach ($pieces as $position => $piece) {
             if (! $piece instanceof Piece) {
-                throw new LogicException("The column [{$this->name}] has, at position {$position} of its cell, ".$this->kindOf($piece).', which is not a piece. A cell holds pieces only, and never HTML: write $cell->text(...) for a text.');
+                throw new LogicException("The column [{$this->name}] has, at position {$position} of its cell, ".Answered::describe($piece).', which is not a piece. A cell holds pieces only, and never HTML: write $cell->text(...) for a text.');
             }
 
             $html .= $piece->draw();
         }
 
         return new RawCellViewData($pieces === [] ? null : new HtmlString($html), StyleClasses::wrap($this->wraps));
-    }
-
-    private function kindOf(mixed $value): string
-    {
-        return match (true) {
-            is_string($value) => 'a string',
-            $value instanceof Htmlable => 'HTML (an Htmlable)',
-            default => 'a '.get_debug_type($value),
-        };
     }
 
     public function view(): string

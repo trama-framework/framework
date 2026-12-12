@@ -9,6 +9,7 @@ use Trama\Data\Model;
 use Trama\Data\Source;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\FieldFactory;
+use Trama\Texts;
 
 /**
  * One list of records, extended by a project: where the rows come from and
@@ -66,8 +67,6 @@ abstract class Table
      */
     public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState
     {
-        $title = trans('trama::table.empty_state.title');
-
-        return $emptyState->title(is_string($title) ? $title : 'No records found.');
+        return $emptyState->title(Texts::of('trama::table.empty_state.title'));
     }
 }

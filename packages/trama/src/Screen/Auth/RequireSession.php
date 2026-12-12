@@ -11,6 +11,7 @@ use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 use Trama\Instantiator;
 use Trama\Screen\Panel\Panel;
+use Trama\Screen\Panel\PanelRoutes;
 
 /**
  * The middleware that requires a session: with nobody signed in, it sends the
@@ -46,9 +47,9 @@ final readonly class RequireSession
             return $next($request);
         }
 
-        $panelClass = $request->route('panelClass');
+        $panelClass = PanelRoutes::panelClassOf($request);
 
-        if (! is_string($panelClass) || ! is_subclass_of($panelClass, Panel::class)) {
+        if ($panelClass === null) {
             throw new LogicException('RequireSession guards a page of a panel. Name it in middleware() of the panel, of a resource, or on a route of one of them.');
         }
 

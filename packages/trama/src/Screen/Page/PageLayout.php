@@ -7,6 +7,7 @@ namespace Trama\Screen\Page;
 use Closure;
 use Illuminate\Contracts\Support\Htmlable;
 use LogicException;
+use Trama\Data\Names;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Block\GridBlock;
@@ -245,7 +246,7 @@ final readonly class PageLayout
     private static function notAPieceOfADisplay(string $pageClass, mixed $item): LogicException
     {
         if ($item instanceof PieceBlock) {
-            $kind = strtolower((string) preg_replace('/Block$/', '', substr((string) strrchr('\\'.$item::class, '\\'), 1)));
+            $kind = strtolower(Names::shortClass($item::class, 'Block'));
 
             return new LogicException("A display of the page [{$pageClass}] holds a {$kind}, a piece of a page. Inside a display, grids and sections hold the pieces of the display: place the {$kind} on the page, beside the display.");
         }

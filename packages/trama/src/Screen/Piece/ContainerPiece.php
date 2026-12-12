@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Piece;
 
-use Illuminate\Contracts\Support\Htmlable;
 use LogicException;
+use Trama\Answered;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Block\ComesWithPage;
 use Trama\Screen\ByScreen;
@@ -144,11 +144,7 @@ final readonly class ContainerPiece extends Block implements Piece
             }
 
             if (! $item instanceof Piece) {
-                $kind = match (true) {
-                    is_string($item) => 'a string',
-                    $item instanceof Htmlable => 'HTML (an Htmlable)',
-                    default => 'a '.get_debug_type($item),
-                };
+                $kind = Answered::describe($item);
 
                 throw new LogicException("A {$this->name()} of a cell has, at position {$position}, {$kind}, which is not a piece. In a cell, a row and a stack hold pieces only: write \$cell->text(...) for a text.");
             }

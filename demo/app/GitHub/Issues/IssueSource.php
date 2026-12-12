@@ -25,6 +25,9 @@ use Trama\Data\Payload;
  */
 final class IssueSource extends ApiSource
 {
+    /** The repository the list being read is of, when one was chosen: its issues do not repeat it. */
+    private ?string $repository = null;
+
     protected function apiContract(): string
     {
         return GitHubApiContract::class;
@@ -77,7 +80,13 @@ final class IssueSource extends ApiSource
             }
         }
 
-        return parent::list($criteria->withFilters($filters));
+        $this->repository = isset($filters['repository']) && is_string($filters['repository']) ? $filters['repository'] : null;
+
+        try {
+            return parent::list($criteria->withFilters($filters));
+        } finally {
+            $this->repository = null;
+        }
     }
 
     protected function toModel(Payload $payload): Issue

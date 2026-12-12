@@ -6,9 +6,11 @@ namespace Trama\Screen\Panel;
 
 use Closure;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use LogicException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Trama\Data\Session;
 use Trama\Instantiator;
 use Trama\Screen\Auth\RedirectAuthenticator;
@@ -39,6 +41,9 @@ final readonly class PanelRoutes
 {
     /** The name, in the defaults of a route, of the page it opens. */
     public const string PAGE = 'pageClass';
+
+    /** The name, in the defaults of a route, of the panel it belongs to. */
+    public const string PANEL = 'panelClass';
 
     /** The name, in the action of a route, of the middleware the panel, the resource and the route declared for it. */
     public const string MIDDLEWARE = 'trama_middleware';
@@ -90,11 +95,11 @@ final readonly class PanelRoutes
                 // exists, because the panel is named after it.
                 $home = $this->router
                     ->get('/', PageController::class)
-                    ->defaults('panelClass', $panelClass)
-                    ->name("trama.{$key}.home");
+                    ->defaults(self::PANEL, $panelClass)
+                    ->name(self::named($key, 'home'));
 
                 foreach ($pages as $path => $page) {
-                    $route = $path === '' ? $home : $this->router->get((string) $path, PageController::class)->defaults('panelClass', $panelClass);
+                    $route = $path === '' ? $home : $this->router->get((string) $path, PageController::class)->defaults(self::PANEL, $panelClass);
 
                     $this->guard($route->defaults(self::PAGE, $page['page']), $page['middleware'], $page['places'], $watched);
                 }
@@ -102,32 +107,32 @@ final readonly class PanelRoutes
                 if ($panel->authenticator() !== null) {
                     $this->router
                         ->get('login', [LoginController::class, 'show'])
-                        ->defaults('panelClass', $panelClass)
-                        ->name("trama.{$key}.login");
+                        ->defaults(self::PANEL, $panelClass)
+                        ->name(self::named($key, 'login'));
 
                     // How the person signs in decides the routes: a form is sent,
                     // or the person leaves and comes back.
                     if (is_a($panel->authenticator(), RedirectAuthenticator::class, true)) {
                         $this->router
                             ->get('login/redirect', [LoginController::class, 'leave'])
-                            ->defaults('panelClass', $panelClass)
-                            ->name("trama.{$key}.login.leave");
+                            ->defaults(self::PANEL, $panelClass)
+                            ->name(self::named($key, 'login.leave'));
 
                         $this->router
                             ->get('login/callback', [LoginController::class, 'callback'])
-                            ->defaults('panelClass', $panelClass)
-                            ->name("trama.{$key}.login.callback");
+                            ->defaults(self::PANEL, $panelClass)
+                            ->name(self::named($key, 'login.callback'));
                     } else {
                         $this->router
                             ->post('login', [LoginController::class, 'send'])
-                            ->defaults('panelClass', $panelClass)
-                            ->name("trama.{$key}.login.send");
+                            ->defaults(self::PANEL, $panelClass)
+                            ->name(self::named($key, 'login.send'));
                     }
 
                     $this->router
                         ->post('logout', LogoutController::class)
-                        ->defaults('panelClass', $panelClass)
-                        ->name("trama.{$key}.logout");
+                        ->defaults(self::PANEL, $panelClass)
+                        ->name(self::named($key, 'logout'));
                 }
 
                 // Every component in its states, for whoever builds a panel. Not for production.
@@ -137,8 +142,8 @@ final readonly class PanelRoutes
                         $this->router
                             ->get('_trama/gallery/{story?}', GalleryController::class)
                             ->where('story', '[a-z0-9-]+')
-                            ->defaults('panelClass', $panelClass)
-                            ->name("trama.{$key}.gallery"),
+                            ->defaults(self::PANEL, $panelClass)
+                            ->name(self::named($key, 'gallery')),
                         $panel->middleware(),
                         array_fill(0, count($panel->middleware()), 'panel'),
                         $watched,
@@ -149,13 +154,13 @@ final readonly class PanelRoutes
                     ->get('_trama/fonts/{index}', ThemeFontController::class)
                     ->whereNumber('index')
                     ->defaults('themeClass', $panel->theme())
-                    ->name("trama.{$key}.font");
+                    ->name(self::named($key, 'font'));
 
                 $this->router
                     ->get('_trama/logo/{version}', ThemeLogoController::class)
                     ->whereIn('version', ['light', 'dark'])
                     ->defaults('themeClass', $panel->theme())
-                    ->name("trama.{$key}.logo");
+                    ->name(self::named($key, 'logo'));
             });
     }
 
@@ -332,11 +337,11 @@ final readonly class PanelRoutes
     {
         // The router indexes names late, so the routes are read one by one.
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
-            if ($route->getName() !== "trama.{$key}.home") {
+            if ($route->getName() !== self::named($key, 'home')) {
                 continue;
             }
 
-            $other = $route->defaults['panelClass'] ?? null;
+            $other = $route->defaults[self::PANEL] ?? null;
 
             throw new LogicException(sprintf(
                 'The panels [%s] and [%s] have the same address [%s]. Every panel needs its own path().',
@@ -350,6 +355,42 @@ final readonly class PanelRoutes
     /**
      * The name of a panel in route names and CSS classes, taken from its address.
      */
+    /**
+     * The panel a request is for, as its route says, or null for a route
+     * that is not of a panel.
+     *
+     * @return ?class-string<Panel>
+     */
+    public static function panelClassOf(Request $request): ?string
+    {
+        $panelClass = $request->route(self::PANEL);
+
+        return is_string($panelClass) && is_subclass_of($panelClass, Panel::class) ? $panelClass : null;
+    }
+
+    /**
+     * The panel a request for a screen of Trama is for: a route that is not
+     * of a panel is not found.
+     *
+     * @return class-string<Panel>
+     */
+    public static function panelClassOrNotFound(Request $request): string
+    {
+        return self::panelClassOf($request) ?? throw new NotFoundHttpException;
+    }
+
+    /** The name of a route of a panel: "trama.shop.login" for the route "login" of the panel at /shop. */
+    public static function name(Panel $panel, string $route): string
+    {
+        return self::named(self::key($panel), $route);
+    }
+
+    /** The name of a route of the panel with this key. */
+    public static function named(string $key, string $route): string
+    {
+        return "trama.{$key}.{$route}";
+    }
+
     public static function key(Panel $panel): string
     {
         $key = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($panel->path())), '-');

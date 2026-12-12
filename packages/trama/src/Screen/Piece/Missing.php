@@ -7,6 +7,7 @@ namespace Trama\Screen\Piece;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\Service\StyleClasses;
+use Trama\Texts;
 
 /**
  * What a piece draws in the place of what is missing: a short dash, and for
@@ -51,8 +52,6 @@ final readonly class Missing
 
     private static function text(string $key): string
     {
-        $text = __("trama::display.{$key}");
-
-        return is_string($text) ? $text : $key;
+        return Texts::of("trama::display.{$key}");
     }
 }

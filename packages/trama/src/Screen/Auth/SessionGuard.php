@@ -112,7 +112,7 @@ final readonly class SessionGuard
      */
     public function loginUrl(Request $request, Panel $panel): string
     {
-        $login = $this->url->route('trama.'.PanelRoutes::key($panel).'.login');
+        $login = $this->url->route(PanelRoutes::name($panel, 'login'));
 
         return $request->isMethod('GET')
             ? $login.'?'.self::REDIRECT_TO.'='.rawurlencode($request->getRequestUri())
@@ -146,7 +146,7 @@ final readonly class SessionGuard
         }
 
         // Under the panel at the edge of a segment: "/admin" and "/admin/...", never "/administrator".
-        $panelPath = rtrim((string) parse_url($this->url->route('trama.'.PanelRoutes::key($panel).'.home'), PHP_URL_PATH), '/');
+        $panelPath = rtrim((string) parse_url($this->url->route(PanelRoutes::name($panel, 'home')), PHP_URL_PATH), '/');
 
         return $path === $panelPath || str_starts_with($path, $panelPath.'/') ? $asked : null;
     }

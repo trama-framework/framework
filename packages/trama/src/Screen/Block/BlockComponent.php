@@ -40,6 +40,7 @@ use Trama\Screen\Panel\PanelPages;
 use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Plugin\LedHere;
 use Trama\Screen\Plugin\PluginFooters;
+use Trama\Texts;
 
 /**
  * What every block is underneath: a component of its own, which knows its
@@ -415,9 +416,7 @@ abstract class BlockComponent extends Component
 
     private function text(string $key): string
     {
-        $text = $this->translator->get("trama::layout.block.{$key}");
-
-        return is_string($text) ? $text : $key;
+        return (new Texts($this->translator))->get("trama::layout.block.{$key}");
     }
 
     /** A middleware of the page refused this block: it says so, in its own place. */
@@ -488,7 +487,7 @@ abstract class BlockComponent extends Component
 
     private function isOfThePage(Route $route): bool
     {
-        return ($route->defaults[PanelRoutes::PAGE] ?? null) === $this->pageClass && ($route->defaults['panelClass'] ?? null) === $this->panelClass;
+        return ($route->defaults[PanelRoutes::PAGE] ?? null) === $this->pageClass && ($route->defaults[PanelRoutes::PANEL] ?? null) === $this->panelClass;
     }
 
     /**

@@ -33,7 +33,7 @@ final readonly class PanelPages
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
             $pageClass = $route->defaults[PanelRoutes::PAGE] ?? null;
 
-            if (($route->defaults['panelClass'] ?? null) !== $panelClass || ! is_string($pageClass) || ! is_subclass_of($pageClass, Page::class)) {
+            if (($route->defaults[PanelRoutes::PANEL] ?? null) !== $panelClass || ! is_string($pageClass) || ! is_subclass_of($pageClass, Page::class)) {
                 continue;
             }
 
@@ -54,7 +54,7 @@ final readonly class PanelPages
     public function route(string $panelClass, string $pageClass): ?Route
     {
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
-            if (($route->defaults['panelClass'] ?? null) === $panelClass && ($route->defaults[PanelRoutes::PAGE] ?? null) === $pageClass) {
+            if (($route->defaults[PanelRoutes::PANEL] ?? null) === $panelClass && ($route->defaults[PanelRoutes::PAGE] ?? null) === $pageClass) {
                 return $route;
             }
         }
@@ -73,7 +73,7 @@ final readonly class PanelPages
     public function routeAt(string $panelClass, string $pageClass, string $uri): ?Route
     {
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
-            if ($route->uri() === $uri && ($route->defaults['panelClass'] ?? null) === $panelClass && ($route->defaults[PanelRoutes::PAGE] ?? null) === $pageClass) {
+            if ($route->uri() === $uri && ($route->defaults[PanelRoutes::PANEL] ?? null) === $panelClass && ($route->defaults[PanelRoutes::PAGE] ?? null) === $pageClass) {
                 return $route;
             }
         }

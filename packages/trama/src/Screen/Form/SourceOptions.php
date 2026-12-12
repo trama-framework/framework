@@ -7,6 +7,7 @@ namespace Trama\Screen\Form;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Request;
 use LogicException;
+use Trama\Answered;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\Criteria;
@@ -18,6 +19,7 @@ use Trama\Data\Ref;
 use Trama\Data\Source;
 use Trama\Screen\Http\PerRequest;
 use Trama\Screen\Piece\Missing;
+use Trama\Texts;
 
 /**
  * Reads the options of a select from its source: one call, for the first
@@ -75,7 +77,7 @@ final readonly class SourceOptions
         }
 
         $select->optionsRead($options, $this->hasMore($answered->pagination, count($answered->items))
-            ? str_replace(':count', (string) count($options), $this->text('first_ones'))
+            ? (new Texts($this->translator))->get('trama::fields.select.first_ones', ['count' => (string) count($options)])
             : null);
     }
 
@@ -120,7 +122,7 @@ final readonly class SourceOptions
         $label = $format($record);
 
         if ($label !== null && ! is_string($label)) {
-            throw new LogicException("The select [{$select->name}] has a format whose function answered something that is not a text or null: a ".get_debug_type($label).'.');
+            throw Answered::refusal("The select [{$select->name}] has a format whose function", 'a text or null', $label);
         }
 
         return $label === null || $label === '' ? Missing::dash() : $label;
@@ -128,8 +130,6 @@ final readonly class SourceOptions
 
     private function text(string $key): string
     {
-        $text = $this->translator->get("trama::fields.select.{$key}");
-
-        return is_string($text) ? $text : $key;
+        return (new Texts($this->translator))->get("trama::fields.select.{$key}");
     }
 }

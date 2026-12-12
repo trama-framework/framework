@@ -154,8 +154,7 @@ final readonly class TableAddress
      */
     private function nameOf(string $tableClass): string
     {
-        $short = substr((string) strrchr('\\'.$tableClass, '\\'), 1);
-        $name = Names::toSnakeCase(str_ends_with($short, 'Table') && $short !== 'Table' ? substr($short, 0, -5) : $short);
+        $name = Names::toSnakeCase(Names::shortClass($tableClass, 'Table'));
 
         // An anonymous class, or a name with anything an address would have to encode.
         return (string) preg_replace('/[^a-z0-9_]+/', '', $name);

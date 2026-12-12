@@ -9,6 +9,7 @@ use Trama\Screen\Part\AffixStyle;
 use Trama\Screen\Part\HasLabel;
 use Trama\Screen\Part\HintStyle;
 use Trama\Screen\Part\Label;
+use Trama\Screen\Part\LabelFromItsName;
 use Trama\Screen\Part\Styled;
 
 /**
@@ -19,6 +20,7 @@ use Trama\Screen\Part\Styled;
 abstract class Field
 {
     use HasLabel;
+    use LabelFromItsName;
 
     private ?Label $label = null;
 
@@ -144,33 +146,6 @@ abstract class Field
     public function disabled(): static
     {
         return clone ($this, ['disabled' => true]);
-    }
-
-    /**
-     * The label given to the field, or one made from its name:
-     * "billingAddress.zipCode" becomes "Zip code".
-     */
-    final public function resolvedLabel(): string
-    {
-        return $this->resolvedLabelPart()->text;
-    }
-
-    /**
-     * The label with its style: the one given with label(), or one made from
-     * its name.
-     *
-     * @internal
-     */
-    final public function resolvedLabelPart(): Label
-    {
-        if ($this->label !== null) {
-            return $this->label;
-        }
-
-        $property = substr((string) strrchr('.'.$this->name, '.'), 1);
-        $words = strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])|[_-]+/', ' ', $property));
-
-        return new Label(ucfirst(trim($words)));
     }
 
     /**

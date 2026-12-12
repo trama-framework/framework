@@ -6,6 +6,7 @@ namespace Trama\Record;
 
 use Illuminate\Http\Request;
 use Psr\Log\LoggerInterface;
+use Trama\Data\Names;
 use Trama\Data\Session;
 
 /**
@@ -162,7 +163,7 @@ final class Recording
             'method' => $call->method,
             'path' => $call->path,
             'status' => $call->status,
-            'exception' => substr((string) strrchr('\\'.$exception, '\\'), 1),
+            'exception' => Names::shortClass($exception),
             'message' => $call->problem ?? '',
         ]);
     }

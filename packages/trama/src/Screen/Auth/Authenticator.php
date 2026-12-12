@@ -14,6 +14,7 @@ use Trama\Data\Environment;
 use Trama\Data\Session;
 use Trama\Record\NotedCall;
 use Trama\Record\Recording;
+use Trama\Texts;
 
 /**
  * What signs people into a panel. A panel names its authenticator in
@@ -99,9 +100,7 @@ abstract class Authenticator
     /** A text of Trama about a call that failed: "failed" or "unreachable". */
     final protected function message(string $name): string
     {
-        $message = $this->translator->get("trama::api.{$name}");
-
-        return is_string($message) ? $message : '';
+        return (new Texts($this->translator))->get("trama::api.{$name}");
     }
 
     /**

@@ -7,6 +7,7 @@ namespace Trama\Screen\Debug;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Routing\Router;
 use Trama\Data\CursorPagination;
+use Trama\Data\Names;
 use Trama\Data\Pagination;
 use Trama\Data\User;
 use Trama\Instantiator;
@@ -105,7 +106,7 @@ final readonly class DebugEntries
         return new DebugEntryViewData(
             title: $record->block === null
                 ? $request
-                : 'Update of '.$this->short($record->block).($asked === null ? '' : ': '.$asked),
+                : 'Update of '.Names::shortClass($record->block).($asked === null ? '' : ': '.$asked),
             summary: $this->milliseconds($record->durationMs).', '.$calls.($calls === 1 ? ' API call' : ' API calls'),
             facts: $facts,
             tables: [
@@ -237,7 +238,7 @@ final readonly class DebugEntries
         }
 
         $cells = [
-            $this->short($call->source),
+            Names::shortClass($call->source),
             $call->method,
             $this->pathOf($call),
             $call->status === 0 ? 'No answer' : (string) $call->status,
@@ -369,7 +370,7 @@ final readonly class DebugEntries
             'Blocks',
             ['Block', 'Time', 'API calls'],
             array_map(fn (BlockRun $block): DebugRowViewData => new DebugRowViewData([
-                $this->short($block->block),
+                Names::shortClass($block->block),
                 $this->milliseconds($block->durationMs),
                 $block->apiCalls === [] ? 'None' : implode(', ', array_map(
                     fn (ApiCall $call): string => "{$call->method} {$this->pathOf($call)} ".($call->status === 0 ? 'No answer' : (string) $call->status),
@@ -423,7 +424,7 @@ final readonly class DebugEntries
 
         foreach ($record->middleware as $step) {
             if ($step->answer instanceof Redirected) {
-                return "Sent to {$record->end->to} by the middleware {$this->short($step->name)}";
+                return "Sent to {$record->end->to} by the middleware ".Names::shortClass($step->name);
             }
 
             if ($step->answer instanceof Unknown) {
@@ -466,7 +467,7 @@ final readonly class DebugEntries
             return null;
         }
 
-        $route = 'trama.'.PanelRoutes::key($this->instantiator->make($record->panelClass)).'.gallery';
+        $route = PanelRoutes::name($this->instantiator->make($record->panelClass), 'gallery');
 
         return $this->router->has($route) ? $this->url->route($route) : null;
     }
@@ -474,14 +475,6 @@ final readonly class DebugEntries
     private function milliseconds(float $milliseconds): string
     {
         return number_format($milliseconds, 1).' ms';
-    }
-
-    /** The name of a class without its namespace. */
-    private function short(string $class): string
-    {
-        $cut = strrchr($class, '\\');
-
-        return $cut === false ? $class : substr($cut, 1);
     }
 
     /** The email of who is signed in, or the username when the API gave no email. */

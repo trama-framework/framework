@@ -49,9 +49,9 @@ final readonly class FindsTheSession
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $panelClass = $request->route('panelClass');
+        $panelClass = PanelRoutes::panelClassOf($request);
 
-        if (! is_string($panelClass) || ! is_subclass_of($panelClass, Panel::class)) {
+        if ($panelClass === null) {
             return $next($request);
         }
 

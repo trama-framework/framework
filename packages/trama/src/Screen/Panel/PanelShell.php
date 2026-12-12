@@ -37,7 +37,7 @@ final readonly class PanelShell
         $fontUrls = [];
 
         foreach ($theme->fontFiles() as $index => $fontFile) {
-            $fontUrls[] = $this->url->route("trama.{$key}.font", ['index' => $index, 'v' => $this->version($fontFile->path)]);
+            $fontUrls[] = $this->url->route(PanelRoutes::named($key, 'font'), ['index' => $index, 'v' => $this->version($fontFile->path)]);
         }
 
         $logo = $theme->logo();
@@ -45,14 +45,14 @@ final readonly class PanelShell
         return new PanelShellData(
             panelKey: $key,
             panelName: $panel->name(),
-            homeUrl: $this->url->route("trama.{$key}.home"),
+            homeUrl: $this->url->route(PanelRoutes::named($key, 'home')),
             pageTitle: $pageTitle,
             logoUrl: $logo === null
                 ? null
-                : $this->url->route("trama.{$key}.logo", ['version' => 'light', 'v' => $this->version($logo->light)]),
+                : $this->url->route(PanelRoutes::named($key, 'logo'), ['version' => 'light', 'v' => $this->version($logo->light)]),
             darkLogoUrl: $logo?->dark === null
                 ? null
-                : $this->url->route("trama.{$key}.logo", ['version' => 'dark', 'v' => $this->version($logo->dark)]),
+                : $this->url->route(PanelRoutes::named($key, 'logo'), ['version' => 'dark', 'v' => $this->version($logo->dark)]),
             logoHeight: $logo->height ?? '1.5rem',
             themeCss: $this->stylesheet->css($theme, $fontUrls),
             darkMode: $theme->darkMode(),
@@ -65,7 +65,7 @@ final readonly class PanelShell
             userName: $session?->user->name,
             // Under the name, the email; the username when the API gave no email.
             userEmail: $session === null ? null : $session->user->email ?? $session->user->username,
-            logoutUrl: $session === null ? null : $this->url->route("trama.{$key}.logout"),
+            logoutUrl: $session === null ? null : $this->url->route(PanelRoutes::named($key, 'logout')),
         );
     }
 

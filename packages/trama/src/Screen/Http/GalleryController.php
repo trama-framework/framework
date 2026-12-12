@@ -39,17 +39,13 @@ final readonly class GalleryController
 
     public function __invoke(Request $request): View|RedirectResponse
     {
-        $panelClass = $request->route('panelClass');
-
-        if (! is_string($panelClass) || ! is_a($panelClass, Panel::class, true)) {
-            throw new NotFoundHttpException;
-        }
+        $panelClass = PanelRoutes::panelClassOrNotFound($request);
 
         // Every middleware of the panel let the request through.
         Progress::of($request)?->arrived();
 
         $panel = $this->instantiator->make($panelClass);
-        $route = 'trama.'.PanelRoutes::key($panel).'.gallery';
+        $route = PanelRoutes::name($panel, 'gallery');
         $slug = $request->route('story');
 
         if (! is_string($slug)) {

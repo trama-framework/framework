@@ -6,6 +6,7 @@ namespace Trama\Screen\Form;
 
 use Closure;
 use LogicException;
+use Trama\Texts;
 
 /**
  * A choice of one option from a list: a fixed one, written in the code, or
@@ -259,9 +260,7 @@ class SelectField extends Field
 
     private static function text(string $key): string
     {
-        $text = trans("trama::fields.select.{$key}");
-
-        return is_string($text) ? $text : $key;
+        return Texts::of("trama::fields.select.{$key}");
     }
 
     /**

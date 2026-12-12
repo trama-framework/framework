@@ -18,6 +18,7 @@ use Trama\Record\ApiCall;
 use Trama\Record\ListAnswer;
 use Trama\Record\RecordAnswer;
 use Trama\Record\Recording;
+use Trama\Texts;
 
 /**
  * The tool a source talks to its API with. The address, the timeout, the
@@ -363,8 +364,6 @@ final readonly class Api
     /** What is shown when the API gave no message of its own. */
     private function message(string $name): string
     {
-        $message = $this->translator->get("trama::api.{$name}");
-
-        return is_string($message) ? $message : '';
+        return (new Texts($this->translator))->get("trama::api.{$name}");
     }
 }

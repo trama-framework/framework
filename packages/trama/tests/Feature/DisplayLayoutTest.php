@@ -158,11 +158,11 @@ it('refuses, inside a display, grids and sections that make no sense, as on a pa
 })->with([
     'a span wider than the grid' => [
         fn ($block, $display): array => [$display->grid([$display->text('Ada')->span(4)->label('Name'), $display->text('1')->label('Id')])->columns(3, from: Screen::Small)],
-        'The page [{page}] has a piece of a grid that takes 4 columns, and the grid has at most 3. A piece takes from 1 column to the most the grid has: write ->span(3) or fewer, or give the grid more columns.',
+        'A display of the page [{page}] has a piece of a grid that takes 4 columns, and the grid has at most 3. A piece takes from 1 column to the most the grid has: write ->span(3) or fewer, or give the grid more columns.',
     ],
     'a grid with nothing' => [
         fn ($block, $display): array => [$display->grid([])],
-        'The page [{page}] has a grid with no piece. A grid places at least one piece.',
+        'A display of the page [{page}] has a grid with no piece. A grid places at least one piece.',
     ],
     'a section with nothing' => [
         fn ($block, $display): array => [$block->section([])->title('Empty')],

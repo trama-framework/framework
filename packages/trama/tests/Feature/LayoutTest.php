@@ -174,9 +174,9 @@ it('keeps the names of every block when it is wrapped in a grid and sections: it
 
     expect(namesOfTheBlocks($wrapped))->toBe(namesOfTheBlocks($flat))
         ->and(namesOfTheBlocks($flat))->toBe([
-            ['name' => 'trama-table-block', 'tableClass' => CustomerTable::class, 'addressPrefix' => ''],
+            ['name' => 'trama-table-block', 'position' => 0, 'addressPrefix' => ''],
             ['name' => 'trama-display-block', 'position' => 1],
-            ['name' => 'trama-table-block', 'tableClass' => EventTable::class, 'addressPrefix' => 'event_'],
+            ['name' => 'trama-table-block', 'position' => 2, 'addressPrefix' => 'event_'],
         ]);
 
     preg_match_all('/wire:key="([^"]+)"/', $flat, $flatKeys);

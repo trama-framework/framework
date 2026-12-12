@@ -165,7 +165,7 @@ final readonly class PageLayout
 
         foreach ($items as $item) {
             if ($item instanceof GridBlock) {
-                $this->checkGrid($item, "The page [{$pageClass}]", $inDisplay ? 'piece' : 'block');
+                $this->checkGrid($item, $where, $inDisplay ? 'piece' : 'block');
                 $this->walk($item->items, $pageClass, $inDisplay, $withPage || $item->comesWithPage, $leaves);
 
                 continue;

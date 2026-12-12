@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
-use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Screen;
@@ -184,17 +183,15 @@ it('gives the vertical alignment of a grid, a section, a display and a table fro
         ->and(classesOf($html, 'fi-ta')[0])->toBe('fi-ta trama-large-vertical-align-bottom');
 });
 
-it('keeps of the alignment a table is mounted with only the classes of an alignment', function (string $handed, string $kept): void {
+it('takes the alignment of a table from its block in the page, and keeps none of it in its state', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [$block->table(CustomerTable::class)->verticalAlignment(VerticalAlignment::Center, from: Screen::Medium)]);
 
-    // What a page mounts the table with: the classes of its alignment.
-    expect((string) $this->get('/layout/any')->assertOk()->getContent())->toContain('trama-medium-vertical-align-center');
+    $html = (string) $this->get('/layout/any')->assertOk()->getContent();
+    preg_match('/wire:snapshot="([^"]+)"/', $html, $found);
+    $state = json_decode(html_entity_decode($found[1], ENT_QUOTES), true, flags: JSON_THROW_ON_ERROR)['data'];
 
-    // What it keeps of what it is handed, whatever was handed.
-    expect((new ReflectionMethod(TableBlockComponent::class, 'alignmentNamed'))->invoke(null, $handed))->toBe($kept);
-})->with([
-    'the classes of an alignment' => ['trama-vertical-align-bottom  trama-large-vertical-align-top', 'trama-vertical-align-bottom trama-large-vertical-align-top'],
-    'nothing' => ['', ''],
-    'another class beside them' => ['trama-vertical-align-center evil', ''],
-    'a word' => ['center', ''],
-]);
+    // Drawn as its block says; its state keeps its place in the page, nothing a browser could hand it instead.
+    expect($html)->toContain('trama-medium-vertical-align-center')
+        ->and($state)->toHaveKey('position')
+        ->not->toHaveKey('verticalAlignment');
+});

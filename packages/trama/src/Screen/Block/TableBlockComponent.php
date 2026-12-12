@@ -24,7 +24,7 @@ use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Form\TextField;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Panel\Panel;
-use Trama\Screen\Part\TitleViewData;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Size;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
@@ -72,10 +72,6 @@ final class TableBlockComponent extends BlockComponent
     /** The event that tells the browser what the address of the page has to say for this table. */
     public const string ADDRESS_EVENT = 'trama-table-address';
 
-    /** @var class-string<Table>|'' */
-    #[Locked]
-    public string $tableClass = '';
-
     /** What comes before the names this table uses in the address: nothing for the first table of a page. */
     #[Locked]
     public string $addressPrefix = '';
@@ -102,32 +98,6 @@ final class TableBlockComponent extends BlockComponent
      */
     #[Locked]
     public bool $cursorIsFromTheAddress = false;
-
-    /**
-     * The title in the head of the frame of the table, as its block says, or
-     * null for none: its text, its icon drawn and its description.
-     *
-     * @var ?array{text: string, icon: string, description: ?string, classes: string}
-     */
-    #[Locked]
-    public ?array $title = null;
-
-    /**
-     * The source of the record its rows are of, when its block says one with
-     * parent(), or null.
-     *
-     * @var ?class-string<Source<Model>>
-     */
-    #[Locked]
-    public ?string $parentSource = null;
-
-    /** The id of that record. */
-    #[Locked]
-    public ?string $parentId = null;
-
-    /** Where what the table holds stands in the height its frame has left, as the classes of each screen; none at the top. Its block says it. */
-    #[Locked]
-    public string $verticalAlignment = '';
 
     /** The size of a page the person chose, or null for the size the table gives. */
     #[Locked]
@@ -167,29 +137,32 @@ final class TableBlockComponent extends BlockComponent
     /**
      * @param  class-string<Panel>  $panelClass
      * @param  class-string<Page>  $pageClass
-     * @param  class-string<Table>  $tableClass
+     * @param  int  $position  its place among the blocks of its page that draw something
      * @param  string  $pageRoute  for a table that loads apart, the route its page was drawn on
      * @param  ?array<array-key, mixed>  $query  for a table that loads apart, the query of the address its page opened with; it is checked as any address is
-     * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left, as its block says
-     * @param  ?array<array-key, mixed>  $title  the title in the head of its frame, its text, its icon drawn and its description, or null for none
      * @param  array<array-key, mixed>  $routeValues  the values of the address of the page, by their names
      * @param  string  $reference  the key of the reference it shares with other blocks, or the empty text
      * @param  bool  $waiting  whether it waits, as its skeleton, for its reference to be seen
-     * @param  ?string  $parentSource  the source of the record its rows are of, from parent()
-     * @param  ?string  $parentId  the id of that record
      */
-    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, string $verticalAlignment = '', ?array $title = null, array $routeValues = [], string $reference = '', bool $waiting = false, ?string $parentSource = null, ?string $parentId = null): void
+    public function mount(string $panelClass, string $pageClass, int $position, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, array $routeValues = [], string $reference = '', bool $waiting = false): void
     {
-        $this->parentSource = $parentSource !== null && is_subclass_of($parentSource, Source::class) ? $parentSource : null;
-        $this->parentId = $parentId;
-        $this->title = TitleViewData::fromArray($title)?->toArray();
-        $this->tableClass = $tableClass;
         $this->addressPrefix = $addressPrefix;
-        $this->verticalAlignment = self::alignmentNamed($verticalAlignment);
 
-        $this->enter($panelClass, $pageClass, $pageRoute, $routeValues, $reference, $waiting);
+        $this->enter($panelClass, $pageClass, $position, $pageRoute, $routeValues, $reference, $waiting);
 
         $this->show($this->address()->of($query ?? $this->queryOfThePage(), $addressPrefix));
+    }
+
+    /** The table block this component draws, asked of its page: the table, its title, where what it holds stands, its parent. */
+    private function block(): TableBlock
+    {
+        $block = $this->blockOfThePage();
+
+        if (! $block instanceof TableBlock) {
+            throw new LogicException("The page [{$this->pageClass}] has no table at the place [{$this->position}] of its blocks any more.");
+        }
+
+        return $block;
     }
 
     /**
@@ -227,35 +200,13 @@ final class TableBlockComponent extends BlockComponent
     }
 
     /**
-     * The classes of where what the table holds stands in its height, from
-     * what was handed: only the classes of an alignment, on every screen or
-     * from one, and none for anything else.
-     */
-    private static function alignmentNamed(string $alignment): string
-    {
-        $classes = preg_split('/\s+/', trim($alignment)) ?: [];
-
-        foreach ($classes as $class) {
-            if (preg_match('/^trama-(?:(?:small|medium|large|extra-large)-)?vertical-align-(?:top|center|bottom)$/', $class) !== 1) {
-                return '';
-            }
-        }
-
-        return implode(' ', $classes);
-    }
-
-    /**
      * The real header of the table, the labels of its filters, and grey rows
      * as many as a page of it has. Nothing is asked of its source, the
      * options of a select included.
      */
     protected function skeleton(array $params, string $loading): View
     {
-        $tableClass = $params['tableClass'] ?? null;
-        $this->tableClass = is_string($tableClass) && is_subclass_of($tableClass, Table::class) ? $tableClass : '';
-
         $pagination = $this->config()->pagination;
-        $alignment = $params['verticalAlignment'] ?? '';
 
         return $this->tables->skeleton(
             columns: $this->columns(),
@@ -266,17 +217,12 @@ final class TableBlockComponent extends BlockComponent
             // "Apply" always, when the filters apply on it. "Clear" alone, under filters that apply as they change, depends on values the skeleton does not read.
             actions: ! $this->config()->filters->appliesOnChange(),
             loading: $loading,
-            title: TitleViewData::fromArray($params['title'] ?? null),
-            verticalAlignment: is_string($alignment) ? self::alignmentNamed($alignment) : '',
+            title: $this->block()->title?->viewData(),
+            verticalAlignment: StyleClasses::verticalAlignment($this->block()->verticalAlignment),
             // The arrow of the order the list will be in, as the address said it, or the one it starts in.
             sortedBy: $this->sortedBy ?? $this->startingOrder()[0] ?? null,
             sortDirection: ($this->sortedBy !== null ? $this->sortedDescending : ($this->startingOrder()[1] ?? false)) ? SortDirection::Descending : SortDirection::Ascending,
         );
-    }
-
-    protected function skeletonParams(): array
-    {
-        return ['tableClass' => $this->tableClass, 'title' => $this->title, 'verticalAlignment' => $this->verticalAlignment];
     }
 
     /** Shows a numbered page. What is not a page number changes nothing, and neither does anything for a table with no controls of its pages. */
@@ -407,7 +353,7 @@ final class TableBlockComponent extends BlockComponent
     /** In the record, a table block is known by the table it shows. */
     protected function recordedAs(): string
     {
-        return $this->tableClass;
+        return $this->block()->tableClass;
     }
 
     protected function draw(): View
@@ -482,8 +428,8 @@ final class TableBlockComponent extends BlockComponent
             sizes: $config->pagination->resolvedSizes() === [] ? null : new PageSizesViewData($config->pagination->resolvedSizes(), $this->pageSize(), 'changeSize', $this->addressPrefix.'size'),
             addressPrefix: $this->addressPrefix,
             filters: $this->tableFilters()->viewData($this->declaredFilters(), $this->filters, $this->addressPrefix, 'applyFilters', [], $clear, $config->filters->appliesOnChange(), $config->filters->hasLabelsInside()),
-            verticalAlignment: $this->verticalAlignment,
-            title: TitleViewData::fromArray($this->title),
+            verticalAlignment: StyleClasses::verticalAlignment($this->block()->verticalAlignment),
+            title: $this->block()->title?->viewData(),
         );
     }
 
@@ -524,7 +470,7 @@ final class TableBlockComponent extends BlockComponent
 
         $criteria = new Criteria(
             // The record the rows are of, read once in this request for every block of its reference.
-            parentModel: $this->parentSource === null || $this->parentId === null ? null : $this->recordOf(new RecordReference($this->parentSource, $this->parentId)),
+            parentModel: $this->block()->parent === null ? null : $this->recordOf($this->block()->parent),
             filters: $this->tableFilters()->used($this->filters),
             orderBy: $orderBy,
             orderDir: $orderDir,
@@ -657,11 +603,13 @@ final class TableBlockComponent extends BlockComponent
 
     private function table(): Table
     {
-        if (! is_subclass_of($this->tableClass, Table::class)) {
-            throw new LogicException("The table block was given [{$this->tableClass}], and it does not extend Table.");
+        $tableClass = $this->block()->tableClass;
+
+        if (! is_subclass_of($tableClass, Table::class)) {
+            throw new LogicException("The table block was given [{$tableClass}], and it does not extend Table.");
         }
 
-        return $this->table ??= $this->make($this->tableClass);
+        return $this->table ??= $this->make($tableClass);
     }
 
     /**

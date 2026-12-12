@@ -351,8 +351,8 @@ it('asks the API only for the table that was clicked, on a page with two tables'
     $blocks = tableBlocksOf((string) $this->get('/tables/both')->getContent());
 
     expect($blocks)->toHaveCount(2)
-        ->and(stateOf($blocks[0]))->toMatchArray(['tableClass' => CustomerTable::class, 'addressPrefix' => ''])
-        ->and(stateOf($blocks[1]))->toMatchArray(['tableClass' => EventTable::class, 'addressPrefix' => 'event_']);
+        ->and(stateOf($blocks[0]))->toMatchArray(['position' => 0, 'addressPrefix' => ''])
+        ->and(stateOf($blocks[1]))->toMatchArray(['position' => 1, 'addressPrefix' => 'event_']);
 
     $calls = apiCallsFromHere();
     $response = clickOn($blocks[0], 'goToPage', '3')->assertOk();
@@ -702,7 +702,7 @@ it('keeps nothing of a record in its state after a page change and a sort', func
 
         // The filters are the one thing that is not a single value: the text of each, by its name. This table declares none.
         // The values of the address are text by name, and this page has none; a table of no reference waits for none.
-        expect($names)->toBe(['addressPrefix', 'cursor', 'cursorIsFromTheAddress', 'filters', 'page', 'pageClass', 'pageRoute', 'panelClass', 'parentId', 'parentSource', 'reference', 'routeValues', 'size', 'sortedBy', 'sortedDescending', 'tableClass', 'title', 'verticalAlignment', 'waiting'])
+        expect($names)->toBe(['addressPrefix', 'cursor', 'cursorIsFromTheAddress', 'filters', 'page', 'pageClass', 'pageRoute', 'panelClass', 'position', 'reference', 'routeValues', 'size', 'sortedBy', 'sortedDescending', 'waiting'])
             ->and($state['filters'])->toBe([[], ['s' => 'arr']])
             ->and($state['routeValues'])->toBe([[], ['s' => 'arr']])
             ->and(array_filter(array_diff_key($state, ['filters' => 0, 'routeValues' => 0]), static fn (mixed $value): bool => ! is_scalar($value) && $value !== null))->toBe([])
@@ -713,7 +713,7 @@ it('keeps nothing of a record in its state after a page change and a sort', func
         'panelClass' => TablesPanel::class,
         'pageClass' => CustomerListPage::class,
         'pageRoute' => 'tables/customers',
-        'tableClass' => CustomerTable::class,
+        'position' => 0,
         'addressPrefix' => '',
         'page' => 1,
         'cursor' => null,
@@ -722,10 +722,6 @@ it('keeps nothing of a record in its state after a page change and a sort', func
         'cursorIsFromTheAddress' => false,
         'filters' => [[], ['s' => 'arr']],
         'size' => null,
-        'title' => null,
-        'verticalAlignment' => '',
-        'parentSource' => null,
-        'parentId' => null,
         'routeValues' => [[], ['s' => 'arr']],
         'reference' => '',
         'waiting' => false,

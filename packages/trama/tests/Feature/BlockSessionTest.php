@@ -16,9 +16,7 @@ use Trama\Screen\Auth\PanelSessions;
 use Trama\Tests\Fixtures\Data\DemoApi;
 use Trama\Tests\Fixtures\Pages\CountingBlock;
 use Trama\Tests\Fixtures\Pages\CustomerListPage;
-use Trama\Tests\Fixtures\Pages\CustomerTable;
 use Trama\Tests\Fixtures\Pages\GroupListPage;
-use Trama\Tests\Fixtures\Pages\GroupTable;
 use Trama\Tests\Fixtures\Pages\OfficePanel;
 use Trama\Tests\Fixtures\Pages\ShopPanel;
 
@@ -223,24 +221,19 @@ it('keeps in the state of a table block the panel, the page, its route, the tabl
         'panelClass' => ShopPanel::class,
         'pageClass' => CustomerListPage::class,
         'pageRoute' => 'shop/customers',
-        'tableClass' => CustomerTable::class,
+        // Its place among the blocks of its page: the table, its title, its alignment and its parent are asked of the page by it.
+        'position' => 0,
         'addressPrefix' => '',
         'page' => 1,
         'cursor' => null,
         'sortedBy' => null,
         'sortedDescending' => false,
         'cursorIsFromTheAddress' => false,
-        // Where what the table holds stands in its frame, as its block says: at the top.
-        // The title of the table, as its block says: none.
-        'title' => null,
-        'verticalAlignment' => '',
         // The size of a page the person chose: none, the table gives it.
         'size' => null,
         // The value of each filter the table declares: this one declares none.
         'filters' => [[], ['s' => 'arr']],
-        // The record its rows are of, the values of the address, the reference it shares: none.
-        'parentSource' => null,
-        'parentId' => null,
+        // The values of the address, the reference it shares: none.
         'routeValues' => [[], ['s' => 'arr']],
         'reference' => '',
         'waiting' => false,
@@ -266,5 +259,5 @@ it('refuses a change of the panel, of the page, of its route or of the table sen
     'the panel' => ['panelClass', OfficePanel::class],
     'the page' => ['pageClass', GroupListPage::class],
     'the route' => ['pageRoute', 'shop/reports/groups'],
-    'the table' => ['tableClass', GroupTable::class],
+    'its place' => ['position', '1'],
 ]);

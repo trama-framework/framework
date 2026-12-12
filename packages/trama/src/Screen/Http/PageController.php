@@ -42,7 +42,6 @@ use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Plugin\PluginFooters;
-use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Table\TableAddress;
 use Trama\Screen\Table\TableConfigs;
 use Trama\Screen\Table\TableFilters;
@@ -216,12 +215,8 @@ final readonly class PageController
             parameters: [
                 'panelClass' => $panelClass,
                 'pageClass' => $pageClass,
-                'tableClass' => $block->tableClass,
+                'position' => $position,
                 'addressPrefix' => $addressPrefix,
-                ...($block->title === null ? [] : ['title' => $block->title->viewData()->toArray()]),
-                // Where what it holds stands in its frame, when the block says other than the top.
-                ...(StyleClasses::verticalAlignment($block->verticalAlignment) === '' ? [] : ['verticalAlignment' => StyleClasses::verticalAlignment($block->verticalAlignment)]),
-                ...($block->parent === null ? [] : ['parentSource' => $block->parent->sourceClass, 'parentId' => $block->parent->id]),
                 ...($block->comesWithPage ? $apart : [...$apart, 'query' => $request->query->all()]),
             ],
             key: "block-{$position}",

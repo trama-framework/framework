@@ -6,7 +6,6 @@ namespace Trama\Screen\Block;
 
 use Closure;
 use Illuminate\Contracts\View\View;
-use Livewire\Attributes\Locked;
 use LogicException;
 use ReflectionFunction;
 use Trama\Data\Api\NotFoundException;
@@ -14,7 +13,6 @@ use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Page\Page;
-use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateFactory;
@@ -34,10 +32,6 @@ final class DisplayBlockComponent extends BlockComponent
 {
     public const string NAME = 'trama-display-block';
 
-    /** Its place among the blocks of its page that draw something, counted depth first, the first being 0. */
-    #[Locked]
-    public int $position = 0;
-
     private DisplayRenderer $displays;
 
     private DisplayContent $content;
@@ -51,6 +45,7 @@ final class DisplayBlockComponent extends BlockComponent
     /**
      * @param  class-string<Panel>  $panelClass
      * @param  class-string<Page>  $pageClass
+     * @param  int  $position  its place among the blocks of its page that draw something
      * @param  string  $pageRoute  for a display that loads apart, the route its page was drawn on
      * @param  array<array-key, mixed>  $routeValues  the values of the address of the page, by their names
      * @param  string  $reference  the key of the reference it shares with other blocks, or the empty text
@@ -58,9 +53,7 @@ final class DisplayBlockComponent extends BlockComponent
      */
     public function mount(string $panelClass, string $pageClass, int $position, string $pageRoute = '', array $routeValues = [], string $reference = '', bool $waiting = false): void
     {
-        $this->position = $position;
-
-        $this->enter($panelClass, $pageClass, $pageRoute, $routeValues, $reference, $waiting);
+        $this->enter($panelClass, $pageClass, $position, $pageRoute, $routeValues, $reference, $waiting);
     }
 
     /**
@@ -69,17 +62,9 @@ final class DisplayBlockComponent extends BlockComponent
      */
     protected function skeleton(array $params, string $loading): View
     {
-        $position = $params['position'] ?? null;
-        $this->position = is_int($position) ? $position : 0;
-
         $block = $this->block();
 
         return $this->displays->skeleton($this->content->of(($block->values)(new DisplayFactory, null), $this->pageClass), $loading, $block);
-    }
-
-    protected function skeletonParams(): array
-    {
-        return ['position' => $this->position];
     }
 
     /**
@@ -149,15 +134,10 @@ final class DisplayBlockComponent extends BlockComponent
         return new LogicException("The page [{$pageClass}] has a display with no record(). A page has no record of its own yet: write ->record(SourceClass::class, \$id) on the display, to say which record it shows.");
     }
 
-    /** The display this block is, asked of its page again. */
+    /** The display this block is, asked of its page. */
     private function block(): DisplayBlock
     {
-        if (! is_subclass_of($this->pageClass, Page::class)) {
-            throw new LogicException('A display was started without the page it belongs to.');
-        }
-
-        $page = $this->make($this->pageClass);
-        $block = $this->make(PageLayout::class)->leaves($page->blocks(new BlockFactory, $this->context()), $this->pageClass)[$this->position] ?? null;
+        $block = $this->blockOfThePage();
 
         if (! $block instanceof DisplayBlock) {
             throw new LogicException("The page [{$this->pageClass}] has no display at the place [{$this->position}] of its blocks any more.");

@@ -35,6 +35,7 @@ use Trama\Screen\Auth\SessionGuard;
 use Trama\Screen\Debug\DebugSwitch;
 use Trama\Screen\Http\PerRequest;
 use Trama\Screen\Page\Page;
+use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelPages;
 use Trama\Screen\Panel\PanelRoutes;
@@ -132,6 +133,18 @@ abstract class BlockComponent extends Component
     /** Whether the block is drawn as its skeleton, waiting for its reference to be seen. */
     #[Locked]
     public bool $waiting = false;
+
+    /**
+     * Its place among the blocks of its page that draw something, counted
+     * depth first, the first being 0. The block is asked of its page by it,
+     * in every request: what the page wrote of it, a function among it, is
+     * never kept in the state.
+     */
+    #[Locked]
+    public int $position = 0;
+
+    /** The block of the page this component draws, asked of the page once in this request. */
+    private TableBlock|DisplayBlock|null $block = null;
 
     private ?Session $session = null;
 
@@ -247,7 +260,7 @@ abstract class BlockComponent extends Component
     {
         // Waiting for its reference: its skeleton, which, when it is seen, asks every block of the reference to load.
         if ($this->waiting) {
-            $skeleton = Utils::insertAttributesIntoHtmlRoot($this->skeleton($this->skeletonParams(), $this->text('loading'))->render(), [
+            $skeleton = Utils::insertAttributesIntoHtmlRoot($this->skeleton(['position' => $this->position, 'routeValues' => $this->routeValues], $this->text('loading'))->render(), [
                 'x-intersect.once' => 'Livewire.dispatch('.Js::from(self::referenceEvent($this->reference)).')',
             ]);
 
@@ -362,6 +375,9 @@ abstract class BlockComponent extends Component
 
         $this->panelClass = $panelClass;
         $this->pageClass = $pageClass;
+        $position = $params['position'] ?? null;
+        $this->position = is_int($position) ? $position : 0;
+        $this->routeValues = self::valuesOfTheAddress(is_array($params['routeValues'] ?? null) ? $params['routeValues'] : []);
 
         // The page is opening, and has passed its middleware: whoever it found is who the skeleton is drawn for.
         $this->session = $this->request->attributes->has(CurrentSession::FOUND) ? CurrentSession::from($this->request) : null;
@@ -370,22 +386,32 @@ abstract class BlockComponent extends Component
     }
 
     /**
-     * The skeleton of the block, drawn by placeholder().
+     * The skeleton of the block, drawn by placeholder(), and while it waits
+     * for its reference. Its place and the values of the address are set
+     * already: the block of the page is asked by them.
      *
-     * @param  array<array-key, mixed>  $params  what the block will be mounted with
+     * @param  array<array-key, mixed>  $params  what the block will be mounted with, or was
      */
     abstract protected function skeleton(array $params, string $loading): View;
 
     /**
-     * What the skeleton of a mounted block is drawn from, while it waits for
-     * its reference: the same as the parameters a block that loads apart
-     * gives its placeholder.
-     *
-     * @return array<string, mixed>
+     * The block of the page this component draws, at its place: asked of the
+     * page, with the values of the address, once in this request.
      */
-    protected function skeletonParams(): array
+    final protected function blockOfThePage(): TableBlock|DisplayBlock
     {
-        return [];
+        if ($this->block !== null) {
+            return $this->block;
+        }
+
+        if (! is_subclass_of($this->pageClass, Page::class)) {
+            throw new LogicException('A block was started without the page it belongs to.');
+        }
+
+        $page = $this->make($this->pageClass);
+
+        return $this->block = $this->make(PageLayout::class)->leaves($page->blocks(new BlockFactory, $this->context()), $this->pageClass)[$this->position]
+            ?? throw new LogicException("The page [{$this->pageClass}] has no block at the place [{$this->position}] of its blocks any more.");
     }
 
     private function text(string $key): string
@@ -410,13 +436,15 @@ abstract class BlockComponent extends Component
      *
      * @param  class-string<Panel>  $panelClass
      * @param  class-string<Page>  $pageClass
+     * @param  int  $position  its place among the blocks of its page that draw something
      * @param  string  $pageRoute  for a block that loads apart, the route its page was drawn on, kept signed in its skeleton; empty otherwise
      * @param  array<array-key, mixed>  $routeValues  the values of the address of the page, by their names
      * @param  string  $reference  the key of the reference it shares with other blocks, or the empty text
      * @param  bool  $waiting  whether it waits, as its skeleton, for its reference to be seen
      */
-    final protected function enter(string $panelClass, string $pageClass, string $pageRoute = '', array $routeValues = [], string $reference = '', bool $waiting = false): void
+    final protected function enter(string $panelClass, string $pageClass, int $position = 0, string $pageRoute = '', array $routeValues = [], string $reference = '', bool $waiting = false): void
     {
+        $this->position = $position;
         $this->routeValues = self::valuesOfTheAddress($routeValues);
         $this->reference = $reference;
         $this->waiting = $waiting;

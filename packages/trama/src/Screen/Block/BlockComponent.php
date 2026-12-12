@@ -18,7 +18,6 @@ use LogicException;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\ApiSource;
-use Trama\Data\Criteria;
 use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Session;
@@ -346,7 +345,7 @@ abstract class BlockComponent extends Component
     final protected function recordOf(RecordReference $reference): Model
     {
         /** @var Model */
-        return PerRequest::once($this->request, 'reference.'.$reference->key(), fn (): Model => $this->ask(fn (?Session $session): Model => $this->source($reference->sourceClass, $session)->find($reference->id, new Criteria)));
+        return PerRequest::once($this->request, $reference->readOnce(), fn (): Model => $this->ask(fn (?Session $session): Model => $reference->recordIn($this->source($reference->sourceClass, $session))));
     }
 
     /**

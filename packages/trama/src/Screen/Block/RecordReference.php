@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
+use Trama\Data\Criteria;
 use Trama\Data\Model;
 use Trama\Data\Source;
 
@@ -36,5 +37,28 @@ final readonly class RecordReference
     public function key(): string
     {
         return 'r'.substr(hash('sha256', $this->sourceClass.'|'.$this->id), 0, 16);
+    }
+
+    /**
+     * What a request keeps the record under, once read: every block of the
+     * reference reads it once, and a failure is kept too.
+     *
+     * @internal
+     */
+    public function readOnce(): string
+    {
+        return 'reference.'.$this->key();
+    }
+
+    /**
+     * The record, as its source finds it.
+     *
+     * @internal
+     *
+     * @param  Source<Model>  $source
+     */
+    public function recordIn(Source $source): Model
+    {
+        return $source->find($this->id, new Criteria);
     }
 }

@@ -9,8 +9,6 @@ use Illuminate\Contracts\View\View;
 use LogicException;
 use ReflectionFunction;
 use Trama\Data\Api\NotFoundException;
-use Trama\Screen\Display\DisplayContent;
-use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Panel\Panel;
@@ -34,12 +32,9 @@ final class DisplayBlockComponent extends BlockComponent
 
     private DisplayRenderer $displays;
 
-    private DisplayContent $content;
-
-    public function booted(DisplayRenderer $displays, DisplayContent $content): void
+    public function booted(DisplayRenderer $displays): void
     {
         $this->displays = $displays;
-        $this->content = $content;
     }
 
     /**
@@ -62,9 +57,7 @@ final class DisplayBlockComponent extends BlockComponent
      */
     protected function skeleton(array $params, string $loading): View
     {
-        $block = $this->block();
-
-        return $this->displays->skeleton($this->content->of(($block->values)(new DisplayFactory, null), $this->pageClass), $loading, $block);
+        return $this->displays->block($this->block(), null, $this->pageClass, $loading);
     }
 
     /**
@@ -110,7 +103,7 @@ final class DisplayBlockComponent extends BlockComponent
             return $this->empty($block->emptyState);
         }
 
-        return $this->displays->render($this->content->of(($block->values)(new DisplayFactory, $record), $this->pageClass), block: $block);
+        return $this->displays->block($block, $record, $this->pageClass);
     }
 
     /**

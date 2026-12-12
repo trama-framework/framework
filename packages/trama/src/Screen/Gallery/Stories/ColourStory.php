@@ -6,13 +6,13 @@ namespace Trama\Screen\Gallery\Stories;
 
 use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\Gallery\GalleryRow;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Size;
 use Trama\Screen\Table\CellFactory;
 use Trama\Screen\Table\ColumnFactory;
-use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\VerticalAlignment;
 
 /**
@@ -58,7 +58,6 @@ final class ColourStory extends Story
                     ['id' => 3, 'name' => 'good first issue', 'color' => '7057ff', 'description' => 'Good for newcomers'],
                     ['id' => 4, 'name' => 'no colour', 'color' => null, 'description' => 'A label whose colour is not known'],
                 ],
-                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
         ];
     }
@@ -66,13 +65,12 @@ final class ColourStory extends Story
     /**
      * A label of a tracker in a row with the swatch of its colour, or none for a label with no colour.
      *
-     * @param  array{name: string, color: ?string}  $row
      * @return list<Piece>
      */
-    private static function label(CellFactory $cell, array $row): array
+    private static function label(CellFactory $cell, GalleryRow $row): array
     {
         return [
-            $cell->row([$cell->swatch($row['color']), $cell->text($row['name'])])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
+            $cell->row([$cell->swatch($row->text('color')), $cell->text($row->text('name'))])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
         ];
     }
 }

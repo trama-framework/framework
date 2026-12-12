@@ -7,13 +7,13 @@ namespace Trama\Screen\Gallery\Stories;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Gallery\GalleryCity;
 use Trama\Screen\Gallery\GalleryPictures;
+use Trama\Screen\Gallery\GalleryRow;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Size;
 use Trama\Screen\Table\CellFactory;
 use Trama\Screen\Table\ColumnFactory;
-use Trama\Screen\Table\EmptyStateViewData;
 
 /**
  * @internal
@@ -57,7 +57,6 @@ final class ImageStory extends Story
                     ['id' => 1, 'name' => 'Loom of the north workshop', 'brand' => 'Acme', 'logo' => GalleryPictures::LOGO],
                     ['id' => 2, 'name' => 'Spare shuttle', 'brand' => 'Acme', 'logo' => null],
                 ],
-                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
         ];
     }
@@ -65,11 +64,10 @@ final class ImageStory extends Story
     /**
      * The logo of a brand, or its name where it has none.
      *
-     * @param  array{brand: string, logo: ?string}  $row
      * @return list<Piece>
      */
-    private static function brand(CellFactory $cell, array $row): array
+    private static function brand(CellFactory $cell, GalleryRow $row): array
     {
-        return [$row['logo'] === null ? $cell->text($row['brand']) : $cell->image($row['logo'], $row['brand'])->size(Size::Small)];
+        return [$row->text('logo') === null ? $cell->text($row->text('brand')) : $cell->image($row->text('logo'), $row->text('brand') ?? '')->size(Size::Small)];
     }
 }

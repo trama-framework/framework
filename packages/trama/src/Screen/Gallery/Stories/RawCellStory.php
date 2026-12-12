@@ -6,6 +6,7 @@ namespace Trama\Screen\Gallery\Stories;
 
 use Illuminate\Support\Str;
 use Trama\Screen\Color;
+use Trama\Screen\Gallery\GalleryRow;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Grammar;
@@ -14,7 +15,6 @@ use Trama\Screen\Piece\Piece;
 use Trama\Screen\Size;
 use Trama\Screen\Table\CellFactory;
 use Trama\Screen\Table\ColumnFactory;
-use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Weight;
 
 /**
@@ -47,7 +47,6 @@ final class RawCellStory extends Story
                     ['id' => 1, 'message' => 'Tighten the warp before weaving, so the thread no longer slips on long runs', 'repository' => 'acme/loom', 'committedAt' => '2026-12-04'],
                     ['id' => 2, 'message' => 'Write down the sizes of the looms', 'repository' => 'acme/notes', 'committedAt' => '2026-12-03'],
                 ],
-                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
             StoryCase::table(
                 'An icon, a text and code, side by side',
@@ -59,7 +58,6 @@ final class RawCellStory extends Story
                     ['id' => 1, 'name' => 'Format', 'passed' => true, 'command' => 'make format'],
                     ['id' => 2, 'name' => 'Check', 'passed' => false, 'command' => 'make check'],
                 ],
-                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
             StoryCase::table(
                 'A line across the cell, between a name and its notes',
@@ -71,7 +69,6 @@ final class RawCellStory extends Story
                     ['id' => 1, 'name' => 'Ada Lovelace', 'note' => 'Wants the loom delivered before the end of the month', 'city' => 'London'],
                     ['id' => 2, 'name' => 'Grace Hopper', 'note' => 'Asked for a second shuttle', 'city' => 'New York'],
                 ],
-                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
             StoryCase::table(
                 'A cell with no piece: a short dash',
@@ -83,7 +80,6 @@ final class RawCellStory extends Story
                     ['id' => 1, 'name' => 'Free the shuttle', 'labels' => [['name' => 'bug'], ['name' => 'loom']]],
                     ['id' => 2, 'name' => 'Try a wider warp', 'labels' => []],
                 ],
-                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
             StoryCase::tableSkeleton(
                 'While it loads',
@@ -99,62 +95,58 @@ final class RawCellStory extends Story
     /**
      * The message cut, and its repository as a badge on the line under it, between quotes.
      *
-     * @param  array{message: string, repository: string}  $commit
      * @return list<Piece>
      */
-    private static function commit(CellFactory $cell, array $commit): array
+    private static function commit(CellFactory $cell, GalleryRow $commit): array
     {
         return [
             $cell->text("'"),
-            $cell->text(Str::limit($commit['message'], 45)),
+            $cell->text(Str::limit($commit->text('message') ?? '', 45)),
             $cell->newLine(),
-            $cell->badge($commit['repository'], Color::Primary),
+            $cell->badge($commit->text('repository'), Color::Primary),
             $cell->text("'"),
         ];
     }
 
     /**
-     * @param  array{passed: bool, command: string}  $row
      * @return list<Piece>
      */
-    private static function check(CellFactory $cell, array $row): array
+    private static function check(CellFactory $cell, GalleryRow $row): array
     {
         return [
-            $cell->icon($row['passed'] ? Icon::CheckCircle : Icon::XCircle)->color($row['passed'] ? Color::Success : Color::Danger),
+            $cell->icon($row->isTrue('passed') ? Icon::CheckCircle : Icon::XCircle)->color($row->isTrue('passed') ? Color::Success : Color::Danger),
             $cell->text(' '),
-            $cell->text($row['passed'] ? 'Passed' : 'Failed')->weight(Weight::Medium),
+            $cell->text($row->isTrue('passed') ? 'Passed' : 'Failed')->weight(Weight::Medium),
             $cell->text(' on '),
-            $cell->code($row['command'])->grammar(Grammar::Shell),
+            $cell->code($row->text('command'))->grammar(Grammar::Shell),
         ];
     }
 
     /**
-     * @param  array{name: string, note: string}  $row
      * @return list<Piece>
      */
-    private static function nameAndNote(CellFactory $cell, array $row): array
+    private static function nameAndNote(CellFactory $cell, GalleryRow $row): array
     {
         return [
-            $cell->avatar(null, $row['name']),
+            $cell->avatar(null, $row->text('name') ?? ''),
             $cell->text(' '),
-            $cell->text($row['name'])->weight(Weight::Bold),
+            $cell->text($row->text('name'))->weight(Weight::Bold),
             $cell->separator()->spacing(Size::Small),
-            $cell->text($row['note'])->color(Color::Muted),
+            $cell->text($row->text('note'))->color(Color::Muted),
         ];
     }
 
     /**
      * Each label a badge, a space after it; none draws the short dash.
      *
-     * @param  array{labels: list<array{name: string}>}  $row
      * @return list<Piece>
      */
-    private static function labels(CellFactory $cell, array $row): array
+    private static function labels(CellFactory $cell, GalleryRow $row): array
     {
         $pieces = [];
 
-        foreach ($row['labels'] as $label) {
-            $pieces[] = $cell->badge($label['name'], Color::Info);
+        foreach ($row->texts('labels.*.name') as $label) {
+            $pieces[] = $cell->badge($label, Color::Info);
             $pieces[] = $cell->text(' ');
         }
 

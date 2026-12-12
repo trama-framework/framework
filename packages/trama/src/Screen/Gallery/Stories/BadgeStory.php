@@ -6,10 +6,10 @@ namespace Trama\Screen\Gallery\Stories;
 
 use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\Gallery\GalleryRow;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Table\ColumnFactory;
-use Trama\Screen\Table\EmptyStateViewData;
 
 /**
  * @internal
@@ -51,7 +51,7 @@ final class BadgeStory extends Story
                 'Each colour, in a column, by row',
                 fn () => [
                     $this->column->text('title'),
-                    $this->column->badge('state', fn (array $row): Color => match ($row['state']) {
+                    $this->column->badge('state', fn (GalleryRow $row): Color => match ($row->text('state')) {
                         'Open' => Color::Success,
                         'Draft' => Color::Muted,
                         'Closed' => Color::Danger,
@@ -71,7 +71,6 @@ final class BadgeStory extends Story
                     ['id' => 7, 'title' => 'Old thread', 'state' => 'Imported'],
                     ['id' => 8, 'title' => 'Nobody said', 'state' => null],
                 ],
-                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
         ];
     }

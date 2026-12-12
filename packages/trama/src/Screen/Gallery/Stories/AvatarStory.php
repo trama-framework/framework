@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Gallery\Stories;
 
 use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\Gallery\GalleryRow;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Piece\Piece;
@@ -12,7 +13,6 @@ use Trama\Screen\Shape;
 use Trama\Screen\Size;
 use Trama\Screen\Table\CellFactory;
 use Trama\Screen\Table\ColumnFactory;
-use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Weight;
 
 /**
@@ -76,7 +76,6 @@ final class AvatarStory extends Story
                     ['id' => 2, 'owner' => 'acme-ana', 'picture' => null, 'organisation' => false, 'name' => 'notes'],
                     ['id' => 3, 'owner' => 'acme-rui', 'picture' => self::BROKEN, 'organisation' => false, 'name' => 'shuttle'],
                 ],
-                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
         ];
     }
@@ -84,13 +83,12 @@ final class AvatarStory extends Story
     /**
      * The owner of a repository in a row with its avatar, rounded for an organisation.
      *
-     * @param  array{owner: string, picture: ?string, organisation: bool}  $row
      * @return list<Piece>
      */
-    private static function owner(CellFactory $cell, array $row): array
+    private static function owner(CellFactory $cell, GalleryRow $row): array
     {
         return [
-            $cell->row([$cell->avatar($row['picture'], $row['owner'], $row['organisation'] ? Shape::Rounded : Shape::Circle), $cell->text($row['owner'])])->gap(Size::Small),
+            $cell->row([$cell->avatar($row->text('picture'), $row->text('owner') ?? '', $row->isTrue('organisation') ? Shape::Rounded : Shape::Circle), $cell->text($row->text('owner'))])->gap(Size::Small),
         ];
     }
 }

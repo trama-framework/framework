@@ -9,8 +9,9 @@ use Trama\Screen\Gallery\GalleryCity;
 use Trama\Screen\Gallery\GalleryCitySource;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
+use Trama\Screen\Part\TitleStyle;
 use Trama\Screen\Table\ColumnFactory;
-use Trama\Screen\Table\EmptyStateViewData;
+use Trama\Screen\Table\EmptyStateFactory;
 
 /**
  * @internal
@@ -20,6 +21,7 @@ final class TableFiltersStory extends Story
     public function __construct(
         private ColumnFactory $column,
         private FieldFactory $field,
+        private EmptyStateFactory $emptyState,
     ) {}
 
     public function title(): string
@@ -40,7 +42,7 @@ final class TableFiltersStory extends Story
             $this->column->text('status'),
         ];
 
-        $empty = new EmptyStateViewData(title: 'No customers yet', description: 'Customers you create will show up here.');
+        $empty = $this->emptyState->title('No customers yet', fn (TitleStyle $title) => $title->description('Customers you create will show up here.'));
 
         return [
             StoryCase::filteredTable(

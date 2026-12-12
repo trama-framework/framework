@@ -6,6 +6,7 @@ namespace Trama\Screen\Gallery\Stories;
 
 use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\Gallery\GalleryRow;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\HorizontalAlignment;
@@ -14,7 +15,6 @@ use Trama\Screen\Screen;
 use Trama\Screen\Size;
 use Trama\Screen\Table\CellFactory;
 use Trama\Screen\Table\ColumnFactory;
-use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Weight;
 
@@ -98,21 +98,19 @@ final class RowAndStackStory extends Story
                     ['id' => 1, 'name' => 'Ada Lovelace', 'city' => 'London'],
                     ['id' => 2, 'name' => 'Grace Hopper', 'city' => 'New York'],
                 ],
-                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
         ];
     }
 
     /**
-     * @param  array{name: string}  $customer
      * @return list<Piece>
      */
-    private static function customer(CellFactory $cell, array $customer): array
+    private static function customer(CellFactory $cell, GalleryRow $customer): array
     {
         return [
             $cell->row([
-                $cell->avatar(null, $customer['name']),
-                $cell->text($customer['name']),
+                $cell->avatar(null, $customer->text('name') ?? ''),
+                $cell->text($customer->text('name')),
             ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
         ];
     }

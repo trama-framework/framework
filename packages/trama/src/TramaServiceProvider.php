@@ -23,6 +23,7 @@ use Trama\Screen\Block\DisplayBlockComponent;
 use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Block\WhatWasAsked;
 use Trama\Screen\Gallery\GalleryStory;
+use Trama\Screen\Gallery\GalleryTable;
 use Trama\Screen\Http\AssetController;
 use Trama\Screen\Http\FindsTheSession;
 
@@ -75,6 +76,7 @@ final class TramaServiceProvider extends ServiceProvider
         $this->findTheSessionFirst($router);
 
         Livewire::component('trama-gallery-story', GalleryStory::class);
+        Livewire::component(GalleryTable::NAME, GalleryTable::class);
         Livewire::component(TableBlockComponent::NAME, TableBlockComponent::class);
         Livewire::component(DisplayBlockComponent::NAME, DisplayBlockComponent::class);
 

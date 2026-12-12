@@ -7,6 +7,7 @@ namespace Trama\Screen\Gallery\Stories;
 use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Gallery\GalleryCity;
+use Trama\Screen\Gallery\GalleryRow;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Icon\Icon;
@@ -14,7 +15,6 @@ use Trama\Screen\Part\LabelStyle;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Table\CellFactory;
 use Trama\Screen\Table\ColumnFactory;
-use Trama\Screen\Table\EmptyStateViewData;
 
 /**
  * @internal
@@ -59,7 +59,6 @@ final class IconStory extends Story
                     ['id' => 2, 'name' => 'Grace Hopper', 'state' => 'overdue'],
                     ['id' => 3, 'name' => 'Alan Turing', 'state' => 'draft'],
                 ],
-                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
         ];
     }
@@ -67,15 +66,14 @@ final class IconStory extends Story
     /**
      * The icon of a state, with a hidden label a screen reader reads, or its text where it has none.
      *
-     * @param  array{state: string}  $row
      * @return list<Piece>
      */
-    private static function state(CellFactory $cell, array $row): array
+    private static function state(CellFactory $cell, GalleryRow $row): array
     {
-        return [match ($row['state']) {
+        return [match ($row->text('state')) {
             'paid' => $cell->icon(Icon::CheckCircle)->color(Color::Success)->label('Paid', fn (LabelStyle $label) => $label->hide()),
             'overdue' => $cell->icon(Icon::ExclamationTriangle)->color(Color::Danger)->label('Overdue', fn (LabelStyle $label) => $label->hide()),
-            default => $cell->text($row['state'])->color(Color::Muted),
+            default => $cell->text($row->text('state'))->color(Color::Muted),
         }];
     }
 }

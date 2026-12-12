@@ -13,7 +13,6 @@ use Trama\Screen\Form\TextField;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\EmptyState;
-use Trama\Screen\Table\EmptyStateViewData;
 
 /**
  * One state of a component in a story.
@@ -27,7 +26,8 @@ final readonly class StoryCase
 {
     /**
      * @param  Closure(): (Field<object>|list<Column<object>>|list<Piece>|Block|ApiException|EmptyState)|Closure(?GalleryCity): list<Piece>  $build
-     * @param  list<array<string, mixed>>  $rows  for a table: its rows
+     * @param  list<array<string, mixed>>  $rows  for a table: its rows, each with an "id"
+     * @param  ?EmptyState  $emptyState  for a table: what it shows with no rows, or null for what a table shows when it says nothing
      * @param  ?int  $pageSize  for a table: how many rows a page has, or null when the rows are not cut in pages
      * @param  bool  $byCursor  for a table cut in pages: whether the pages are found by cursor, and not by number
      * @param  bool  $controls  for a table cut in pages: whether the person moves between them, or sees the first one only
@@ -39,9 +39,10 @@ final readonly class StoryCase
      */
     private function __construct(
         public string $name,
+        public StoryCaseKind $kind,
         public Closure $build,
-        public array $rows,
-        public ?EmptyStateViewData $emptyState,
+        public array $rows = [],
+        public ?EmptyState $emptyState = null,
         public ?int $pageSize = null,
         public bool $byCursor = false,
         public bool $controls = true,
@@ -57,7 +58,7 @@ final readonly class StoryCase
      */
     public static function field(string $name, Closure $build): self
     {
-        return new self($name, $build, [], null);
+        return new self($name, StoryCaseKind::Field, $build);
     }
 
     /**
@@ -67,10 +68,11 @@ final readonly class StoryCase
      * @param  bool  $byCursor  whether the pages are found by cursor: previous and next, with no numbers and no total
      * @param  bool  $controls  whether the person moves between the pages, or sees the first one only, with no way to another
      * @param  list<int>  $sizes  the sizes of a page the person may choose, $pageSize among them, or none
+     * @param  ?EmptyState  $emptyState  what it shows with no rows, or null for what a table shows when it says nothing
      */
-    public static function table(string $name, Closure $build, array $rows, EmptyStateViewData $emptyState, ?int $pageSize = null, bool $byCursor = false, bool $controls = true, array $sizes = []): self
+    public static function table(string $name, Closure $build, array $rows, ?int $pageSize = null, bool $byCursor = false, bool $controls = true, array $sizes = [], ?EmptyState $emptyState = null): self
     {
-        return new self($name, $build, $rows, $emptyState, $pageSize, $byCursor, $controls, sizes: $sizes);
+        return new self($name, StoryCaseKind::Table, $build, $rows, $emptyState, $pageSize, $byCursor, $controls, sizes: $sizes);
     }
 
     /**
@@ -81,7 +83,7 @@ final readonly class StoryCase
      */
     public static function display(string $name, Closure $build): self
     {
-        return new self($name, $build, [], null);
+        return new self($name, StoryCaseKind::Display, $build);
     }
 
     /**
@@ -92,10 +94,11 @@ final readonly class StoryCase
      * @param  list<array<string, mixed>>  $rows
      * @param  array<string, string>  $filterValues  what the address would say when the case opens: nothing, for a screen that only opened
      * @param  bool  $labelsInside  whether the labels of the filters stand inside their boxes
+     * @param  ?EmptyState  $emptyState  what it shows with no rows, or null for what a table shows when it says nothing
      */
-    public static function filteredTable(string $name, Closure $filters, Closure $columns, array $rows, EmptyStateViewData $emptyState, array $filterValues = [], bool $labelsInside = false): self
+    public static function filteredTable(string $name, Closure $filters, Closure $columns, array $rows, array $filterValues = [], bool $labelsInside = false, ?EmptyState $emptyState = null): self
     {
-        return new self($name, $columns, $rows, $emptyState, filters: $filters, filterValues: $filterValues, labelsInside: $labelsInside);
+        return new self($name, StoryCaseKind::Table, $columns, $rows, $emptyState, filters: $filters, filterValues: $filterValues, labelsInside: $labelsInside);
     }
 
     /**
@@ -106,7 +109,7 @@ final readonly class StoryCase
      */
     public static function layout(string $name, Closure $build): self
     {
-        return new self($name, $build, [], null);
+        return new self($name, StoryCaseKind::Layout, $build);
     }
 
     /**
@@ -117,7 +120,7 @@ final readonly class StoryCase
      */
     public static function tableSkeleton(string $name, Closure $columns, int $pageSize): self
     {
-        return new self($name, $columns, [], null, $pageSize, skeleton: true);
+        return new self($name, StoryCaseKind::Table, $columns, pageSize: $pageSize, skeleton: true);
     }
 
     /**
@@ -128,7 +131,7 @@ final readonly class StoryCase
      */
     public static function displaySkeleton(string $name, Closure $build): self
     {
-        return new self($name, $build, [], null, skeleton: true);
+        return new self($name, StoryCaseKind::Display, $build, skeleton: true);
     }
 
     /**
@@ -139,7 +142,7 @@ final readonly class StoryCase
      */
     public static function emptyBlock(string $name, Closure $build): self
     {
-        return new self($name, $build, [], null);
+        return new self($name, StoryCaseKind::EmptyBlock, $build);
     }
 
     /**
@@ -150,6 +153,6 @@ final readonly class StoryCase
      */
     public static function failedBlock(string $name, Closure $build): self
     {
-        return new self($name, $build, [], null);
+        return new self($name, StoryCaseKind::FailedBlock, $build);
     }
 }

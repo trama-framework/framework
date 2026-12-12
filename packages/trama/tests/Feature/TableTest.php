@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Livewire\Livewire;
 use Trama\Data\SortDirection;
 use Trama\Screen\Gallery\GalleryStory;
+use Trama\Screen\Gallery\GalleryTable;
 use Trama\Screen\Icon\Icon;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
@@ -137,7 +138,7 @@ it('writes a call to the server that cannot be broken out of', function (): void
 });
 
 it('sorts the table of the gallery, and turns the direction on a second click on the same column', function (): void {
-    Livewire::test(GalleryStory::class, ['story' => 'table'])
+    Livewire::test(GalleryTable::class, ['story' => 'table', 'case' => 0])
         ->assertSeeInOrder(['Ada Lovelace', 'Grace Hopper', 'Alan Turing'])
         ->call('sortBy', 'name')
         ->assertSet('sortedBy', 'name')
@@ -152,7 +153,7 @@ it('sorts the table of the gallery, and turns the direction on a second click on
 });
 
 it('takes the sort of the gallery away on a third click on the same column', function (): void {
-    Livewire::test(GalleryStory::class, ['story' => 'table'])
+    Livewire::test(GalleryTable::class, ['story' => 'table', 'case' => 0])
         ->call('sortBy', 'name')
         ->call('sortBy', 'name')
         ->assertSet('sortedBy', 'name')
@@ -165,24 +166,27 @@ it('takes the sort of the gallery away on a third click on the same column', fun
 });
 
 it('cuts the tables of the gallery in pages, by number and by cursor, each on its own', function (): void {
-    Livewire::test(GalleryStory::class, ['story' => 'table'])
-        ->assertSee('Showing 1 to 5 of 47 results')
+    $numbered = Livewire::test(GalleryTable::class, ['story' => 'table', 'case' => 2]);
+    $byCursor = Livewire::test(GalleryTable::class, ['story' => 'table', 'case' => 5]);
+
+    $numbered->assertSee('Showing 1 to 5 of 47 results')
         ->assertSeeHtml('wire:click="goToPage(&quot;10&quot;)"')
-        ->assertSeeHtml('wire:click="goToCursor(&quot;5&quot;)"')
         ->call('goToPage', '10')
         ->assertSet('page', 10)
-        ->assertSee('Showing 46 to 47 of 47 results')
-        // The table by cursor did not move: it still offers its second page, and no previous one.
-        ->assertSeeHtml('wire:click="goToCursor(&quot;5&quot;)"')
+        ->assertSee('Showing 46 to 47 of 47 results');
+
+    // The table by cursor did not move: it still offers its second page, and no previous one.
+    $byCursor->assertSeeHtml('wire:click="goToCursor(&quot;5&quot;)"')
         ->call('goToCursor', '5')
         ->assertSet('cursor', '5')
         ->assertSeeHtml('wire:click="goToCursor(&quot;0&quot;)"')
-        ->assertSeeHtml('wire:click="goToCursor(&quot;10&quot;)"')
-        ->assertSee('Showing 46 to 47 of 47 results')
+        ->assertSeeHtml('wire:click="goToCursor(&quot;10&quot;)"');
+
+    $numbered->assertSee('Showing 46 to 47 of 47 results')
         // What is not a page or a cursor changes nothing.
         ->call('goToPage', 'ten')
-        ->call('goToCursor', ['5'])
-        ->assertSet('page', 10)
+        ->assertSet('page', 10);
+    $byCursor->call('goToCursor', ['5'])
         ->assertSet('cursor', '5');
 });
 

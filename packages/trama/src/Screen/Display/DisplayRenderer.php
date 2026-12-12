@@ -8,6 +8,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;
+use Trama\Data\Model;
 use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
@@ -33,7 +34,22 @@ final readonly class DisplayRenderer
     public function __construct(
         private Factory $view,
         private PageLayout $layout,
+        private DisplayContent $content,
     ) {}
+
+    /**
+     * A display block: its function called with its record, and what it
+     * answered checked and drawn. With $loading, its skeleton: the function
+     * is called with no record.
+     *
+     * @param  ?string  $loading  for a skeleton, what a screen reader hears while the display loads
+     */
+    public function block(DisplayBlock $block, ?Model $record, string $pageClass, ?string $loading = null): View
+    {
+        $content = $this->content->of(($block->values)(new DisplayFactory, $loading === null ? $record : null), $pageClass);
+
+        return $loading === null ? $this->render($content, block: $block) : $this->skeleton($content, $loading, $block);
+    }
 
     /**
      * The skeleton of a display that loads apart: what its function gave

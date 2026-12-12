@@ -18,7 +18,6 @@ use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateFactory;
-use Trama\Screen\Table\EmptyStateViewData;
 
 /**
  * The block that shows a display: it finds its record through its source and
@@ -60,11 +59,8 @@ final class DisplayBlockComponent extends BlockComponent
     public function mount(string $panelClass, string $pageClass, int $position, string $pageRoute = '', array $routeValues = [], string $reference = '', bool $waiting = false): void
     {
         $this->position = $position;
-        $this->routeValues = self::valuesOfTheAddress($routeValues);
-        $this->reference = $reference;
-        $this->waiting = $waiting;
 
-        $this->enter($panelClass, $pageClass, $pageRoute);
+        $this->enter($panelClass, $pageClass, $pageRoute, $routeValues, $reference, $waiting);
     }
 
     /**
@@ -144,10 +140,7 @@ final class DisplayBlockComponent extends BlockComponent
             throw new LogicException("A display of the page [{$this->pageClass}] has an empty state whose function answered something that is not an empty state: a ".get_debug_type($written).'. It answers $emptyState->title(...).');
         }
 
-        /** @var view-string $view */
-        $view = 'trama::block.empty';
-
-        return view($view, ['data' => EmptyStateViewData::of($written)]);
+        return $this->make(BlockState::class)->empty($written);
     }
 
     /** The page of a display that says no record. Until a page has a record of its own, it has none to show. */

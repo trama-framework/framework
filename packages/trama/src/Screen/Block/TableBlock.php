@@ -18,6 +18,7 @@ use Trama\Screen\VerticalAlignment;
 final readonly class TableBlock extends Block
 {
     use AlignsInHeight;
+    use ComesWithPage;
     use HasTitle;
 
     /** @var ByScreen<VerticalAlignment> where what it holds stands in the height it has left */
@@ -40,11 +41,6 @@ final readonly class TableBlock extends Block
         /** @var ByScreen<VerticalAlignment> $alignment */
         $alignment = new ByScreen(VerticalAlignment::Top);
         $this->verticalAlignment = $alignment;
-    }
-
-    public function withPage(): static
-    {
-        return clone ($this, ['comesWithPage' => true]);
     }
 
     /**

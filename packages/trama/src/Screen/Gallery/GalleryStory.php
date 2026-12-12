@@ -21,12 +21,10 @@ use Trama\Data\SortDirection;
 use Trama\Data\Source;
 use Trama\Instantiator;
 use Trama\Screen\Block\Block;
-use Trama\Screen\Block\BlockFailure;
+use Trama\Screen\Block\BlockState;
 use Trama\Screen\Block\DisplayBlock;
-use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\RecordReference;
-use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
@@ -36,12 +34,12 @@ use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Form\TextField;
+use Trama\Screen\Http\PerRequest;
 use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\PieceRenderer;
 use Trama\Screen\Page\SectionViewData;
-use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Size;
@@ -96,9 +94,6 @@ final class GalleryStory extends Component
 
     private TableAddress $address;
 
-    /** @var array<string, Model> the record of each reference of the story, read once */
-    private array $references = [];
-
     private TableFilters $tableFilters;
 
     private SourceOptions $sourceOptions;
@@ -117,7 +112,7 @@ final class GalleryStory extends Component
 
     private StoryCode $code;
 
-    private BlockFailure $failures;
+    private BlockState $states;
 
     private PageLayout $layout;
 
@@ -142,14 +137,14 @@ final class GalleryStory extends Component
         SourceOptions $sourceOptions,
         Request $request,
         DisplayRenderer $displays,
-        BlockFailure $failures,
+        BlockState $states,
         PageLayout $layout,
         DisplayContent $displayContent,
         PieceRenderer $pieces,
     ): void {
         $this->pieces = $pieces;
         $this->displayContent = $displayContent;
-        $this->failures = $failures;
+        $this->states = $states;
         $this->layout = $layout;
         $this->displays = $displays;
         $this->sourceOptions = $sourceOptions;
@@ -260,12 +255,10 @@ final class GalleryStory extends Component
             } elseif ($built instanceof Block) {
                 $component = $this->drawLayout($built);
             } elseif ($built instanceof EmptyState) {
-                /** @var view-string $view */
-                $view = 'trama::block.empty';
-                $component = view($view, ['data' => EmptyStateViewData::of($built)]);
+                $component = $this->states->empty($built);
             } elseif ($built instanceof ApiException) {
                 // The code of a request, as a block shows it: always the same here, so the picture of the story stays the same.
-                $component = $this->failures->render($built, self::CODE);
+                $component = $this->states->failed($built, self::CODE);
             } elseif ($isDisplay && $case->skeleton) {
                 $component = $this->displays->skeleton($this->displayContent->of($built, self::class), $this->loading());
             } elseif ($isDisplay) {
@@ -350,10 +343,7 @@ final class GalleryStory extends Component
 
     private function placed(mixed $block): GridViewData|SectionViewData|ContainerViewData|Htmlable
     {
-        return match (true) {
-            $block instanceof GridBlock => $this->layout->drawnGrid($block, array_map($this->placed(...), $block->items)),
-            $block instanceof ContainerPiece => new ContainerViewData($block->classes(), array_map($this->placed(...), $block->items)),
-            $block instanceof SectionBlock => $block->viewData(array_map($this->placed(...), $block->items)),
+        return $this->layout->organiser($block, fn (array $items): array => array_map($this->placed(...), $items)) ?? match (true) {
             $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
             $block instanceof TableBlock => new HtmlString($this->drawnTable($block)->render()),
             // A display of a reference shows its record, read once for every display of it in the case.
@@ -368,19 +358,16 @@ final class GalleryStory extends Component
      */
     private function recordOf(RecordReference $reference): Model
     {
-        $key = $reference->key();
-
-        if (! isset($this->references[$key])) {
+        /** @var Model */
+        return PerRequest::once($this->request, 'reference.'.$reference->key(), static function () use ($reference): Model {
             $source = app($reference->sourceClass);
 
             if (! $source instanceof Source) {
                 throw new LogicException("A reference of the gallery names [{$reference->sourceClass}], which is not a source.");
             }
 
-            $this->references[$key] = $source->find($reference->id, new Criteria);
-        }
-
-        return $this->references[$key];
+            return $source->find($reference->id, new Criteria);
+        });
     }
 
     /**

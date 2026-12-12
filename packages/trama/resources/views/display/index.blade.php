@@ -7,7 +7,7 @@
 
 <div @class(['trama-display', 'trama-skeleton' => $data->loading !== null, 'trama-display-unframed' => ! $data->framed, $data->verticalAlignment => $data->verticalAlignment !== '']) @if ($data->loading !== null) aria-busy="true" @endif>
     @if ($data->loading !== null)
-        <span class="fi-sr-only" role="status">{{ $data->loading }}</span>
+        <x-trama::loading :loading="$data->loading" />
     @endif
     <div class="trama-display-content{{ $data->gap === '' ? '' : ' '.$data->gap }}">
         @include('trama::page.blocks', ['blocks' => $data->content])

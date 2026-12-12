@@ -8,14 +8,6 @@
 
 <div class="trama-block-refused" role="status">
     <div class="fi-empty-state">
-        <div class="fi-empty-state-content">
-            <div class="fi-empty-state-icon-bg">
-                {{ $data->icon }}
-            </div>
-
-            <div class="fi-empty-state-text-ctn">
-                <h2 class="fi-empty-state-heading">{{ __('trama::layout.block.refused') }}</h2>
-            </div>
-        </div>
+        <x-trama::state classes="fi-empty-state" :icon="$data->icon" :title="__('trama::layout.block.refused')" />
     </div>
 </div>

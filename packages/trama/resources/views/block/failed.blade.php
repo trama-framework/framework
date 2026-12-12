@@ -5,25 +5,17 @@
     frame is the empty state inherited from Filament (inherited/README.md), with an icon of Trama.
 --}}
 @php
+    use Illuminate\Support\HtmlString;
     use Illuminate\Support\Js;
     /** @var \Trama\Screen\Block\FailedBlockViewData $data */
+
+    // What to quote to support, after the help: escaped, and the code in a code tag.
+    $help = $data->help === null ? null : new HtmlString(e($data->help).' <code class="trama-block-failed-code">'.e($data->code).'</code>.');
 @endphp
 
 <div class="trama-block-failed" role="alert">
     <div class="fi-empty-state">
-        <div class="fi-empty-state-content">
-            <div class="fi-empty-state-icon-bg">
-                {{ $data->icon }}
-            </div>
-
-            <div class="fi-empty-state-text-ctn">
-                <h2 class="fi-empty-state-heading">{{ $data->message }}</h2>
-
-                @if ($data->help !== null)
-                    <p class="fi-empty-state-description">{{ $data->help }} <code class="trama-block-failed-code">{{ $data->code }}</code>.</p>
-                @endif
-            </div>
-
+        <x-trama::state classes="fi-empty-state" :icon="$data->icon" :title="$data->message" :description="$help">
             <footer class="fi-empty-state-footer">
                 @if ($data->referenceEvent === null)
                     <x-trama-inherited::button type="button" wire:click="$refresh" color="primary" class="trama-block-failed-retry">{{ $data->tryAgain }}</x-trama-inherited::button>
@@ -32,6 +24,6 @@
                     <x-trama-inherited::button type="button" x-on:click="Livewire.dispatch({{ Js::from($data->referenceEvent) }})" color="primary" class="trama-block-failed-retry">{{ $data->tryAgain }}</x-trama-inherited::button>
                 @endif
             </footer>
-        </div>
+        </x-trama::state>
     </div>
 </div>

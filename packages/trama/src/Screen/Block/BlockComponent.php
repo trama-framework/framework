@@ -33,9 +33,7 @@ use Trama\Record\SentElsewhere;
 use Trama\Screen\Auth\CurrentSession;
 use Trama\Screen\Auth\SessionGuard;
 use Trama\Screen\Debug\DebugSwitch;
-use Trama\Screen\Icon\Icon;
-use Trama\Screen\Icon\IconRenderer;
-use Trama\Screen\Icon\IconSize;
+use Trama\Screen\Http\PerRequest;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelPages;
@@ -163,8 +161,6 @@ abstract class BlockComponent extends Component
 
     private DebugSwitch $debug;
 
-    private IconRenderer $icons;
-
     private PanelPages $pages;
 
     private Translator $translator;
@@ -177,7 +173,7 @@ abstract class BlockComponent extends Component
     /** @var list<MiddlewareStep> what each middleware of the page answered for this block, when a plugin reads it */
     private array $steps = [];
 
-    final public function boot(Instantiator $instantiator, PageGuard $guard, SessionGuard $sessions, Sources $sources, Request $request, DataStore $store, Recordings $recordings, PluginFooters $footers, LedHere $ledHere, DebugSwitch $debug, IconRenderer $icons, PanelPages $pages, Translator $translator): void
+    final public function boot(Instantiator $instantiator, PageGuard $guard, SessionGuard $sessions, Sources $sources, Request $request, DataStore $store, Recordings $recordings, PluginFooters $footers, LedHere $ledHere, DebugSwitch $debug, PanelPages $pages, Translator $translator): void
     {
         $this->pages = $pages;
         $this->translator = $translator;
@@ -185,7 +181,6 @@ abstract class BlockComponent extends Component
         $this->footers = $footers;
         $this->ledHere = $ledHere;
         $this->debug = $debug;
-        $this->icons = $icons;
         $this->instantiator = $instantiator;
         $this->guard = $guard;
         $this->sessions = $sessions;
@@ -218,7 +213,7 @@ abstract class BlockComponent extends Component
      * @param  array<array-key, mixed>  $values
      * @return array<string, string>
      */
-    final protected static function valuesOfTheAddress(array $values): array
+    private static function valuesOfTheAddress(array $values): array
     {
         $checked = [];
 
@@ -328,7 +323,7 @@ abstract class BlockComponent extends Component
     /** The API failed: the block says so in its own place, with a button that asks again for this block alone. */
     private function failure(ApiException $failed): View
     {
-        return $this->make(BlockFailure::class)->render($failed, $this->recording()->traceId, $this->reference === '' ? null : self::referenceEvent($this->reference));
+        return $this->make(BlockState::class)->failed($failed, $this->recording()->traceId, $this->reference === '' ? null : self::referenceEvent($this->reference));
     }
 
     /**
@@ -337,29 +332,8 @@ abstract class BlockComponent extends Component
      */
     final protected function recordOf(RecordReference $reference): Model
     {
-        $key = 'trama.reference.'.$reference->key();
-        $kept = $this->request->attributes->get($key);
-
-        if ($kept instanceof ApiException) {
-            throw $kept;
-        }
-
-        if ($kept instanceof Model) {
-            return $kept;
-        }
-
-        try {
-            /** @var Model $record */
-            $record = $this->ask(fn (?Session $session): Model => $this->source($reference->sourceClass, $session)->find($reference->id, new Criteria));
-        } catch (ApiException $failed) {
-            $this->request->attributes->set($key, $failed);
-
-            throw $failed;
-        }
-
-        $this->request->attributes->set($key, $record);
-
-        return $record;
+        /** @var Model */
+        return PerRequest::once($this->request, 'reference.'.$reference->key(), fn (): Model => $this->ask(fn (?Session $session): Model => $this->source($reference->sourceClass, $session)->find($reference->id, new Criteria)));
     }
 
     /**
@@ -424,24 +398,28 @@ abstract class BlockComponent extends Component
     /** A middleware of the page refused this block: it says so, in its own place. */
     private function refusal(): View
     {
-        /** @var view-string $view The analyser does not see the views of a package. */
-        $view = 'trama::block.refused';
-
-        return view($view, ['data' => new RefusedBlockViewData($this->icons->render(Icon::LockClosed, IconSize::Large))]);
+        return $this->make(BlockState::class)->refused();
     }
 
     /** What the block shows. */
     abstract protected function draw(): View;
 
     /**
-     * Called by mount() of each block, with the panel and the page that place it.
+     * Called by mount() of each block, with the panel and the page that place
+     * it and what every block is mounted with, after what is its own.
      *
      * @param  class-string<Panel>  $panelClass
      * @param  class-string<Page>  $pageClass
      * @param  string  $pageRoute  for a block that loads apart, the route its page was drawn on, kept signed in its skeleton; empty otherwise
+     * @param  array<array-key, mixed>  $routeValues  the values of the address of the page, by their names
+     * @param  string  $reference  the key of the reference it shares with other blocks, or the empty text
+     * @param  bool  $waiting  whether it waits, as its skeleton, for its reference to be seen
      */
-    final protected function enter(string $panelClass, string $pageClass, string $pageRoute = ''): void
+    final protected function enter(string $panelClass, string $pageClass, string $pageRoute = '', array $routeValues = [], string $reference = '', bool $waiting = false): void
     {
+        $this->routeValues = self::valuesOfTheAddress($routeValues);
+        $this->reference = $reference;
+        $this->waiting = $waiting;
         $this->panelClass = $panelClass;
         $this->pageClass = $pageClass;
         $this->pageRoute = $this->routeItIsDrawnOn($pageRoute);

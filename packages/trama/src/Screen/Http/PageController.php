@@ -23,9 +23,7 @@ use Trama\Screen\Block\Block;
 use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Block\DisplayBlockComponent;
-use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\PieceBlock;
-use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Menu\PanelMenu;
@@ -42,7 +40,6 @@ use Trama\Screen\Page\WelcomePageData;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
-use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Plugin\PluginFooters;
 use Trama\Screen\Service\StyleClasses;
@@ -152,10 +149,9 @@ final readonly class PageController
         $blocks = [];
 
         foreach ($placed as $block) {
-            $blocks[] = match (true) {
-                $block instanceof GridBlock => $this->layout->drawnGrid($block, $this->placed($block->items, $drawn)),
-                $block instanceof ContainerPiece => new ContainerViewData($block->classes(), $this->placed($block->items, $drawn)),
-                $block instanceof SectionBlock => $block->viewData($this->placed($block->items, $drawn)),
+            $blocks[] = $this->layout->organiser($block, function (array $items) use (&$drawn): array {
+                return $this->placed($items, $drawn);
+            }) ?? match (true) {
                 $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
                 default => array_shift($drawn) ?? throw new LogicException('A page placed more blocks than it drew.'),
             };

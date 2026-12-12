@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Display;
 
-use LogicException;
-use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Block\GridBlock;
-use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\SectionBlock;
-use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Piece\ContainerPiece;
-use Trama\Screen\Piece\NewLinePiece;
 use Trama\Screen\Piece\Piece;
 
 /**
@@ -36,16 +31,13 @@ final readonly class DisplayContent
     public function of(mixed $answered, string $pageClass): array
     {
         if (! is_array($answered)) {
-            throw self::notPieces($pageClass);
+            throw PageLayout::notPieces($pageClass);
         }
 
-        $content = [];
+        $this->layout->checkDisplay($answered, $pageClass);
 
-        foreach ($answered as $item) {
-            $content[] = $this->checked($item, $pageClass);
-        }
-
-        return $content;
+        /** @var list<Piece> checked: pieces, and what holds them */
+        return array_values($answered);
     }
 
     /**
@@ -73,74 +65,5 @@ final readonly class DisplayContent
         }
 
         return false;
-    }
-
-    private function checked(mixed $item, string $pageClass): Piece
-    {
-        if ($item instanceof GridBlock) {
-            $this->layout->checkGrid($item, "The page [{$pageClass}]", 'piece');
-            $this->of($item->items, $pageClass);
-
-            return $item;
-        }
-
-        if ($item instanceof SectionBlock) {
-            if ($item->items === []) {
-                throw new LogicException("A display of the page [{$pageClass}] has a section with nothing in it. A section holds at least one piece: \$display->section([\$display->text(...)]).");
-            }
-
-            if ($item->isFlush) {
-                throw new LogicException("A display of the page [{$pageClass}] has a section written flush(). flush() takes the frame off the blocks a section holds; inside a display a section holds pieces, which have none: remove flush().");
-            }
-
-            $this->of($item->items, $pageClass);
-
-            return $item;
-        }
-
-        // A row or a stack holds pieces, grids and other containers, as the display does.
-        if ($item instanceof ContainerPiece) {
-            if ($item->items === []) {
-                throw new LogicException("A display of the page [{$pageClass}] has a {$item->name()} with nothing in it. A {$item->name()} holds at least one piece: \$display->{$item->name()}([\$display->text(...)]).");
-            }
-
-            foreach ($item->items as $inside) {
-                if ($inside instanceof NewLinePiece) {
-                    throw ContainerPiece::holdsANewLine();
-                }
-            }
-
-            $this->of($item->items, $pageClass);
-
-            return $item;
-        }
-
-        // A piece stands among the others, the width of the display: a text, a badge, a line across. A display stacks what it holds.
-        if ($item instanceof NewLinePiece) {
-            throw new LogicException("A display of the page [{$pageClass}] has newLine(), which breaks a line of pieces. A display stacks its pieces: there is no line to break. For a line across, write \$display->separator().");
-        }
-
-        if ($item instanceof Piece) {
-            return $item;
-        }
-
-        if ($item instanceof PieceBlock) {
-            $kind = strtolower((string) preg_replace('/Block$/', '', substr((string) strrchr('\\'.$item::class, '\\'), 1)));
-
-            throw new LogicException("A display of the page [{$pageClass}] holds a {$kind}, a piece of a page. Inside a display, grids and sections hold the pieces of the display: place the {$kind} on the page, beside the display.");
-        }
-
-        if ($item instanceof TableBlock || $item instanceof DisplayBlock) {
-            $kind = $item instanceof TableBlock ? 'table' : 'display';
-
-            throw new LogicException("A display of the page [{$pageClass}] holds a {$kind}. Inside a display, grids and sections hold the pieces of the display, and no block: place the {$kind} on the page, beside the display.");
-        }
-
-        throw self::notPieces($pageClass);
-    }
-
-    private static function notPieces(string $pageClass): LogicException
-    {
-        return new LogicException("A display of the page [{$pageClass}] answered something that is not a list of pieces. Its function returns [\$display->text(...)->label('...'), ...], laid out, when it wants, in \$display->grid([...]) and \$display->section([...]).");
     }
 }

@@ -32,6 +32,7 @@ use Trama\Screen\Weight;
 final readonly class GridBlock extends Block implements Piece
 {
     use AlignsInHeight;
+    use ComesWithPage;
     use HasGap;
     use StylesText;
 
@@ -98,11 +99,6 @@ final readonly class GridBlock extends Block implements Piece
     public function columns(int $columns, ?Screen $from = null): self
     {
         return clone ($this, ['columns' => $this->columns->at($columns, $from)]);
-    }
-
-    public function withPage(): static
-    {
-        return clone ($this, ['comesWithPage' => true]);
     }
 
     /**

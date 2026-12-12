@@ -2,14 +2,7 @@
     A table: its header, its rows, and what it shows when it has none.
     Ported from the table of Filament's tables package (inherited/README.md).
 --}}
-@php
-    /** @var \Trama\Screen\Table\TableViewData $data */
-
-    use Trama\Inherited\Support\Icons\Heroicon;
-    use Trama\Data\SortDirection;
-
-    use function Trama\Inherited\Support\generate_icon_html;
-@endphp
+@php /** @var \Trama\Screen\Table\TableViewData $data */ @endphp
 
 <div @class(['fi-ta', $data->verticalAlignment => $data->verticalAlignment !== '']) @if ($data->addressPrefix !== null) data-trama-table-address="{{ $data->addressPrefix }}" @endif>
     <div @class(['fi-ta-ctn', 'fi-ta-ctn-with-footer' => $data->rows === [] || $data->pagination !== null])>
@@ -19,10 +12,8 @@
             @endif
             @if ($data->filters !== null)
                 {{--
-                    The filters, above the table, always in sight, laid out as Filament lays out the filters above the
-                    content of a table (inherited/README.md): a grid of one column, then 2, 3, 4 and 5 as the table is
-                    wider (from 24, 42, 56 and 72rem of the table: a cell stays at least 12rem), each filter one cell,
-                    and under the grid "Apply" then "Clear". The fields are bound to the
+                    The filters, above the table, always in sight (components/table/filters.blade.php), and under the
+                    grid "Apply" then "Clear". The fields are bound to the
                     page, so nothing is asked of the server while one changes: "Apply" sends them all at once, and so
                     does Enter in a text.
                 --}}
@@ -33,15 +24,13 @@
                     x-on:focusout="appliedOnLeaving($event)"
                     class="fi-ta-filters-above-content-ctn trama-ta-filters"
                 >
-                    <div class="fi-ta-filters">
-                        <div class="fi-grid @sm:fi-grid-cols @2xl:fi-grid-cols @4xl:fi-grid-cols @6xl:fi-grid-cols trama-ta-filters-fields" style="--cols-default: repeat(1, minmax(0, 1fr)); --cols-csm: repeat(2, minmax(0, 1fr)); --cols-c2xl: repeat(3, minmax(0, 1fr)); --cols-c4xl: repeat(4, minmax(0, 1fr)); --cols-c6xl: repeat(5, minmax(0, 1fr))">
-                            @foreach ($data->filters->fields as $field)
-                                {{ $field }}
-                            @endforeach
-                        </div>
+                    <x-trama::table.filters>
+                        @foreach ($data->filters->fields as $field)
+                            {{ $field }}
+                        @endforeach
 
                         @if (! $data->filters->applyOnChange || $data->filters->clear !== null)
-                            <div class="fi-ta-filters-actions-ctn trama-ta-filters-buttons">
+                            <x-slot:actions>
                                 @unless ($data->filters->applyOnChange)
                                     <x-trama-inherited::button type="button" x-on:click="apply()" color="primary" class="trama-ta-filters-apply">{{ $data->filters->applyLabel }}</x-trama-inherited::button>
                                 @endunless
@@ -49,9 +38,9 @@
                                 @if ($data->filters->clear !== null)
                                     <button type="button" {{ $data->filters->clear->writeClickAttribute() }} class="fi-btn fi-size-md trama-ta-filters-clear">{{ $data->filters->clearLabel }}</button>
                                 @endif
-                            </div>
+                            </x-slot:actions>
                         @endif
-                    </div>
+                    </x-trama::table.filters>
                 </div>
             @endif
 
@@ -62,17 +51,7 @@
                             <tr>
                                 {{-- Written with little indentation, as the rows are: the spaces around each header went with every update of the table. --}}
 @foreach ($data->columns as $column)
-<th scope="col" @if ($column->sort !== null) aria-sort="{{ match ($column->sorted) {
-    SortDirection::Ascending => 'ascending',
-    SortDirection::Descending => 'descending',
-    null => 'none',
-} }}" @endif @class(['fi-ta-header-cell', 'fi-ta-header-cell-sorted' => $column->sorted !== null, $column->classes => $column->classes !== ''])>
-@if ($column->sort === null)
-{{ $column->label }}
-@else
-<button type="button" {{ $column->sort->writeClickAttribute() }} class="fi-ta-header-cell-sort-btn">{{ $column->label }} {{ generate_icon_html($column->sorted === SortDirection::Ascending ? Heroicon::ChevronUp : Heroicon::ChevronDown) }}</button>
-@endif
-</th>
+@include('trama::table.th', ['label' => $column->label, 'classes' => $column->classes, 'sorted' => $column->sorted, 'sortable' => $column->sort !== null, 'sort' => $column->sort])
 @endforeach
                             </tr>
                         </thead>
@@ -89,21 +68,11 @@
 
             @if ($data->rows === [])
                 <div class="fi-ta-empty-state" role="status">
-                    <div class="fi-ta-empty-state-content">
-                        @if ($data->emptyState->icon !== null)
-                            <div class="fi-ta-empty-state-icon-bg">{{ $data->emptyState->icon }}</div>
-                        @endif
-
-                        <h3 class="fi-ta-empty-state-heading{{ $data->emptyState->titleClasses === '' ? '' : ' '.$data->emptyState->titleClasses }}">{{ $data->emptyState->title }}</h3>
-
-                        @if ($data->emptyState->description !== null)
-                            <p class="fi-ta-empty-state-description">{{ $data->emptyState->description }}</p>
-                        @endif
-
+                    <x-trama::state classes="fi-ta-empty-state" heading="h3" :grouped="false" :icon="$data->emptyState->icon" :title="$data->emptyState->title" :title-classes="$data->emptyState->titleClasses" :description="$data->emptyState->description">
                         @if ($data->emptyState->clear !== null)
                             <button type="button" {{ $data->emptyState->clear->writeClickAttribute() }} class="fi-btn fi-size-md trama-ta-no-results-clear">{{ $data->emptyState->clearLabel }}</button>
                         @endif
-                    </div>
+                    </x-trama::state>
                 </div>
             @endif
 

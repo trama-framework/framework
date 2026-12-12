@@ -9,15 +9,12 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;
 use Trama\Screen\Block\DisplayBlock;
-use Trama\Screen\Block\GridBlock;
-use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\SectionViewData;
 use Trama\Screen\Part\Labelled;
 use Trama\Screen\Part\LabelledView;
-use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Piece\SeparatorPiece;
 use Trama\Screen\Piece\TextPiece;
@@ -102,14 +99,11 @@ final readonly class DisplayRenderer
                 $labelled = [];
             }
 
-            /** @var list<Piece> $inside checked already */
-            $inside = $item instanceof GridBlock || $item instanceof SectionBlock || $item instanceof ContainerPiece ? $item->items : [];
-
-            $placed[] = match (true) {
-                // Each item of a grid, a row or a stack in its own place; a section, with its pieces together.
-                $item instanceof GridBlock => $this->layout->drawnGrid($item, $this->placed($inside, true, $skeleton)),
-                $item instanceof ContainerPiece => new ContainerViewData($item->classes(), $this->placed($inside, true, $skeleton)),
-                $item instanceof SectionBlock => $item->viewData($this->placed($inside, false, $skeleton)),
+            // Each item of a grid, a row or a stack in its own place; a section, with its pieces together.
+            $placed[] = $this->layout->organiser($item, function (array $inside, bool $oneAPlace) use ($skeleton): array {
+                /** @var list<Piece> $inside checked already */
+                return $this->placed($inside, $oneAPlace, $skeleton);
+            }) ?? match (true) {
                 // A piece stands among the others, the width of its place; a separator is a line across.
                 $item instanceof SeparatorPiece => new HtmlString($item->draw()),
                 // While the display loads, a text has a grey bar of its size.

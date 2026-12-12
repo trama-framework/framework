@@ -7,6 +7,7 @@ namespace Trama\Screen\Piece;
 use Illuminate\Contracts\Support\Htmlable;
 use LogicException;
 use Trama\Screen\Block\Block;
+use Trama\Screen\Block\ComesWithPage;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
@@ -39,6 +40,7 @@ use Trama\Screen\Weight;
 final readonly class ContainerPiece extends Block implements Piece
 {
     use AlignsInHeight;
+    use ComesWithPage;
     use HasGap;
     use StylesText;
     use Wraps;
@@ -99,11 +101,6 @@ final readonly class ContainerPiece extends Block implements Piece
         /** @var ByScreen<bool> $wraps */
         $wraps = new ByScreen(false);
         $this->wraps = $wraps;
-    }
-
-    public function withPage(): static
-    {
-        return clone ($this, ['comesWithPage' => true]);
     }
 
     /**

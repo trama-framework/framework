@@ -32,6 +32,7 @@ use Trama\Screen\Weight;
 final readonly class SectionBlock extends Block implements Piece
 {
     use AlignsInHeight;
+    use ComesWithPage;
     use HasGap;
     use HasTitle;
     use StylesText;
@@ -98,11 +99,6 @@ final readonly class SectionBlock extends Block implements Piece
     public function flush(): self
     {
         return clone ($this, ['isFlush' => true]);
-    }
-
-    public function withPage(): static
-    {
-        return clone ($this, ['comesWithPage' => true]);
     }
 
     /**

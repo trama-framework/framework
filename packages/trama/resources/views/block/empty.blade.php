@@ -7,20 +7,6 @@
 
 <div class="trama-block-empty">
     <div class="fi-empty-state">
-        <div class="fi-empty-state-content">
-            @if ($data->icon !== null)
-                <div class="fi-empty-state-icon-bg">
-                    {{ $data->icon }}
-                </div>
-            @endif
-
-            <div class="fi-empty-state-text-ctn">
-                <h2 class="fi-empty-state-heading{{ $data->titleClasses === '' ? '' : ' '.$data->titleClasses }}">{{ $data->title }}</h2>
-
-                @if ($data->description !== null)
-                    <p class="fi-empty-state-description">{{ $data->description }}</p>
-                @endif
-            </div>
-        </div>
+        <x-trama::state classes="fi-empty-state" :icon="$data->icon" :title="$data->title" :title-classes="$data->titleClasses" :description="$data->description" />
     </div>
 </div>

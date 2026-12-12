@@ -38,6 +38,7 @@ use Trama\Screen\VerticalAlignment;
 final readonly class DisplayBlock extends Block
 {
     use AlignsInHeight;
+    use ComesWithPage;
     use HasGap;
 
     /** @var ByScreen<VerticalAlignment> where what it holds stands in the height it has left */
@@ -105,10 +106,5 @@ final readonly class DisplayBlock extends Block
     public function emptyState(Closure $emptyState): self
     {
         return clone ($this, ['emptyState' => $emptyState]);
-    }
-
-    public function withPage(): static
-    {
-        return clone ($this, ['comesWithPage' => true]);
     }
 }

@@ -16,6 +16,7 @@ use Trama\Data\ModelCollection;
 use Trama\Data\Pagination;
 use Trama\Data\Ref;
 use Trama\Data\Source;
+use Trama\Screen\Http\PerRequest;
 use Trama\Screen\Piece\Missing;
 
 /**
@@ -32,9 +33,6 @@ use Trama\Screen\Piece\Missing;
  */
 final readonly class SourceOptions
 {
-    /** The name, among the attributes of a request, of what the sources of its selects answered. */
-    private const string KEPT = 'trama.select-options';
-
     public function __construct(private Translator $translator) {}
 
     /**
@@ -53,26 +51,15 @@ final readonly class SourceOptions
             return;
         }
 
-        $key = $scope.'|'.$from->sourceClass;
-
-        /** @var array<string, ModelCollection<Model>|false> $kept */
-        $kept = (array) $request->attributes->get(self::KEPT, []);
-
-        if (! array_key_exists($key, $kept)) {
-            try {
-                // No size: the source asks with its own, or with none.
-                $kept[$key] = $source->list(new Criteria);
-            } catch (UnauthenticatedException $refused) {
-                throw $refused;
-            } catch (ApiException) {
-                // Read once, failed once: the next select that asks the same thing is not asked again in this request.
-                $kept[$key] = false;
-            }
-
-            $request->attributes->set(self::KEPT, $kept);
+        try {
+            // No size: the source asks with its own, or with none. Read once, failed once: the next select that asks the
+            // same thing is not asked again in this request.
+            $answered = PerRequest::once($request, 'options.'.$scope.'|'.$from->sourceClass, static fn (): ModelCollection => $source->list(new Criteria));
+        } catch (UnauthenticatedException $refused) {
+            throw $refused;
+        } catch (ApiException) {
+            $answered = false;
         }
-
-        $answered = $kept[$key];
 
         if ($answered === false) {
             $select->optionsRead([], $this->text('unreadable'));

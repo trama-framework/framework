@@ -180,9 +180,6 @@ final class TableBlockComponent extends BlockComponent
      */
     public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, string $verticalAlignment = '', ?array $title = null, array $routeValues = [], string $reference = '', bool $waiting = false, ?string $parentSource = null, ?string $parentId = null): void
     {
-        $this->routeValues = self::valuesOfTheAddress($routeValues);
-        $this->reference = $reference;
-        $this->waiting = $waiting;
         $this->parentSource = $parentSource !== null && is_subclass_of($parentSource, Source::class) ? $parentSource : null;
         $this->parentId = $parentId;
         $this->title = TitleViewData::fromArray($title)?->toArray();
@@ -190,7 +187,7 @@ final class TableBlockComponent extends BlockComponent
         $this->addressPrefix = $addressPrefix;
         $this->verticalAlignment = self::alignmentNamed($verticalAlignment);
 
-        $this->enter($panelClass, $pageClass, $pageRoute);
+        $this->enter($panelClass, $pageClass, $pageRoute, $routeValues, $reference, $waiting);
 
         $this->show($this->address()->of($query ?? $this->queryOfThePage(), $addressPrefix));
     }

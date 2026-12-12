@@ -508,7 +508,7 @@ it('keeps between the two blocks of the stack of the dashboard the gap the page 
     $measured = $page->script(<<<'JS'
         (() => {
             const rows = [...document.querySelectorAll('.trama-grid-box')].filter((box) => box.closest('.trama-display') === null)
-            const [first, second] = [...document.querySelector('.trama-stack').children].map((block) => block.getBoundingClientRect())
+            const [first, second] = [...[...document.querySelectorAll('.trama-stack')].find((stack) => stack.closest('.trama-display') === null).children].map((block) => block.getBoundingClientRect())
             const numbers = [...document.querySelectorAll('.trama-grid')].find((grid) => grid.innerText.includes('Public repositories') && grid.closest('.trama-display') !== null)
 
             return {

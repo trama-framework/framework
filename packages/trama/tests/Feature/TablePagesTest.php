@@ -722,7 +722,7 @@ it('keeps nothing of a record in its state after a page change and a sort', func
         'filters' => [[], ['s' => 'arr']],
         'size' => null,
         'title' => null,
-        'verticalAlignment' => 'top',
+        'verticalAlignment' => '',
         'parentSource' => null,
         'parentId' => null,
         'routeValues' => [[], ['s' => 'arr']],

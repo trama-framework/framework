@@ -3,16 +3,17 @@
     and start of each item from each screen up (stacked, in the same order, under the narrowest), each item
     the height of the tallest of its row when it stretches, and a section, a box with a title, whose blocks may fill it from edge to
     edge (flush), and which places what it holds at the top, in the middle or at the bottom of its height.
-    A stack holds blocks one under the other, with no box, as one item of a grid.
+    A row holds its items side by side and a stack one under the other, with no box; a row written from a screen is a
+    stack under it. Their items are blocks, pieces, grids and other rows and stacks.
     An organiser holds blocks and other organisers, drawn here again. The gallery hands blocks it drew itself.
 
-    $blocks  list<BlockViewData|GridViewData|SectionViewData|StackViewData|Htmlable>
+    $blocks  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>
 --}}
 @php
     use Illuminate\Contracts\Support\Htmlable;
     use Trama\Screen\Page\GridViewData;
     use Trama\Screen\Page\SectionViewData;
-    use Trama\Screen\Page\StackViewData;
+    use Trama\Screen\Page\ContainerViewData;
 @endphp
 
 @foreach ($blocks as $block)
@@ -27,12 +28,12 @@
                 @endforeach
             </div>
         </div>
-    @elseif ($block instanceof StackViewData)
-        <div class="trama-stack">
-            @include('trama::page.blocks', ['blocks' => $block->blocks])
+    @elseif ($block instanceof ContainerViewData)
+        <div class="{{ $block->classes }}">
+            @include('trama::page.blocks', ['blocks' => $block->items])
         </div>
     @elseif ($block instanceof SectionViewData)
-        <section @class(['fi-section', 'fi-section-has-header', 'trama-section', 'trama-section-flush' => $block->flush, 'trama-vertical-align-'.$block->verticalAlignment => $block->verticalAlignment !== 'top'])>
+        <section @class(['fi-section', 'fi-section-has-header', 'trama-section', 'trama-section-flush' => $block->flush, $block->verticalAlignment => $block->verticalAlignment !== ''])>
             <header class="fi-section-header">
                 <h2 class="fi-section-header-heading">{{ $block->title }}</h2>
             </header>

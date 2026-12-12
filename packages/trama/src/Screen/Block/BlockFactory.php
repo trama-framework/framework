@@ -98,17 +98,4 @@ final readonly class BlockFactory extends PieceFactory
     {
         return new RecordReference($sourceClass, $id);
     }
-
-    /**
-     * Blocks one under the other, with no box around them, as one item of a
-     * grid. In a grid that stretch()es, the stack is as tall as the tallest
-     * of its row, and each block beside it as tall as the stack. Outside a
-     * grid it adds nothing: a page already stacks its blocks.
-     *
-     * @param  list<Block|Value|Piece>  $blocks
-     */
-    public function stack(array $blocks): StackBlock
-    {
-        return new StackBlock($blocks);
-    }
 }

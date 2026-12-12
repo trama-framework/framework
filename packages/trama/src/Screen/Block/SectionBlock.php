@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
+use Trama\Screen\ByScreen;
 use Trama\Screen\Display\Value;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Service\AlignsInHeight;
@@ -17,21 +18,26 @@ final readonly class SectionBlock extends Block
 {
     use AlignsInHeight;
 
+    /** @var ByScreen<VerticalAlignment> where what it holds stands in the height it has left */
+    public ByScreen $verticalAlignment;
+
     /**
      * @internal A project builds a block with the block factory.
      *
      * @param  list<Block|Value|Piece>  $blocks  at least one: blocks on a page, values inside a display
      * @param  bool  $comesWithPage  whether everything inside is ready with the page
      * @param  bool  $isFlush  whether its blocks fill its body from edge to edge
-     * @param  VerticalAlignment  $verticalAlignment  where what it holds stands in the height it has left
      */
     public function __construct(
         public string $title,
         public array $blocks,
         public bool $comesWithPage = false,
         public bool $isFlush = false,
-        public VerticalAlignment $verticalAlignment = VerticalAlignment::Top,
-    ) {}
+    ) {
+        /** @var ByScreen<VerticalAlignment> $alignment */
+        $alignment = new ByScreen(VerticalAlignment::Top);
+        $this->verticalAlignment = $alignment;
+    }
 
     /**
      * The blocks fill the body of the section from edge to edge: no padding

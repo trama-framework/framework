@@ -11,6 +11,7 @@ use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Page\PageLayout;
+use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\NewLinePiece;
 use Trama\Screen\Piece\Piece;
 
@@ -61,7 +62,10 @@ final readonly class DisplayContent
             }
 
             /** @var list<Value|GridBlock|SectionBlock|Piece> $inside checked already */
-            $inside = $item instanceof GridBlock ? $item->items : [];
+            $inside = match (true) {
+                $item instanceof GridBlock, $item instanceof ContainerPiece => $item->items,
+                default => [],
+            };
 
             if (self::holdsASection($inside)) {
                 return true;
@@ -95,6 +99,23 @@ final readonly class DisplayContent
             }
 
             $this->of($item->blocks, $pageClass);
+
+            return $item;
+        }
+
+        // A row or a stack holds values, pieces, grids and other containers, as the display does.
+        if ($item instanceof ContainerPiece) {
+            if ($item->items === []) {
+                throw new LogicException("A display of the page [{$pageClass}] has a {$item->name()} with nothing in it. A {$item->name()} holds at least one value or piece: \$display->{$item->name()}([\$display->text(...)]).");
+            }
+
+            foreach ($item->items as $inside) {
+                if ($inside instanceof NewLinePiece) {
+                    throw ContainerPiece::holdsANewLine();
+                }
+            }
+
+            $this->of($item->items, $pageClass);
 
             return $item;
         }

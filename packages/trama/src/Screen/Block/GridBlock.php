@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
+use Trama\Screen\ByScreen;
 use Trama\Screen\Display\Value;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Screen;
@@ -20,6 +21,9 @@ final readonly class GridBlock extends Block
 {
     use AlignsInHeight;
 
+    /** @var ByScreen<VerticalAlignment> where each item stands in the height of its row, when it does not stretch */
+    public ByScreen $verticalAlignment;
+
     /**
      * @internal A project builds a grid with the factory of its place: $block->grid() or $display->grid().
      *
@@ -27,15 +31,17 @@ final readonly class GridBlock extends Block
      * @param  array<string, int>  $columns  the columns, by the key of the screen they apply from ('' for every screen)
      * @param  bool  $comesWithPage  whether everything inside is ready with the page
      * @param  bool  $stretches  whether each item takes the height of the tallest of its row
-     * @param  VerticalAlignment  $verticalAlignment  where each item stands in the height of its row, when it does not stretch
      */
     public function __construct(
         public array $items,
         public array $columns = [],
         public bool $comesWithPage = false,
         public bool $stretches = false,
-        public VerticalAlignment $verticalAlignment = VerticalAlignment::Top,
-    ) {}
+    ) {
+        /** @var ByScreen<VerticalAlignment> $alignment */
+        $alignment = new ByScreen(VerticalAlignment::Top);
+        $this->verticalAlignment = $alignment;
+    }
 
     /**
      * How many columns the grid has from that screen up, or on every

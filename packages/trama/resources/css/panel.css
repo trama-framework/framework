@@ -1441,20 +1441,100 @@
         grid-column: 1 / -1;
     }
 
-    .trama-grid.trama-grid-align-center {
+    .trama-grid.trama-vertical-align-center {
         align-items: center;
     }
 
-    .trama-grid.trama-grid-align-bottom {
+    .trama-grid.trama-vertical-align-bottom {
         align-items: end;
     }
 
-    /* Blocks one under the other, with no box: the gap of the blocks of a page (fi-page-content: gap-8). */
-    .trama-stack {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
+    /*
+     * A row, its items side by side, and a stack, one under the other, with no
+     * box. The group stands across its room as its horizontal alignment says,
+     * and its text is aligned so, which the text of its items inherits, as
+     * text-align is; its vertical alignment is its own, and an inner row or
+     * stack starts again from the defaults. The gap is the one of its place
+     * unless it says one: the blocks of a page (fi-page-content: gap-8), the
+     * values of a display, the pieces of a cell.
+     */
+    .trama-container {
+        --trama-across: initial;
+        --trama-down: initial;
+        display: flex;
+        flex-direction: column;
+        align-items: var(--trama-across, stretch);
+        justify-content: var(--trama-down, flex-start);
+        gap: var(--trama-place-gap, calc(var(--spacing) * 8));
+        min-width: 0;
+    }
+
+    .trama-container > * {
+        min-width: 0;
+    }
+
+    .trama-row {
+        flex-direction: row;
+        justify-content: var(--trama-across, flex-start);
+        align-items: var(--trama-down, flex-start);
+    }
+
+    .trama-display-content {
+        --trama-place-gap: calc(var(--spacing) * 6);
+    }
+
+    .fi-ta-cell {
+        --trama-place-gap: calc(var(--spacing) * 2);
+    }
+
+    /* An avatar in a row or a stack keeps no space of its own: the gap parts it from what is beside it. */
+    .trama-container > .trama-avatar,
+    .trama-container > .trama-display-piece > .trama-avatar:only-child,
+    .trama-container > .trama-page-piece > .trama-avatar:only-child {
+        margin-inline-end: 0;
+    }
+
+    .trama-container.trama-align-left {
+        --trama-across: normal;
+        text-align: start;
+    }
+
+    .trama-container.trama-align-center {
+        --trama-across: center;
+        text-align: center;
+    }
+
+    .trama-container.trama-align-right {
+        --trama-across: flex-end;
+        text-align: end;
+    }
+
+    .trama-container.trama-vertical-align-top {
+        --trama-down: flex-start;
+    }
+
+    .trama-container.trama-vertical-align-center {
+        --trama-down: center;
+    }
+
+    .trama-container.trama-vertical-align-bottom {
+        --trama-down: flex-end;
+    }
+
+    .trama-container.trama-gap-small {
+        gap: calc(var(--spacing) * 2);
+    }
+
+    .trama-container.trama-gap-medium {
+        gap: calc(var(--spacing) * 4);
+    }
+
+    .trama-container.trama-gap-large {
+        gap: calc(var(--spacing) * 6);
+    }
+
+    .trama-container.trama-gap-extra-large {
         gap: calc(var(--spacing) * 8);
-        align-content: start;
     }
 
     .trama-section-content {
@@ -2011,14 +2091,15 @@
 
     .trama-grid-stretch > .trama-grid-item > .fi-section,
     .trama-grid-stretch > .trama-grid-item > .trama-display,
-    .trama-grid-stretch > .trama-grid-item > .fi-ta,
-    .trama-grid-stretch > .trama-grid-item > .trama-stack {
+    .trama-grid-stretch > .trama-grid-item > .fi-ta {
         display: flex;
         flex-direction: column;
     }
 
     /* A stack in a row that stretches: as tall as the row, its blocks sharing that height. */
-    .trama-grid-stretch > .trama-grid-item > .trama-stack > * {
+    .trama-grid-stretch > .trama-grid-item > .trama-stack > .fi-section,
+    .trama-grid-stretch > .trama-grid-item > .trama-stack > .trama-display,
+    .trama-grid-stretch > .trama-grid-item > .trama-stack > .fi-ta {
         flex: 1 1 auto;
     }
 
@@ -2106,12 +2187,16 @@
         --trama-avatar-align: flex-start;
     }
 
-    .trama-vertical-align-center,
+    .trama-section.trama-vertical-align-center,
+    .trama-display.trama-vertical-align-center,
+    .fi-ta.trama-vertical-align-center,
     .fi-ta-cell.trama-vertical-align-center {
         --trama-avatar-align: center;
     }
 
-    .trama-vertical-align-bottom,
+    .trama-section.trama-vertical-align-bottom,
+    .trama-display.trama-vertical-align-bottom,
+    .fi-ta.trama-vertical-align-bottom,
     .fi-ta-cell.trama-vertical-align-bottom {
         --trama-avatar-align: flex-end;
     }
@@ -2694,9 +2779,11 @@
 /*
  * What an option of how something looks says from a screen up: the size of a
  * text, a value, code, an avatar or a picture, the space around a separator,
- * where a value stands across its room. Each class "trama-{screen}-..." does
- * from that screen up what "trama-..." does on every screen; written after
- * them and from the narrowest screen, the widest that applies wins.
+ * where a value or a row stands across its room, where what a component
+ * holds stands in its height, a stack that becomes a row, the gap between
+ * the items of a row. Each class "trama-{screen}-..." does from that screen
+ * up what "trama-..." does on every screen; written after them and from the
+ * narrowest screen, the widest that applies wins.
  */
 @layer components {
 
@@ -2783,6 +2870,112 @@
             justify-items: end;
             text-align: end;
         }
+
+        .trama-small-row {
+            flex-direction: row;
+            justify-content: var(--trama-across, flex-start);
+            align-items: var(--trama-down, flex-start);
+        }
+
+        .trama-container.trama-small-align-left {
+            --trama-across: normal;
+            text-align: start;
+        }
+
+        .trama-container.trama-small-align-center {
+            --trama-across: center;
+            text-align: center;
+        }
+
+        .trama-container.trama-small-align-right {
+            --trama-across: flex-end;
+            text-align: end;
+        }
+
+        .trama-small-vertical-align-top > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-small-vertical-align-top > .trama-display-content {
+            align-content: start;
+        }
+
+        .fi-ta.trama-small-vertical-align-top > .fi-ta-ctn {
+            align-items: normal;
+        }
+
+        .trama-grid.trama-small-vertical-align-top {
+            align-items: start;
+        }
+
+        .trama-container.trama-small-vertical-align-top {
+            --trama-down: flex-start;
+        }
+
+        .trama-section.trama-small-vertical-align-top,
+        .trama-display.trama-small-vertical-align-top,
+        .fi-ta.trama-small-vertical-align-top {
+            --trama-avatar-align: flex-start;
+        }
+
+        .trama-small-vertical-align-center > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-small-vertical-align-center > .trama-display-content {
+            align-content: center;
+        }
+
+        .fi-ta.trama-small-vertical-align-center > .fi-ta-ctn {
+            align-items: center;
+        }
+
+        .trama-grid.trama-small-vertical-align-center {
+            align-items: center;
+        }
+
+        .trama-container.trama-small-vertical-align-center {
+            --trama-down: center;
+        }
+
+        .trama-section.trama-small-vertical-align-center,
+        .trama-display.trama-small-vertical-align-center,
+        .fi-ta.trama-small-vertical-align-center {
+            --trama-avatar-align: center;
+        }
+
+        .trama-small-vertical-align-bottom > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-small-vertical-align-bottom > .trama-display-content {
+            align-content: end;
+        }
+
+        .fi-ta.trama-small-vertical-align-bottom > .fi-ta-ctn {
+            align-items: flex-end;
+        }
+
+        .trama-grid.trama-small-vertical-align-bottom {
+            align-items: end;
+        }
+
+        .trama-container.trama-small-vertical-align-bottom {
+            --trama-down: flex-end;
+        }
+
+        .trama-section.trama-small-vertical-align-bottom,
+        .trama-display.trama-small-vertical-align-bottom,
+        .fi-ta.trama-small-vertical-align-bottom {
+            --trama-avatar-align: flex-end;
+        }
+
+        .trama-container.trama-small-gap-small {
+            gap: calc(var(--spacing) * 2);
+        }
+
+        .trama-container.trama-small-gap-medium {
+            gap: calc(var(--spacing) * 4);
+        }
+
+        .trama-container.trama-small-gap-large {
+            gap: calc(var(--spacing) * 6);
+        }
+
+        .trama-container.trama-small-gap-extra-large {
+            gap: calc(var(--spacing) * 8);
+        }
     }
 
     @media (min-width: 48rem) {
@@ -2867,6 +3060,112 @@
         .trama-display-value.trama-medium-align-right {
             justify-items: end;
             text-align: end;
+        }
+
+        .trama-medium-row {
+            flex-direction: row;
+            justify-content: var(--trama-across, flex-start);
+            align-items: var(--trama-down, flex-start);
+        }
+
+        .trama-container.trama-medium-align-left {
+            --trama-across: normal;
+            text-align: start;
+        }
+
+        .trama-container.trama-medium-align-center {
+            --trama-across: center;
+            text-align: center;
+        }
+
+        .trama-container.trama-medium-align-right {
+            --trama-across: flex-end;
+            text-align: end;
+        }
+
+        .trama-medium-vertical-align-top > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-medium-vertical-align-top > .trama-display-content {
+            align-content: start;
+        }
+
+        .fi-ta.trama-medium-vertical-align-top > .fi-ta-ctn {
+            align-items: normal;
+        }
+
+        .trama-grid.trama-medium-vertical-align-top {
+            align-items: start;
+        }
+
+        .trama-container.trama-medium-vertical-align-top {
+            --trama-down: flex-start;
+        }
+
+        .trama-section.trama-medium-vertical-align-top,
+        .trama-display.trama-medium-vertical-align-top,
+        .fi-ta.trama-medium-vertical-align-top {
+            --trama-avatar-align: flex-start;
+        }
+
+        .trama-medium-vertical-align-center > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-medium-vertical-align-center > .trama-display-content {
+            align-content: center;
+        }
+
+        .fi-ta.trama-medium-vertical-align-center > .fi-ta-ctn {
+            align-items: center;
+        }
+
+        .trama-grid.trama-medium-vertical-align-center {
+            align-items: center;
+        }
+
+        .trama-container.trama-medium-vertical-align-center {
+            --trama-down: center;
+        }
+
+        .trama-section.trama-medium-vertical-align-center,
+        .trama-display.trama-medium-vertical-align-center,
+        .fi-ta.trama-medium-vertical-align-center {
+            --trama-avatar-align: center;
+        }
+
+        .trama-medium-vertical-align-bottom > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-medium-vertical-align-bottom > .trama-display-content {
+            align-content: end;
+        }
+
+        .fi-ta.trama-medium-vertical-align-bottom > .fi-ta-ctn {
+            align-items: flex-end;
+        }
+
+        .trama-grid.trama-medium-vertical-align-bottom {
+            align-items: end;
+        }
+
+        .trama-container.trama-medium-vertical-align-bottom {
+            --trama-down: flex-end;
+        }
+
+        .trama-section.trama-medium-vertical-align-bottom,
+        .trama-display.trama-medium-vertical-align-bottom,
+        .fi-ta.trama-medium-vertical-align-bottom {
+            --trama-avatar-align: flex-end;
+        }
+
+        .trama-container.trama-medium-gap-small {
+            gap: calc(var(--spacing) * 2);
+        }
+
+        .trama-container.trama-medium-gap-medium {
+            gap: calc(var(--spacing) * 4);
+        }
+
+        .trama-container.trama-medium-gap-large {
+            gap: calc(var(--spacing) * 6);
+        }
+
+        .trama-container.trama-medium-gap-extra-large {
+            gap: calc(var(--spacing) * 8);
         }
     }
 
@@ -2953,6 +3252,112 @@
             justify-items: end;
             text-align: end;
         }
+
+        .trama-large-row {
+            flex-direction: row;
+            justify-content: var(--trama-across, flex-start);
+            align-items: var(--trama-down, flex-start);
+        }
+
+        .trama-container.trama-large-align-left {
+            --trama-across: normal;
+            text-align: start;
+        }
+
+        .trama-container.trama-large-align-center {
+            --trama-across: center;
+            text-align: center;
+        }
+
+        .trama-container.trama-large-align-right {
+            --trama-across: flex-end;
+            text-align: end;
+        }
+
+        .trama-large-vertical-align-top > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-large-vertical-align-top > .trama-display-content {
+            align-content: start;
+        }
+
+        .fi-ta.trama-large-vertical-align-top > .fi-ta-ctn {
+            align-items: normal;
+        }
+
+        .trama-grid.trama-large-vertical-align-top {
+            align-items: start;
+        }
+
+        .trama-container.trama-large-vertical-align-top {
+            --trama-down: flex-start;
+        }
+
+        .trama-section.trama-large-vertical-align-top,
+        .trama-display.trama-large-vertical-align-top,
+        .fi-ta.trama-large-vertical-align-top {
+            --trama-avatar-align: flex-start;
+        }
+
+        .trama-large-vertical-align-center > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-large-vertical-align-center > .trama-display-content {
+            align-content: center;
+        }
+
+        .fi-ta.trama-large-vertical-align-center > .fi-ta-ctn {
+            align-items: center;
+        }
+
+        .trama-grid.trama-large-vertical-align-center {
+            align-items: center;
+        }
+
+        .trama-container.trama-large-vertical-align-center {
+            --trama-down: center;
+        }
+
+        .trama-section.trama-large-vertical-align-center,
+        .trama-display.trama-large-vertical-align-center,
+        .fi-ta.trama-large-vertical-align-center {
+            --trama-avatar-align: center;
+        }
+
+        .trama-large-vertical-align-bottom > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-large-vertical-align-bottom > .trama-display-content {
+            align-content: end;
+        }
+
+        .fi-ta.trama-large-vertical-align-bottom > .fi-ta-ctn {
+            align-items: flex-end;
+        }
+
+        .trama-grid.trama-large-vertical-align-bottom {
+            align-items: end;
+        }
+
+        .trama-container.trama-large-vertical-align-bottom {
+            --trama-down: flex-end;
+        }
+
+        .trama-section.trama-large-vertical-align-bottom,
+        .trama-display.trama-large-vertical-align-bottom,
+        .fi-ta.trama-large-vertical-align-bottom {
+            --trama-avatar-align: flex-end;
+        }
+
+        .trama-container.trama-large-gap-small {
+            gap: calc(var(--spacing) * 2);
+        }
+
+        .trama-container.trama-large-gap-medium {
+            gap: calc(var(--spacing) * 4);
+        }
+
+        .trama-container.trama-large-gap-large {
+            gap: calc(var(--spacing) * 6);
+        }
+
+        .trama-container.trama-large-gap-extra-large {
+            gap: calc(var(--spacing) * 8);
+        }
     }
 
     @media (min-width: 80rem) {
@@ -3037,6 +3442,112 @@
         .trama-display-value.trama-extra-large-align-right {
             justify-items: end;
             text-align: end;
+        }
+
+        .trama-extra-large-row {
+            flex-direction: row;
+            justify-content: var(--trama-across, flex-start);
+            align-items: var(--trama-down, flex-start);
+        }
+
+        .trama-container.trama-extra-large-align-left {
+            --trama-across: normal;
+            text-align: start;
+        }
+
+        .trama-container.trama-extra-large-align-center {
+            --trama-across: center;
+            text-align: center;
+        }
+
+        .trama-container.trama-extra-large-align-right {
+            --trama-across: flex-end;
+            text-align: end;
+        }
+
+        .trama-extra-large-vertical-align-top > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-extra-large-vertical-align-top > .trama-display-content {
+            align-content: start;
+        }
+
+        .fi-ta.trama-extra-large-vertical-align-top > .fi-ta-ctn {
+            align-items: normal;
+        }
+
+        .trama-grid.trama-extra-large-vertical-align-top {
+            align-items: start;
+        }
+
+        .trama-container.trama-extra-large-vertical-align-top {
+            --trama-down: flex-start;
+        }
+
+        .trama-section.trama-extra-large-vertical-align-top,
+        .trama-display.trama-extra-large-vertical-align-top,
+        .fi-ta.trama-extra-large-vertical-align-top {
+            --trama-avatar-align: flex-start;
+        }
+
+        .trama-extra-large-vertical-align-center > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-extra-large-vertical-align-center > .trama-display-content {
+            align-content: center;
+        }
+
+        .fi-ta.trama-extra-large-vertical-align-center > .fi-ta-ctn {
+            align-items: center;
+        }
+
+        .trama-grid.trama-extra-large-vertical-align-center {
+            align-items: center;
+        }
+
+        .trama-container.trama-extra-large-vertical-align-center {
+            --trama-down: center;
+        }
+
+        .trama-section.trama-extra-large-vertical-align-center,
+        .trama-display.trama-extra-large-vertical-align-center,
+        .fi-ta.trama-extra-large-vertical-align-center {
+            --trama-avatar-align: center;
+        }
+
+        .trama-extra-large-vertical-align-bottom > .fi-section-content-ctn > .trama-section-content,
+        .trama-display.trama-extra-large-vertical-align-bottom > .trama-display-content {
+            align-content: end;
+        }
+
+        .fi-ta.trama-extra-large-vertical-align-bottom > .fi-ta-ctn {
+            align-items: flex-end;
+        }
+
+        .trama-grid.trama-extra-large-vertical-align-bottom {
+            align-items: end;
+        }
+
+        .trama-container.trama-extra-large-vertical-align-bottom {
+            --trama-down: flex-end;
+        }
+
+        .trama-section.trama-extra-large-vertical-align-bottom,
+        .trama-display.trama-extra-large-vertical-align-bottom,
+        .fi-ta.trama-extra-large-vertical-align-bottom {
+            --trama-avatar-align: flex-end;
+        }
+
+        .trama-container.trama-extra-large-gap-small {
+            gap: calc(var(--spacing) * 2);
+        }
+
+        .trama-container.trama-extra-large-gap-medium {
+            gap: calc(var(--spacing) * 4);
+        }
+
+        .trama-container.trama-extra-large-gap-large {
+            gap: calc(var(--spacing) * 6);
+        }
+
+        .trama-container.trama-extra-large-gap-extra-large {
+            gap: calc(var(--spacing) * 8);
         }
     }
 

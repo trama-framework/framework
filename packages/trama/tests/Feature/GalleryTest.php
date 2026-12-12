@@ -51,7 +51,7 @@ it('keeps the stories of each section in the alphabetical order of the names the
     }
 
     expect(array_keys($index->sections()))->toBe(['Page', 'Table', 'Display', 'Form'])
-        ->and(array_map($index->name(...), $index->sections()['Page']))->toBe(['A block that failed', 'Empty state', 'Grid', 'Loading apart', 'Page pieces']);
+        ->and(array_map($index->name(...), $index->sections()['Page']))->toBe(['A block that failed', 'Empty state', 'Grid', 'Loading apart', 'Page pieces', 'Row and stack']);
 });
 
 it('gives every story its own address', function (): void {

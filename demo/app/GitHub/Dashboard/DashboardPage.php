@@ -28,11 +28,12 @@ use Trama\Screen\Screen;
  * is seen, and fails alone; the two parts of the account read it once, with
  * GET /user, through one reference, and load together.
  *
- * On a wide screen, the first row: the account at the left (its avatar, its
- * name, its login and since when it is on GitHub), and at its right, one
- * under the other, the numbers of its activity counted by the search of
- * GitHub (open pull requests, reviews asked of it, commits of the last seven
- * days) and the numbers of the account; in a grid of three, the account one
+ * On a wide screen, the first row: the account at the left (its avatar, and
+ * its name under it, in the center, then its login and since when it is on
+ * GitHub), and at its right, one under the other, the numbers of its
+ * activity counted by the search of GitHub (open pull requests, reviews
+ * asked of it, commits of the last seven days) and the numbers of the
+ * account; in a grid of three, the account one
  * column and as tall as the two, which take two. Under them: the
  * repositories and the organisations side by side, three to two; the
  * commits and the pull requests side by side, half and half. Every section
@@ -56,9 +57,11 @@ final class DashboardPage extends Page
             // and the numbers of the account, one under the other; the account as tall as the two.
             $block->grid([
                 $block->display(fn (DisplayFactory $display, ?Account $account): array => [
-                    $display->avatar($account?->avatarUrl, $account->name ?? '')->size(Size::ExtraLarge),
-                    // Large on a phone, extra large from a large screen.
-                    $display->text($account->name ?? '')->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)->weight(Weight::Bold),
+                    // The avatar on top and the name under it, both in the center. The name large on a phone, extra large from a large screen.
+                    $display->stack([
+                        $display->avatar($account?->avatarUrl, $account->name ?? '')->size(Size::ExtraLarge),
+                        $display->text($account->name ?? '')->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)->weight(Weight::Bold),
+                    ])->horizontalAlignment(HorizontalAlignment::Center)->gap(Size::Small),
                     $display->separator()->spacing(Size::Medium),
                     $display->grid([
                         $display->value('Login', $account?->login)->color(Color::Muted)->horizontalAlignment(HorizontalAlignment::Center),

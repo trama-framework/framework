@@ -27,7 +27,6 @@ use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\RecordReference;
 use Trama\Screen\Block\SectionBlock;
-use Trama\Screen\Block\StackBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
@@ -40,12 +39,14 @@ use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Form\TextField;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
+use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\PieceRenderer;
 use Trama\Screen\Page\SectionViewData;
-use Trama\Screen\Page\StackViewData;
+use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\Piece;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyState;
@@ -253,8 +254,8 @@ final class GalleryStory extends Component
         foreach ($story->cases() as $position => $case) {
             // A skeleton is drawn as a page draws it: the function of a display is called with no record.
             $built = $case->skeleton ? ($case->build)(null) : ($case->build)();
-            // A display answers values, laid out, when it wants, in grids and sections.
-            $isDisplay = is_array($built) && $built !== [] && ($built[0] instanceof Value || $built[0] instanceof GridBlock || $built[0] instanceof SectionBlock);
+            // A display answers values and pieces, laid out, when it wants, in grids, sections, rows and stacks.
+            $isDisplay = is_array($built) && $built !== [] && ($built[0] instanceof Value || $built[0] instanceof GridBlock || $built[0] instanceof SectionBlock || $built[0] instanceof Piece);
             // A display, a layout, a failure and a skeleton keep nothing on the server.
             $keepsNothing = $isDisplay || $built instanceof Block || $built instanceof ApiException || $built instanceof EmptyState || $case->skeleton;
             $hasDisplay = $hasDisplay || $keepsNothing;
@@ -357,12 +358,12 @@ final class GalleryStory extends Component
         return view($view, ['blocks' => [$this->placed($layout)]]);
     }
 
-    private function placed(mixed $block): GridViewData|SectionViewData|StackViewData|Htmlable
+    private function placed(mixed $block): GridViewData|SectionViewData|ContainerViewData|Htmlable
     {
         return match (true) {
             $block instanceof GridBlock => $this->layout->drawnGrid($block, array_map($this->placed(...), $block->items)),
-            $block instanceof StackBlock => new StackViewData(array_map($this->placed(...), $block->blocks)),
-            $block instanceof SectionBlock => new SectionViewData($block->title, array_map($this->placed(...), $block->blocks), $block->isFlush, strtolower($block->verticalAlignment->name)),
+            $block instanceof ContainerPiece => new ContainerViewData($block->classes(), array_map($this->placed(...), $block->items)),
+            $block instanceof SectionBlock => new SectionViewData($block->title, array_map($this->placed(...), $block->blocks), $block->isFlush, StyleClasses::verticalAlignment($block->verticalAlignment)),
             $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
             $block instanceof TableBlock => new HtmlString($this->drawnTable($block)->render()),
             // A display of a reference shows its record, read once for every display of it in the case.
@@ -411,7 +412,7 @@ final class GalleryStory extends Component
             sortDirection: SortDirection::Ascending,
             sortMethod: null,
             emptyState: new EmptyStateViewData('No records found.', null),
-            verticalAlignment: strtolower($block->verticalAlignment->name),
+            verticalAlignment: StyleClasses::verticalAlignment($block->verticalAlignment),
             title: $block->title,
         );
     }

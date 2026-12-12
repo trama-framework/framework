@@ -21,6 +21,7 @@ use Trama\Screen\Gallery\Stories\KeyValuesStory;
 use Trama\Screen\Gallery\Stories\LoadingApartStory;
 use Trama\Screen\Gallery\Stories\PagePiecesStory;
 use Trama\Screen\Gallery\Stories\RawCellStory;
+use Trama\Screen\Gallery\Stories\RowAndStackStory;
 use Trama\Screen\Gallery\Stories\SelectStory;
 use Trama\Screen\Gallery\Stories\TableFiltersStory;
 use Trama\Screen\Gallery\Stories\TableStory;
@@ -49,7 +50,7 @@ final readonly class GalleryIndex
     public function sections(): array
     {
         return array_map(self::byName(...), [
-            'Page' => [GridStory::class, LoadingApartStory::class, FailedBlockStory::class, EmptyStateStory::class, PagePiecesStory::class],
+            'Page' => [GridStory::class, LoadingApartStory::class, FailedBlockStory::class, EmptyStateStory::class, PagePiecesStory::class, RowAndStackStory::class],
             'Table' => [RawCellStory::class, TableStory::class, TableFiltersStory::class, TableTitleStory::class],
             'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class, ImageStory::class, KeyValuesStory::class, CodeStory::class],
             'Form' => [TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class, CheckboxRadioStory::class, ToggleButtonsStory::class, ColorSliderStory::class],

@@ -17,7 +17,7 @@ final readonly class TableViewData
      * @param  ?string  $addressPrefix  what comes before the names this table uses in the address of its page, or null when it keeps nothing there
      * @param  ?TableFiltersViewData  $filters  the row of filters above the table, or null for a table with none
      * @param  ?string  $title  the title in the head of its frame, or null for none
-     * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left: top, center or bottom
+     * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left, as the classes of each screen, the empty text at the top
      */
     public function __construct(
         public array $columns,
@@ -26,7 +26,7 @@ final readonly class TableViewData
         public ?PaginationViewData $pagination = null,
         public ?string $addressPrefix = null,
         public ?TableFiltersViewData $filters = null,
-        public string $verticalAlignment = 'top',
+        public string $verticalAlignment = '',
         public ?string $title = null,
     ) {}
 }

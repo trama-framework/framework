@@ -9,6 +9,7 @@ use LogicException;
 use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Source;
+use Trama\Screen\ByScreen;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\Value;
 use Trama\Screen\Piece\Piece;
@@ -37,6 +38,9 @@ final readonly class DisplayBlock extends Block
 {
     use AlignsInHeight;
 
+    /** @var ByScreen<VerticalAlignment> where what it holds stands in the height it has left */
+    public ByScreen $verticalAlignment;
+
     /**
      * @internal A project builds a block with the block factory.
      *
@@ -44,7 +48,6 @@ final readonly class DisplayBlock extends Block
      * @param  ?class-string<Source<covariant Model>>  $sourceClass  the source of the record, or null until record() is written
      * @param  bool  $comesWithPage  whether it is ready with its page, and not loaded when it is seen
      * @param  ?Closure(EmptyStateFactory, DataContext<Model>): EmptyState  $emptyState  what it shows when its record is not there, or null to fail
-     * @param  VerticalAlignment  $verticalAlignment  where what it holds stands in the height it has left
      * @param  ?RecordReference  $reference  the reference of its record, shared with other blocks when written with the block factory
      */
     public function __construct(
@@ -52,10 +55,13 @@ final readonly class DisplayBlock extends Block
         public ?string $sourceClass = null,
         public ?string $id = null,
         public bool $comesWithPage = false,
-        public VerticalAlignment $verticalAlignment = VerticalAlignment::Top,
         public ?Closure $emptyState = null,
         public ?RecordReference $reference = null,
-    ) {}
+    ) {
+        /** @var ByScreen<VerticalAlignment> $alignment */
+        $alignment = new ByScreen(VerticalAlignment::Top);
+        $this->verticalAlignment = $alignment;
+    }
 
     /**
      * The record the display shows. Written with a reference of the block

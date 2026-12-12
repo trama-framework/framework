@@ -26,29 +26,29 @@ use Trama\Screen\Block\DisplayBlockComponent;
 use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\SectionBlock;
-use Trama\Screen\Block\StackBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Menu\PanelMenu;
 use Trama\Screen\Page\BlockViewData;
+use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\PageViewData;
 use Trama\Screen\Page\PieceRenderer;
 use Trama\Screen\Page\SectionViewData;
-use Trama\Screen\Page\StackViewData;
 use Trama\Screen\Page\WelcomePage;
 use Trama\Screen\Page\WelcomePageData;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Panel\PanelShell;
+use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Plugin\PluginFooters;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Table\TableAddress;
 use Trama\Screen\Table\TableConfigs;
 use Trama\Screen\Table\TableFilters;
-use Trama\Screen\VerticalAlignment;
 
 /**
  * Opens a page of a panel: its title and its blocks, inside the shell. The
@@ -145,7 +145,7 @@ final readonly class PageController
      *
      * @param  array<array-key, mixed>  $placed  checked already, by the layout of the page
      * @param  list<BlockViewData>  $drawn  one a block that draws something, depth first; taken as they are placed
-     * @return list<BlockViewData|GridViewData|SectionViewData|StackViewData|Htmlable>
+     * @return list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>
      */
     private function placed(array $placed, array &$drawn): array
     {
@@ -154,8 +154,8 @@ final readonly class PageController
         foreach ($placed as $block) {
             $blocks[] = match (true) {
                 $block instanceof GridBlock => $this->layout->drawnGrid($block, $this->placed($block->items, $drawn)),
-                $block instanceof StackBlock => new StackViewData($this->placed($block->blocks, $drawn)),
-                $block instanceof SectionBlock => new SectionViewData($block->title, $this->placed($block->blocks, $drawn), $block->isFlush, strtolower($block->verticalAlignment->name)),
+                $block instanceof ContainerPiece => new ContainerViewData($block->classes(), $this->placed($block->items, $drawn)),
+                $block instanceof SectionBlock => new SectionViewData($block->title, $this->placed($block->blocks, $drawn), $block->isFlush, StyleClasses::verticalAlignment($block->verticalAlignment)),
                 $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
                 default => array_shift($drawn) ?? throw new LogicException('A page placed more blocks than it drew.'),
             };
@@ -224,7 +224,7 @@ final readonly class PageController
                 'addressPrefix' => $addressPrefix,
                 ...($block->title === null ? [] : ['title' => $block->title]),
                 // Where what it holds stands in its frame, when the block says other than the top.
-                ...($block->verticalAlignment === VerticalAlignment::Top ? [] : ['verticalAlignment' => strtolower($block->verticalAlignment->name)]),
+                ...(StyleClasses::verticalAlignment($block->verticalAlignment) === '' ? [] : ['verticalAlignment' => StyleClasses::verticalAlignment($block->verticalAlignment)]),
                 ...($block->parent === null ? [] : ['parentSource' => $block->parent->sourceClass, 'parentId' => $block->parent->id]),
                 ...($block->comesWithPage ? $apart : [...$apart, 'query' => $request->query->all()]),
             ],

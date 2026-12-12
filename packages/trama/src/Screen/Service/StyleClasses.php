@@ -9,6 +9,7 @@ use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Size;
 use Trama\Screen\Tint;
+use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Weight;
 
 /**
@@ -50,6 +51,26 @@ final readonly class StyleClasses
     public static function horizontalAlignment(ByScreen $alignment): string
     {
         return $alignment->classes(static fn (HorizontalAlignment $value, bool $atAScreen): string => $value === HorizontalAlignment::Left && ! $atAScreen ? '' : 'trama-align-'.strtolower($value->name));
+    }
+
+    /**
+     * Where what a component holds stands in its height: none at the top on every screen, and one from each screen written.
+     *
+     * @param  ByScreen<VerticalAlignment>  $alignment
+     */
+    public static function verticalAlignment(ByScreen $alignment): string
+    {
+        return $alignment->classes(static fn (VerticalAlignment $value, bool $atAScreen): string => $value === VerticalAlignment::Top && ! $atAScreen ? '' : 'trama-vertical-align-'.strtolower($value->name));
+    }
+
+    /**
+     * The space between the items of a container: none for the one of its place.
+     *
+     * @param  ByScreen<?Size>  $gap
+     */
+    public static function gap(ByScreen $gap): string
+    {
+        return $gap->classes(static fn (?Size $value): string => $value === null ? '' : 'trama-gap-'.$value->key());
     }
 
     /**

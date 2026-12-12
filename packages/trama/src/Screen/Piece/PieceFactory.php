@@ -6,6 +6,7 @@ namespace Trama\Screen\Piece;
 
 use Trama\Screen\Color;
 use Trama\Screen\Icon\IconSet;
+use Trama\Screen\Screen;
 use Trama\Screen\Shape;
 
 /**
@@ -72,5 +73,33 @@ abstract readonly class PieceFactory
     public function separator(): SeparatorPiece
     {
         return new SeparatorPiece;
+    }
+
+    /**
+     * Items side by side, in the order written: pieces, grids, other
+     * containers, and on a page its blocks. From a screen, a row from that
+     * screen up and a stack under it. horizontalAlignment() places the group
+     * and aligns its text, which its items inherit; verticalAlignment()
+     * aligns the items with one another; gap() is the space between them.
+     *
+     * @param  list<mixed>  $items
+     */
+    public function row(array $items, ?Screen $from = null): ContainerPiece
+    {
+        return new ContainerPiece($items, isRow: true, from: $from);
+    }
+
+    /**
+     * Items one under the other, with no box around them: pieces, grids,
+     * other containers, and on a page its blocks. In a grid that
+     * stretch()es, the stack is as tall as the tallest of its row, and each
+     * block in it shares that height. horizontalAlignment() places the
+     * items and aligns their text; gap() is the space between them.
+     *
+     * @param  list<mixed>  $items
+     */
+    public function stack(array $items): ContainerPiece
+    {
+        return new ContainerPiece($items);
     }
 }

@@ -101,7 +101,7 @@ it('gives a grid its columns at each width written, and each item its span and i
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect($html)->toContain('<div class="trama-grid trama-grid-small trama-grid-extra-large trama-grid-stretch trama-grid-align-center" style="--trama-grid-small: 2; --trama-grid-extra-large: 4">')
+    expect($html)->toContain('<div class="trama-grid trama-grid-small trama-grid-extra-large trama-grid-stretch trama-vertical-align-center" style="--trama-grid-small: 2; --trama-grid-extra-large: 4">')
         ->toContain('<div class="trama-grid-item trama-span-large trama-grid-full" style="--trama-span-large: 2">')
         // A start with no width applies where the grid first has columns: from Screen::Small.
         ->toContain('<div class="trama-grid-item trama-span-extra-large trama-start-small" style="--trama-span-extra-large: 3; --trama-start-small: 2">');

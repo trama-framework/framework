@@ -120,9 +120,9 @@ final class TableBlockComponent extends BlockComponent
     #[Locked]
     public ?string $parentId = null;
 
-    /** Where what the table holds stands in the height its frame has left: top, center or bottom. Its block says it. */
+    /** Where what the table holds stands in the height its frame has left, as the classes of each screen; none at the top. Its block says it. */
     #[Locked]
-    public string $verticalAlignment = 'top';
+    public string $verticalAlignment = '';
 
     /** The size of a page the person chose, or null for the size the table gives. */
     #[Locked]
@@ -175,7 +175,7 @@ final class TableBlockComponent extends BlockComponent
      * @param  ?string  $parentSource  the source of the record its rows are of, from parent()
      * @param  ?string  $parentId  the id of that record
      */
-    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, string $verticalAlignment = 'top', ?string $title = null, array $routeValues = [], string $reference = '', bool $waiting = false, ?string $parentSource = null, ?string $parentId = null): void
+    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, string $verticalAlignment = '', ?string $title = null, array $routeValues = [], string $reference = '', bool $waiting = false, ?string $parentSource = null, ?string $parentId = null): void
     {
         $this->routeValues = self::valuesOfTheAddress($routeValues);
         $this->reference = $reference;
@@ -226,13 +226,22 @@ final class TableBlockComponent extends BlockComponent
         return ApiSource::configOf($source, $contract)->request->resolvedSortBy();
     }
 
-    /** One of the words of VerticalAlignment, as the view writes it, from what was handed: the top for anything else. */
+    /**
+     * The classes of where what the table holds stands in its height, from
+     * what was handed: only the classes of an alignment, on every screen or
+     * from one, and none for anything else.
+     */
     private static function alignmentNamed(string $alignment): string
     {
-        return match ($alignment) {
-            'center', 'bottom' => $alignment,
-            default => 'top',
-        };
+        $classes = preg_split('/\s+/', trim($alignment)) ?: [];
+
+        foreach ($classes as $class) {
+            if (preg_match('/^trama-(?:(?:small|medium|large|extra-large)-)?vertical-align-(?:top|center|bottom)$/', $class) !== 1) {
+                return '';
+            }
+        }
+
+        return implode(' ', $classes);
     }
 
     /**
@@ -246,7 +255,7 @@ final class TableBlockComponent extends BlockComponent
         $this->tableClass = is_string($tableClass) && is_subclass_of($tableClass, Table::class) ? $tableClass : '';
 
         $pagination = $this->config()->pagination;
-        $alignment = $params['verticalAlignment'] ?? 'top';
+        $alignment = $params['verticalAlignment'] ?? '';
 
         return $this->tables->skeleton(
             columns: $this->columns(),
@@ -258,7 +267,7 @@ final class TableBlockComponent extends BlockComponent
             actions: ! $this->config()->filters->appliesOnChange(),
             loading: $loading,
             title: is_string($params['title'] ?? null) ? $params['title'] : null,
-            verticalAlignment: is_string($alignment) ? self::alignmentNamed($alignment) : 'top',
+            verticalAlignment: is_string($alignment) ? self::alignmentNamed($alignment) : '',
             // The arrow of the order the list will be in, as the address said it, or the one it starts in.
             sortedBy: $this->sortedBy ?? $this->startingOrder()[0] ?? null,
             sortDirection: ($this->sortedBy !== null ? $this->sortedDescending : ($this->startingOrder()[1] ?? false)) ? SortDirection::Descending : SortDirection::Ascending,

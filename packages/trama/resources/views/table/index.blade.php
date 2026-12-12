@@ -11,7 +11,7 @@
     use function Trama\Inherited\Support\generate_icon_html;
 @endphp
 
-<div @class(['fi-ta', 'trama-vertical-align-'.$data->verticalAlignment => $data->verticalAlignment !== 'top']) @if ($data->addressPrefix !== null) data-trama-table-address="{{ $data->addressPrefix }}" @endif>
+<div @class(['fi-ta', $data->verticalAlignment => $data->verticalAlignment !== '']) @if ($data->addressPrefix !== null) data-trama-table-address="{{ $data->addressPrefix }}" @endif>
     <div @class(['fi-ta-ctn', 'fi-ta-ctn-with-footer' => $data->rows === [] || $data->pagination !== null])>
         <div class="fi-ta-main">
             @if ($data->title !== null)

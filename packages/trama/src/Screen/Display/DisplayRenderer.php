@@ -13,14 +13,17 @@ use LogicException;
 use Trama\Screen\Badge;
 use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\SectionBlock;
+use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\Grammar;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
+use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\SectionViewData;
 use Trama\Screen\Piece\CodePiece;
+use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Piece\SeparatorPiece;
 use Trama\Screen\Piece\TextPiece;
@@ -53,8 +56,9 @@ final readonly class DisplayRenderer
      * in the place of each text, a grey bar of the size the text will have.
      *
      * @param  list<Value|GridBlock|SectionBlock|Piece>  $content  checked already
+     * @param  ?ByScreen<VerticalAlignment>  $alignment  where what it holds stands in the height it has left, on each screen; null at the top
      */
-    public function skeleton(array $content, string $loading, VerticalAlignment $alignment = VerticalAlignment::Top): View
+    public function skeleton(array $content, string $loading, ?ByScreen $alignment = null): View
     {
         return $this->render($content, $loading, $alignment);
     }
@@ -62,9 +66,9 @@ final readonly class DisplayRenderer
     /**
      * @param  list<Value|GridBlock|SectionBlock|Piece>  $content  checked already
      * @param  ?string  $loading  for a skeleton, what a screen reader hears while the display loads
-     * @param  VerticalAlignment  $alignment  where what it holds stands in the height it has left
+     * @param  ?ByScreen<VerticalAlignment>  $alignment  where what it holds stands in the height it has left, on each screen; null at the top
      */
-    public function render(array $content, ?string $loading = null, VerticalAlignment $alignment = VerticalAlignment::Top): View
+    public function render(array $content, ?string $loading = null, ?ByScreen $alignment = null): View
     {
         /** @var view-string $view */
         $view = 'trama::display.index';
@@ -73,7 +77,7 @@ final readonly class DisplayRenderer
             content: $this->placed($content, false, $loading !== null),
             framed: ! DisplayContent::holdsASection($content),
             loading: $loading,
-            verticalAlignment: strtolower($alignment->name),
+            verticalAlignment: $alignment === null ? '' : StyleClasses::verticalAlignment($alignment),
         )]);
     }
 
@@ -83,7 +87,7 @@ final readonly class DisplayRenderer
      * as fit; in a grid, each is in a cell of its own.
      *
      * @param  list<Value|GridBlock|SectionBlock|Piece>  $content
-     * @return list<GridViewData|SectionViewData|Htmlable>
+     * @return list<GridViewData|SectionViewData|ContainerViewData|Htmlable>
      */
     private function placed(array $content, bool $oneAColumn, bool $skeleton): array
     {
@@ -108,6 +112,15 @@ final readonly class DisplayRenderer
                 $values = [];
             }
 
+            // A row or a stack: each value in it on its own, beside or under the others.
+            if ($item instanceof ContainerPiece) {
+                /** @var list<Value|GridBlock|SectionBlock|Piece> $inside checked already */
+                $inside = $item->items;
+                $placed[] = new ContainerViewData($item->classes(), $this->placed($inside, true, $skeleton));
+
+                continue;
+            }
+
             // A piece stands among the values, the width of its place; a separator is a line across.
             if ($item instanceof Piece) {
                 $placed[] = new HtmlString(match (true) {
@@ -126,7 +139,7 @@ final readonly class DisplayRenderer
             // Each item of a grid in a cell of its own; a section, with its values together.
             $placed[] = $item instanceof GridBlock
                 ? $this->layout->drawnGrid($item, $this->placed($inside, true, $skeleton))
-                : new SectionViewData($item->title, $this->placed($inside, false, $skeleton), verticalAlignment: strtolower($item->verticalAlignment->name));
+                : new SectionViewData($item->title, $this->placed($inside, false, $skeleton), verticalAlignment: StyleClasses::verticalAlignment($item->verticalAlignment));
         }
 
         if ($values !== []) {

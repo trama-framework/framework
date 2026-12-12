@@ -13,13 +13,13 @@ use Trama\Screen\Block\ListBlock;
 use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\Placement;
 use Trama\Screen\Block\SectionBlock;
-use Trama\Screen\Block\StackBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayValue;
+use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\NewLinePiece;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Screen;
-use Trama\Screen\VerticalAlignment;
+use Trama\Screen\Service\StyleClasses;
 
 /**
  * Reads the blocks a page placed: the organisers, which place other blocks,
@@ -58,7 +58,7 @@ final readonly class PageLayout
      * begins on each screen. A span or a start written with no screen applies
      * where the grid first has columns.
      *
-     * @param  list<BlockViewData|GridViewData|SectionViewData|StackViewData|Htmlable>  $contents  what each item draws, in the order of the items
+     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $contents  what each item draws, in the order of the items
      */
     public function drawnGrid(GridBlock $grid, array $contents): GridViewData
     {
@@ -78,8 +78,10 @@ final readonly class PageLayout
             $classes[] = 'trama-grid-stretch';
         }
 
-        if ($grid->verticalAlignment !== VerticalAlignment::Top) {
-            $classes[] = 'trama-grid-align-'.strtolower($grid->verticalAlignment->name);
+        $alignment = StyleClasses::verticalAlignment($grid->verticalAlignment);
+
+        if ($alignment !== '') {
+            $classes[] = $alignment;
         }
 
         $items = [];
@@ -149,12 +151,18 @@ final readonly class PageLayout
                 continue;
             }
 
-            if ($block instanceof StackBlock) {
-                if ($block->blocks === []) {
-                    throw new LogicException("The page [{$pageClass}] has a stack with no block. A stack holds at least one block: \$block->stack([\$block->display(...), \$block->display(...)]).");
+            if ($block instanceof ContainerPiece) {
+                if ($block->items === []) {
+                    throw new LogicException("The page [{$pageClass}] has a {$block->name()} with nothing in it. A {$block->name()} holds at least one block or piece: \$block->{$block->name()}([\$block->display(...), \$block->display(...)]).");
                 }
 
-                $this->collect($block->blocks, $pageClass, $withPage || $block->comesWithPage, $leaves);
+                foreach ($block->items as $item) {
+                    if ($item instanceof NewLinePiece) {
+                        throw ContainerPiece::holdsANewLine();
+                    }
+                }
+
+                $this->collect($block->items, $pageClass, $withPage || $block->comesWithPage, $leaves);
 
                 continue;
             }

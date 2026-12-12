@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Trama\Data\SortDirection;
+use Trama\Screen\ByScreen;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Table\ColumnFactory;
@@ -192,7 +193,7 @@ it('draws an avatar and its text as two columns, the text in its own, wherever t
     $column = new ColumnFactory;
     $long = 'Ada Augusta King, Countess of Lovelace, who wrote the first program';
 
-    $value = app(DisplayRenderer::class)->render([$display->value('Signed in as', $long)->avatar(null)], alignment: $alignment)->render();
+    $value = app(DisplayRenderer::class)->render([$display->value('Signed in as', $long)->avatar(null)], alignment: new ByScreen($alignment))->render();
     $cell = aTableOf([$column->text('name')->avatar('picture')->verticalAlignment($alignment)], [['id' => '1', 'name' => $long, 'picture' => null]]);
 
     expect($value)->toMatch('#<dd class="trama-display-text [^"]* trama-with-avatar"><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span></span><span class="trama-with-avatar-text">'.preg_quote(e($long), '#').'</span></dd>#')

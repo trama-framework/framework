@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
+use Trama\Screen\ByScreen;
 use Trama\Screen\Service\AlignsInHeight;
 use Trama\Screen\Table\Table;
 use Trama\Screen\VerticalAlignment;
@@ -16,22 +17,27 @@ final readonly class TableBlock extends Block
 {
     use AlignsInHeight;
 
+    /** @var ByScreen<VerticalAlignment> where what it holds stands in the height it has left */
+    public ByScreen $verticalAlignment;
+
     /**
      * @internal A project builds a block with the block factory.
      *
      * @param  class-string<Table>  $tableClass
      * @param  bool  $comesWithPage  whether it is ready with its page, and not loaded when it is seen
-     * @param  VerticalAlignment  $verticalAlignment  where what it holds stands in the height it has left
      * @param  ?string  $title  the title in the head of its frame, or null for none
      * @param  ?RecordReference  $parent  the record its rows are of, read once with every block of its reference
      */
     public function __construct(
         public string $tableClass,
         public bool $comesWithPage = false,
-        public VerticalAlignment $verticalAlignment = VerticalAlignment::Top,
         public ?string $title = null,
         public ?RecordReference $parent = null,
-    ) {}
+    ) {
+        /** @var ByScreen<VerticalAlignment> $alignment */
+        $alignment = new ByScreen(VerticalAlignment::Top);
+        $this->verticalAlignment = $alignment;
+    }
 
     public function withPage(): static
     {

@@ -17,6 +17,6 @@ final readonly class GridItemViewData
     public function __construct(
         public string $classes,
         public string $style,
-        public BlockViewData|GridViewData|SectionViewData|StackViewData|Htmlable $content,
+        public BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable $content,
     ) {}
 }

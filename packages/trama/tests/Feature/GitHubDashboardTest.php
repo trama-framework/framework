@@ -91,7 +91,7 @@ it('shows on the dashboard, once each part is seen, the account, the repositorie
     // The account at the left, two to three, and at its right a stack of the numbers of the activity and of the
     // account, in a row that stretches; the repositories and the organisations, three to two; the commits and the pull
     // requests, half and half. Every section of the page holds its block flush.
-    expect($html)->toMatch('#<div class="trama-grid trama-grid-medium trama-grid-stretch" style="--trama-grid-medium: 3">.*?Login.*?<div class="trama-grid-item trama-span-medium" style="--trama-span-medium: 2">\s*<div class="trama-stack">.*?Open pull requests.*?Public repositories#s')
+    expect($html)->toMatch('#<div class="trama-grid trama-grid-medium trama-grid-stretch" style="--trama-grid-medium: 3">.*?Login.*?<div class="trama-grid-item trama-span-medium" style="--trama-span-medium: 2">\s*<div class="trama-container trama-stack">.*?Open pull requests.*?Public repositories#s')
         // The numbers of the account, three in a row from Screen::Small; the repositories and the organisations, three to two; the commits and the pull requests, half and half.
         ->toContain('<div class="trama-grid trama-grid-small" style="--trama-grid-small: 3">', '--trama-grid-medium: 5', '--trama-span-medium: 3', '--trama-span-medium: 2', '<div class="trama-grid trama-grid-medium" style="--trama-grid-medium: 2">')
         ->and(substr_count($html, 'trama-section-flush'))->toBe(4);

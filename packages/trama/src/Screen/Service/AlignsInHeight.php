@@ -4,24 +4,29 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Service;
 
+use Trama\Screen\Screen;
 use Trama\Screen\VerticalAlignment;
 
 /**
- * Where what a block holds stands in the height it has. The block keeps it in
- * its property $verticalAlignment.
+ * Where what a component holds stands in the height it has, by screen. The
+ * component keeps it in its property $verticalAlignment, a ByScreen of its
+ * alignments.
  */
 trait AlignsInHeight
 {
     /**
      * Where what it holds stands in the height it has left, when it is
      * taller than what it holds, as in a grid that stretch()es: at the top,
-     * the default, in the middle or at the bottom. In a grid, each item
-     * stands so in the height of its row. With no room left it shows no
-     * difference, and it is not refused: the same container may stretch on a
-     * wide screen and stack on a phone.
+     * the default, in the middle or at the bottom. In a grid, and in a row,
+     * each item stands so in the height of its row. With no room left it
+     * shows no difference, and it is not refused: the same container may
+     * stretch on a wide screen and stack on a phone. It is of this component
+     * alone: what it holds does not inherit it. From that screen up, or on
+     * every screen with no screen; written several times, the widest screen
+     * that applies wins.
      */
-    public function verticalAlignment(VerticalAlignment $alignment): static
+    public function verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null): static
     {
-        return clone ($this, ['verticalAlignment' => $alignment]);
+        return clone ($this, ['verticalAlignment' => $this->verticalAlignment->at($alignment, $from)]);
     }
 }

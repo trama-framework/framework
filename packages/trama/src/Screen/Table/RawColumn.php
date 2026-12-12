@@ -9,6 +9,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Screen\Piece\Piece;
+use Trama\Screen\Service\Wraps;
 
 /**
  * A column whose cell is built from Trama pieces: a text, a badge, an icon,
@@ -23,6 +24,7 @@ use Trama\Screen\Piece\Piece;
 final class RawColumn extends Column
 {
     use AlignsItsCells;
+    use Wraps;
 
     /** Receives the pieces of the cell and the row; typed for the project in ColumnFactory::raw(). */
     private Closure $pieces;
@@ -42,17 +44,6 @@ final class RawColumn extends Column
         $column->pieces = $pieces;
 
         return $column;
-    }
-
-    /**
-     * The pieces break in lines where they need to, instead of staying on
-     * one line and widening the table.
-     */
-    public function wrap(): static
-    {
-        $this->wraps = true;
-
-        return $this;
     }
 
     /**

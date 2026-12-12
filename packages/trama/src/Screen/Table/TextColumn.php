@@ -16,6 +16,7 @@ use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Picture;
+use Trama\Screen\Service\Wraps;
 use Trama\Screen\Shape;
 use Trama\Screen\Size;
 use Trama\Screen\Swatch;
@@ -30,6 +31,7 @@ use Trama\Screen\Tint;
 class TextColumn extends Column
 {
     use AlignsItsCells;
+    use Wraps;
 
     private ?string $avatarProperty = null;
 
@@ -125,17 +127,6 @@ class TextColumn extends Column
     public function format(Closure $format): static
     {
         $this->format = $format;
-
-        return $this;
-    }
-
-    /**
-     * The text breaks in lines where it needs to, instead of staying on one
-     * line and widening the table: for a title or a message.
-     */
-    public function wrap(): static
-    {
-        $this->wraps = true;
 
         return $this;
     }

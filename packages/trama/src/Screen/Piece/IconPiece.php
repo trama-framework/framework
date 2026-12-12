@@ -9,7 +9,8 @@ use Trama\Screen\Color;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Icon\IconSize;
-use Trama\Screen\Tint;
+use Trama\Screen\Service\HasColor;
+use Trama\Screen\Service\StyleClasses;
 
 /**
  * An icon, at the size of the text. It is decoration, unless it has a label,
@@ -17,6 +18,7 @@ use Trama\Screen\Tint;
  */
 final readonly class IconPiece implements Piece
 {
+    use HasColor;
     use PlacedInAGrid;
 
     public function __construct(
@@ -24,12 +26,6 @@ final readonly class IconPiece implements Piece
         public ?Color $color = null,
         public ?string $label = null,
     ) {}
-
-    /** What the colour of the icon means; the theme gives the shade. By default the colour of the place. */
-    public function color(Color $color): self
-    {
-        return clone ($this, ['color' => $color]);
-    }
 
     /** What the icon says, for a screen reader. */
     public function label(string $label): self
@@ -43,6 +39,6 @@ final readonly class IconPiece implements Piece
             .($this->label === null ? '' : '<span class="fi-sr-only">'.e($this->label).'</span>');
 
         // The icon takes the colour of what holds it: of the place, or of the colour given.
-        return $this->color === null ? $icon : '<span class="'.Tint::classOf($this->color).'">'.$icon.'</span>';
+        return $this->color === null ? $icon : '<span class="'.StyleClasses::color($this->color).'">'.$icon.'</span>';
     }
 }

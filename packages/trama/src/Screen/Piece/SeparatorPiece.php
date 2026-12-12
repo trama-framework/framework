@@ -7,6 +7,8 @@ namespace Trama\Screen\Piece;
 use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Screen;
+use Trama\Screen\Service\HasSpacing;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Size;
 
 /**
@@ -16,6 +18,7 @@ use Trama\Screen\Size;
  */
 final readonly class SeparatorPiece implements Piece
 {
+    use HasSpacing;
     use PlacedInAGrid;
 
     /** @var ByScreen<?Size> the space above and under, on every screen and from each screen written; null is none */
@@ -26,19 +29,9 @@ final readonly class SeparatorPiece implements Piece
         $this->spacing = new ByScreen($spacing);
     }
 
-    /**
-     * The space above the line and under it, on the scale of the panel, from
-     * that screen up, or on every screen with no screen; written several
-     * times, the widest screen that applies wins. By default none.
-     */
-    public function spacing(Size $spacing, ?Screen $from = null): self
-    {
-        return clone ($this, ['spacing' => $this->spacing->at($spacing, $from)]);
-    }
-
     public function draw(): string
     {
-        $spacing = $this->spacing->classes(static fn (?Size $size, bool $atAScreen): string => $size === null ? ($atAScreen ? 'trama-separator-space-none' : '') : 'trama-separator-space-'.$size->key());
+        $spacing = StyleClasses::spacing($this->spacing);
 
         return '<hr class="trama-piece-separator'.($spacing === '' ? '' : ' '.$spacing).'">';
     }

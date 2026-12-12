@@ -9,13 +9,21 @@ use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\Screen;
+use Trama\Screen\Service\ClampsLines;
+use Trama\Screen\Service\HasColor;
+use Trama\Screen\Service\HasSize;
+use Trama\Screen\Service\HasWeight;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Size;
-use Trama\Screen\Tint;
 use Trama\Screen\Weight;
 
 /** A text, escaped, with the size, the colour and the weight a value of a display offers. */
 final readonly class TextPiece implements Piece
 {
+    use ClampsLines;
+    use HasColor;
+    use HasSize;
+    use HasWeight;
     use PlacedInAGrid;
 
     /** @var ByScreen<?Size> the size of the text, on every screen and from each screen written */
@@ -36,16 +44,6 @@ final readonly class TextPiece implements Piece
     }
 
     /**
-     * The size of the text, on the scale of the panel, from that screen up,
-     * or on every screen with no screen; written several times, the widest
-     * screen that applies wins. By default the size of the place.
-     */
-    public function size(Size $size, ?Screen $from = null): self
-    {
-        return clone ($this, ['size' => $this->size->at($size, $from)]);
-    }
-
-    /**
      * The same text with no colour of its own: on a page, its paragraph
      * says the colour.
      *
@@ -54,32 +52,6 @@ final readonly class TextPiece implements Piece
     public function withoutColor(): self
     {
         return clone ($this, ['color' => null]);
-    }
-
-    /** What the colour of the text means; the theme gives the shade. By default the colour of the place. */
-    public function color(Color $color): self
-    {
-        return clone ($this, ['color' => $color]);
-    }
-
-    /** How heavy the text is drawn. By default the weight of the place. */
-    public function weight(Weight $weight): self
-    {
-        return clone ($this, ['weight' => $weight]);
-    }
-
-    /**
-     * The text in so many lines at most: past the last one it is cut with an
-     * ellipsis, and the whole text is in its title. The text reduced, never
-     * a height fixed.
-     */
-    public function lineClamp(int $lines): self
-    {
-        if ($lines < 1) {
-            throw new LogicException("A text is shown in at least 1 line, and was given {$lines}.");
-        }
-
-        return clone ($this, ['lines' => $lines]);
     }
 
     /**
@@ -108,13 +80,9 @@ final readonly class TextPiece implements Piece
     private function classes(): array
     {
         return array_values(array_filter([
-            $this->size->classes(static fn (?Size $size): string => $size === null ? '' : 'trama-display-size-'.$size->key()),
-            $this->color === null ? null : Tint::classOf($this->color),
-            $this->weight === null ? null : 'trama-display-weight-'.match ($this->weight) {
-                Weight::Normal => 'normal',
-                Weight::Medium => 'medium',
-                Weight::Bold => 'bold',
-            },
-        ]));
+            StyleClasses::size($this->size),
+            StyleClasses::color($this->color),
+            StyleClasses::weight($this->weight),
+        ], static fn (string $class): bool => $class !== ''));
     }
 }

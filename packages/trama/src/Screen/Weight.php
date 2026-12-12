@@ -16,4 +16,18 @@ enum Weight
     case Medium;
 
     case Bold;
+
+    /**
+     * The name the stylesheet of the panel gives the weight, in its classes.
+     *
+     * @internal
+     */
+    public function key(): string
+    {
+        return match ($this) {
+            self::Normal => 'normal',
+            self::Medium => 'medium',
+            self::Bold => 'bold',
+        };
+    }
 }

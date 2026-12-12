@@ -8,6 +8,8 @@ use Trama\Screen\Avatar;
 use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Screen;
+use Trama\Screen\Service\HasSize;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Shape;
 use Trama\Screen\Size;
 
@@ -19,6 +21,7 @@ use Trama\Screen\Size;
  */
 final readonly class AvatarPiece implements Piece
 {
+    use HasSize;
     use PlacedInAGrid;
 
     /** @var ByScreen<?Size> the size of the picture, on every screen and from each screen written */
@@ -33,22 +36,11 @@ final readonly class AvatarPiece implements Piece
         $this->size = new ByScreen($size);
     }
 
-    /**
-     * How large the picture is, on the scale of the text of the panel, from
-     * that screen up, or on every screen with no screen; written several
-     * times, the widest screen that applies wins. By default the size of the
-     * text beside it.
-     */
-    public function size(Size $size, ?Screen $from = null): self
-    {
-        return clone ($this, ['size' => $this->size->at($size, $from)]);
-    }
-
     public function draw(): string
     {
         $avatar = Avatar::of($this->url, $this->shape, $this->name)?->toHtml() ?? '';
 
-        $classes = $this->size->classes(static fn (?Size $size): string => $size === null ? '' : 'trama-display-size-'.$size->key());
+        $classes = StyleClasses::size($this->size);
 
         return $classes === '' || $avatar === '' ? $avatar : '<span class="'.$classes.'">'.$avatar.'</span>';
     }

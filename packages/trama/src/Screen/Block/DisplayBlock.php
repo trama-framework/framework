@@ -12,6 +12,7 @@ use Trama\Data\Source;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\Value;
 use Trama\Screen\Piece\Piece;
+use Trama\Screen\Service\AlignsInHeight;
 use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\VerticalAlignment;
@@ -34,6 +35,8 @@ use Trama\Screen\VerticalAlignment;
  */
 final readonly class DisplayBlock extends Block
 {
+    use AlignsInHeight;
+
     /**
      * @internal A project builds a block with the block factory.
      *
@@ -93,17 +96,5 @@ final readonly class DisplayBlock extends Block
     public function withPage(): static
     {
         return clone ($this, ['comesWithPage' => true]);
-    }
-
-    /**
-     * Where what it holds stands in the height it has left, when it is
-     * taller than what it holds, as in a grid that stretch()es: at the top,
-     * the default, in the middle or at the bottom. With no room left it shows
-     * no difference, and it is not refused: the same container may stretch on
-     * a wide screen and stack on a phone. An avatar inside follows it.
-     */
-    public function verticalAlignment(VerticalAlignment $alignment): self
-    {
-        return clone ($this, ['verticalAlignment' => $alignment]);
     }
 }

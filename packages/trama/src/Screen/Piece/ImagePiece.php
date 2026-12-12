@@ -8,6 +8,7 @@ use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Picture;
 use Trama\Screen\Screen;
+use Trama\Screen\Service\HasSize;
 use Trama\Screen\Size;
 
 /**
@@ -17,6 +18,7 @@ use Trama\Screen\Size;
  */
 final readonly class ImagePiece implements Piece
 {
+    use HasSize;
     use PlacedInAGrid;
 
     /** @var ByScreen<?Size> the height of the picture, on every screen and from each screen written; null is the one of the place */
@@ -28,17 +30,6 @@ final readonly class ImagePiece implements Piece
         ?Size $size = null,
     ) {
         $this->size = new ByScreen($size);
-    }
-
-    /**
-     * The height of the picture, on the scale of the panel, from that screen
-     * up, or on every screen with no screen; written several times, the
-     * widest screen that applies wins. By default the one of the place:
-     * small in a cell, large on a page.
-     */
-    public function size(Size $size, ?Screen $from = null): self
-    {
-        return clone ($this, ['size' => $this->size->at($size, $from)]);
     }
 
     /**

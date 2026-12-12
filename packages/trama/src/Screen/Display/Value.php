@@ -8,6 +8,9 @@ use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Screen;
+use Trama\Screen\Service\AlignsAcross;
+use Trama\Screen\Service\HasSize;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Size;
 
 /**
@@ -17,6 +20,8 @@ use Trama\Screen\Size;
  */
 abstract class Value
 {
+    use AlignsAcross;
+    use HasSize;
     use PlacedInAGrid;
 
     /** @var ByScreen<Size> */
@@ -42,33 +47,6 @@ abstract class Value
         $this->horizontalAlignment = $alignment;
     }
 
-    /**
-     * How large the value is drawn, from that screen up, or on every screen
-     * with no screen; written several times, the widest screen that applies
-     * wins. The label keeps its size. The default is Size::Medium.
-     */
-    public function size(Size $size, ?Screen $from = null): static
-    {
-        $this->size = $this->size->at($size, $from);
-
-        return $this;
-    }
-
-    /**
-     * Where the value stands across its room, its label and its text
-     * together: at the left, the default, in the center or at the right. A
-     * text that breaks keeps it in each line, and an avatar moves with its
-     * text. It is of this value alone: a container gives its values none.
-     * From that screen up, or on every screen with no screen; written
-     * several times, the widest screen that applies wins.
-     */
-    public function horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null): static
-    {
-        $this->horizontalAlignment = $this->horizontalAlignment->at($alignment, $from);
-
-        return $this;
-    }
-
     /** Where the value stands across its room, on every screen. */
     public function resolvedHorizontalAlignment(): HorizontalAlignment
     {
@@ -88,7 +66,7 @@ abstract class Value
      */
     public function sizeClasses(): string
     {
-        return $this->size->classes(static fn (Size $size): string => 'trama-display-size-'.$size->key());
+        return StyleClasses::size($this->size);
     }
 
     /**
@@ -99,6 +77,6 @@ abstract class Value
      */
     public function alignmentClasses(): string
     {
-        return $this->horizontalAlignment->classes(static fn (HorizontalAlignment $alignment, bool $atAScreen): string => $alignment === HorizontalAlignment::Left && ! $atAScreen ? '' : 'trama-align-'.strtolower($alignment->name));
+        return StyleClasses::horizontalAlignment($this->horizontalAlignment);
     }
 }

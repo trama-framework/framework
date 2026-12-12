@@ -7,6 +7,7 @@ namespace Trama\Screen\Block;
 use Trama\Screen\Display\Value;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Screen;
+use Trama\Screen\Service\AlignsInHeight;
 use Trama\Screen\VerticalAlignment;
 
 /**
@@ -17,6 +18,8 @@ use Trama\Screen\VerticalAlignment;
  */
 final readonly class GridBlock extends Block
 {
+    use AlignsInHeight;
+
     /**
      * @internal A project builds a grid with the factory of its place: $block->grid() or $display->grid().
      *
@@ -54,16 +57,6 @@ final readonly class GridBlock extends Block
     public function stretch(): self
     {
         return clone ($this, ['stretches' => true]);
-    }
-
-    /**
-     * Where each item stands in the height of its row, when it is shorter
-     * than the row and does not stretch: at the top, the default, in the
-     * middle or at the bottom.
-     */
-    public function verticalAlignment(VerticalAlignment $alignment): self
-    {
-        return clone ($this, ['verticalAlignment' => $alignment]);
     }
 
     public function withPage(): static

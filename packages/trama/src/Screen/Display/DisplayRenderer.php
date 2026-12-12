@@ -24,6 +24,7 @@ use Trama\Screen\Piece\CodePiece;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Piece\SeparatorPiece;
 use Trama\Screen\Piece\TextPiece;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Size;
 use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Weight;
@@ -162,21 +163,9 @@ final readonly class DisplayRenderer
                     classes: implode(' ', [
                         // Its size on every screen, and from each screen it says.
                         $value->sizeClasses(),
-                        'trama-display-weight-'.match ($text?->resolvedWeight() ?? Weight::Normal) {
-                            Weight::Normal => 'normal',
-                            Weight::Medium => 'medium',
-                            Weight::Bold => 'bold',
-                        },
+                        StyleClasses::weight($text?->resolvedWeight() ?? Weight::Normal),
                         // A missing value is muted, whatever its colour: the dash says nothing.
-                        'trama-display-color-'.($missing ? 'muted' : match ($text?->resolvedColor() ?? Color::Default) {
-                            Color::Default => 'default',
-                            Color::Muted => 'muted',
-                            Color::Primary => 'primary',
-                            Color::Success => 'success',
-                            Color::Warning => 'warning',
-                            Color::Danger => 'danger',
-                            Color::Info => 'info',
-                        }),
+                        StyleClasses::color($missing ? Color::Muted : ($text?->resolvedColor() ?? Color::Default)),
                     ]),
                     // A skeleton has no picture yet: its grey bar stands for the text and the avatar.
                     avatar: $skeleton ? null : $text?->resolvedAvatar(),

@@ -10,6 +10,8 @@ use Trama\Screen\Color;
 use Trama\Screen\Grammar;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Picture;
+use Trama\Screen\Service\HasColor;
+use Trama\Screen\Service\HasWeight;
 use Trama\Screen\Shape;
 use Trama\Screen\Size;
 use Trama\Screen\Swatch;
@@ -26,6 +28,9 @@ use Trama\Screen\Weight;
  */
 final class DisplayValue extends Value
 {
+    use HasColor;
+    use HasWeight;
+
     private Color $color = Color::Default;
 
     private Weight $weight = Weight::Normal;
@@ -60,22 +65,6 @@ final class DisplayValue extends Value
     public function wide(): never
     {
         throw new LogicException("The value [{$this->label}] of a display is written wide(), which is gone. A value takes more room in a grid: \$display->grid([\$display->value('{$this->label}', ...)->span(2), \$display->value(...)])->columns(3, from: Screen::Medium).");
-    }
-
-    /** What the colour of the value means; the theme gives the shade. The default is Color::Default. */
-    public function color(Color $color): static
-    {
-        $this->color = $color;
-
-        return $this;
-    }
-
-    /** How heavy the letters of the value are. The default is Weight::Normal. */
-    public function weight(Weight $weight): static
-    {
-        $this->weight = $weight;
-
-        return $this;
     }
 
     /**

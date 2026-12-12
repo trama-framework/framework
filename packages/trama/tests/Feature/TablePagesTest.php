@@ -657,7 +657,7 @@ it('builds an empty state from a title, and adds a description and an icon to it
         ->and($plain->description)->toBeNull()
         ->and($plain->icon)->toBeNull()
         ->and($full->description)->toBe('They will show up here.')
-        ->and($full->icon)->toBe(Icon::Users);
+        ->and($full->icon?->icon)->toBe(Icon::Users);
 });
 
 it('has pages of 25 records until a table says otherwise in config()', function (): void {

@@ -43,17 +43,17 @@ final class LoadingApartStory extends Story
                 $this->column->text('billingAddress.city')->sortable(),
             ], 5),
             StoryCase::displaySkeleton('A display: its labels, and a grey bar the size of each value', fn (?GalleryCity $city) => [
-                $this->display->value('City', $city?->name)->size(Size::Large)->weight(Weight::Bold),
-                $this->display->value('Id', $city?->id)->size(Size::Small),
+                $this->display->text($city?->name)->size(Size::Large)->weight(Weight::Bold)->label('City'),
+                $this->display->text($city?->id)->size(Size::Small)->label('Id'),
             ]),
             StoryCase::displaySkeleton('A display with sections: its cards and their titles, laid out as they will be', fn (?GalleryCity $city) => [
                 $this->block->grid([
-                    $this->block->section('City', [
-                        $this->display->value('Name', $city?->name)->size(Size::Large)->weight(Weight::Bold),
-                    ]),
-                    $this->block->section('Record', [
-                        $this->display->value('Id', $city?->id)->size(Size::Small),
-                    ]),
+                    $this->block->section([
+                        $this->display->text($city?->name)->size(Size::Large)->weight(Weight::Bold)->label('Name'),
+                    ])->title('City'),
+                    $this->block->section([
+                        $this->display->text($city?->id)->size(Size::Small)->label('Id'),
+                    ])->title('Record'),
                 ]),
             ]),
         ];

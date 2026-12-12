@@ -32,8 +32,8 @@ beforeEach(function (): void {
 
 it('draws a flush section with its class, and a section that is not flush with none', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->section('Flush', [$block->table(CustomerTable::class)])->flush(),
-        $block->section('Framed', [$block->table(EventTable::class)]),
+        $block->section([$block->table(CustomerTable::class)])->title('Flush')->flush(),
+        $block->section([$block->table(EventTable::class)])->title('Framed'),
     ]);
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
@@ -44,8 +44,8 @@ it('draws a flush section with its class, and a section that is not flush with n
 
 it('keeps flush when a section comes with its page, and comes with its page when it is flush', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->section('Both', [$block->table(CustomerTable::class)])->flush()->withPage(),
-        $block->section('Both, the other way', [$block->table(EventTable::class)])->withPage()->flush(),
+        $block->section([$block->table(CustomerTable::class)])->title('Both')->flush()->withPage(),
+        $block->section([$block->table(EventTable::class)])->title('Both, the other way')->withPage()->flush(),
     ]);
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();

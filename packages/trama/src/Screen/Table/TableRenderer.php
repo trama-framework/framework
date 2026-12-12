@@ -16,7 +16,7 @@ use Trama\Data\CursorPagination;
 use Trama\Data\Model;
 use Trama\Data\Pagination;
 use Trama\Data\SortDirection;
-use Trama\Screen\Icon\IconRenderer;
+use Trama\Screen\Part\TitleViewData;
 
 /**
  * Draws a table: builds what its view receives and hands it over as $data.
@@ -34,7 +34,6 @@ final readonly class TableRenderer
     public function __construct(
         private Factory $view,
         private Translator $translator,
-        private IconRenderer $icons,
     ) {}
 
     /**
@@ -59,14 +58,15 @@ final readonly class TableRenderer
         ?TableFiltersViewData $filters = null,
         ?PageSizesViewData $sizes = null,
         string $verticalAlignment = '',
-        ?string $title = null,
+        ?TitleViewData $title = null,
     ): View {
         $headers = [];
 
         foreach ($columns as $column) {
             $headers[] = new ColumnHeaderViewData(
                 name: $column->name,
-                label: $column->resolvedLabel(),
+                label: $column->resolvedLabelPart()->inline("the column [{$column->name}]"),
+                classes: $column->resolvedLabelPart()->style->textClasses(),
                 sorted: $sortedBy === $column->name ? $sortDirection : null,
                 sort: $column->isSortable() && $sortMethod !== null ? new ServerCall($sortMethod, $column->name) : null,
             );
@@ -84,7 +84,7 @@ final readonly class TableRenderer
             foreach ($columns as $index => $column) {
                 // A text column reads more of the row than its value: the address of its avatar, and its shape.
                 $cells[] = $draw[$index](match (true) {
-                    $column instanceof TextColumn => $column->cellOf($row, $this->icons),
+                    $column instanceof TextColumn => $column->cellOf($row),
                     // A raw column draws from the whole row.
                     $column instanceof RawColumn => $column->cellOf($row),
                     default => $column->viewData(data_get($row, $column->name)),
@@ -133,14 +133,14 @@ final readonly class TableRenderer
      * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left, as the classes of each screen, the empty text at the top
      * @param  ?string  $sortedBy  the column the list will be sorted by, whose arrow is drawn as it will be, or null
      */
-    public function skeleton(array $columns, int $rows, array $filters, bool $footer, string $loading, bool $labelsInside = false, bool $actions = false, string $verticalAlignment = '', ?string $sortedBy = null, SortDirection $sortDirection = SortDirection::Ascending, ?string $title = null): View
+    public function skeleton(array $columns, int $rows, array $filters, bool $footer, string $loading, bool $labelsInside = false, bool $actions = false, string $verticalAlignment = '', ?string $sortedBy = null, SortDirection $sortDirection = SortDirection::Ascending, ?TitleViewData $title = null): View
     {
         /** @var view-string $view */
         $view = 'trama::table.skeleton';
 
         return $this->view->make($view, [
             'data' => new TableSkeletonViewData(
-                columns: array_map(static fn (Column $column): array => ['label' => $column->resolvedLabel(), 'sortable' => $column->isSortable(), 'sorted' => $column->isSortable() && $sortedBy === $column->name ? $sortDirection : null], $columns),
+                columns: array_map(static fn (Column $column): array => ['label' => $column->resolvedLabelPart()->inline("the column [{$column->name}]"), 'classes' => $column->resolvedLabelPart()->style->textClasses(), 'sortable' => $column->isSortable(), 'sorted' => $column->isSortable() && $sortedBy === $column->name ? $sortDirection : null], $columns),
                 rows: max(1, $rows),
                 filters: $filters,
                 footer: $footer,

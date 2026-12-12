@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Trama\Screen\Block;
 
 use Trama\Screen\ByScreen;
+use Trama\Screen\Part\HasTitle;
+use Trama\Screen\Part\Title;
 use Trama\Screen\Service\AlignsInHeight;
 use Trama\Screen\Table\Table;
 use Trama\Screen\VerticalAlignment;
@@ -16,6 +18,7 @@ use Trama\Screen\VerticalAlignment;
 final readonly class TableBlock extends Block
 {
     use AlignsInHeight;
+    use HasTitle;
 
     /** @var ByScreen<VerticalAlignment> where what it holds stands in the height it has left */
     public ByScreen $verticalAlignment;
@@ -25,13 +28,13 @@ final readonly class TableBlock extends Block
      *
      * @param  class-string<Table>  $tableClass
      * @param  bool  $comesWithPage  whether it is ready with its page, and not loaded when it is seen
-     * @param  ?string  $title  the title in the head of its frame, or null for none
+     * @param  ?Title  $title  the title in the head of its frame, or null for none
      * @param  ?RecordReference  $parent  the record its rows are of, read once with every block of its reference
      */
     public function __construct(
         public string $tableClass,
         public bool $comesWithPage = false,
-        public ?string $title = null,
+        public ?Title $title = null,
         public ?RecordReference $parent = null,
     ) {
         /** @var ByScreen<VerticalAlignment> $alignment */
@@ -42,17 +45,6 @@ final readonly class TableBlock extends Block
     public function withPage(): static
     {
         return clone ($this, ['comesWithPage' => true]);
-    }
-
-    /**
-     * A title of the table, in the head of its own frame, above its filters
-     * and its rows: no section around it is needed for a title. The table
-     * class stays the same wherever it is placed; the page that places it
-     * names it.
-     */
-    public function title(string $title): self
-    {
-        return clone ($this, ['title' => $title]);
     }
 
     /**

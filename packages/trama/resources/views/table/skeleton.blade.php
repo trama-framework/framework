@@ -16,9 +16,7 @@
     <div @class(['fi-ta-ctn', 'fi-ta-ctn-with-footer' => $data->footer]) aria-hidden="true">
         <div class="fi-ta-main">
             @if ($data->title !== null)
-                <div class="fi-ta-header">
-                    <h2 class="fi-ta-header-heading">{{ $data->title }}</h2>
-                </div>
+                @include('trama::part.title', ['title' => $data->title, 'tag' => 'div', 'class' => 'fi-ta-header'])
             @endif
             @if ($data->filters !== [])
                 {{-- The filters as the table will draw them: the same container, grid and actions, the labels above or inside. --}}
@@ -45,7 +43,7 @@
                     <thead>
                         <tr>
 @foreach ($data->columns as $column)
-<th scope="col" @class(['fi-ta-header-cell', 'fi-ta-header-cell-sorted' => $column['sorted'] !== null])>
+<th scope="col" @class(['fi-ta-header-cell', 'fi-ta-header-cell-sorted' => $column['sorted'] !== null, $column['classes'] => $column['classes'] !== ''])>
 @if ($column['sortable'])
 <span class="fi-ta-header-cell-sort-btn">{{ $column['label'] }} {{ generate_icon_html($column['sorted'] === \Trama\Data\SortDirection::Ascending ? Heroicon::ChevronUp : Heroicon::ChevronDown) }}</span>
 @else

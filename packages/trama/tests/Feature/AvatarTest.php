@@ -8,15 +8,16 @@ use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Shape;
 use Trama\Screen\Size;
+use Trama\Screen\Table\CellFactory;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Table\TableRenderer;
 
 /*
- * An avatar: a picture before a text, at its size, on a value of a display
- * and in a text column. With no picture, or one that does not load, the
- * initials of the text; with Shape::None and no picture, nothing. Trama keeps
- * no picture and fetches none.
+ * An avatar: the small picture of a person or of an organisation, a piece of
+ * every place. With no picture, or one that does not load, the initials of
+ * its name; with Shape::None and no picture, nothing. Trama keeps no picture
+ * and fetches none.
  */
 
 /**
@@ -67,15 +68,14 @@ it('draws the picture over the initials, hidden from a screen reader, and takes 
         ->toBe('<span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AL</span><img src="https://pictures.example.com/a.png?size=40&amp;x=&quot;1&quot;" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>');
 });
 
-it('draws the avatar of a value of a display before its text, in each shape, Circle by default', function (): void {
+it('draws an avatar in a row with its name, under the label of the row, in each shape, Circle by default', function (): void {
     $display = new DisplayFactory;
 
     $html = app(DisplayRenderer::class)->render([
-        $display->value('Person', 'Ada Lovelace')->avatar('https://pictures.example.com/ada.png')->size(Size::Large),
-        $display->value('Organisation', 'Acme')->avatar(null, Shape::Rounded),
-        $display->value('Team', 'Loom makers')->avatar('https://pictures.example.com/team.png', Shape::Square),
-        $display->value('Logo', 'Acme')->avatar(null, Shape::None),
-        $display->value('Plain', 'No avatar'),
+        $display->row([$display->avatar('https://pictures.example.com/ada.png', 'Ada Lovelace')->size(Size::Large), $display->text('Ada Lovelace')])->label('Person'),
+        $display->row([$display->avatar(null, 'Acme', Shape::Rounded), $display->text('Acme')])->label('Organisation'),
+        $display->row([$display->avatar('https://pictures.example.com/team.png', 'Loom makers', Shape::Square), $display->text('Loom makers')])->label('Team'),
+        $display->row([$display->avatar(null, 'Acme', Shape::None), $display->text('Acme')])->label('Logo'),
     ])->render();
 
     expect(avatarsDrawn($html))->toBe([
@@ -83,57 +83,31 @@ it('draws the avatar of a value of a display before its text, in each shape, Cir
         ['rounded', 'A', null],
         ['square', 'LM', 'https://pictures.example.com/team.png'],
     ])
-        ->and($html)->toMatch('#<dd class="trama-display-text trama-display-size-large[^"]* trama-with-avatar"><span class="trama-avatar trama-avatar-circle" aria-hidden="true">.*?</span><span class="trama-with-avatar-text">Ada Lovelace</span></dd>#')
-        ->toMatch('#<dt class="trama-display-label">Logo</dt>\s*<dd class="[^"]*">Acme</dd>#')
-        ->toMatch('#<dt class="trama-display-label">Plain</dt>\s*<dd class="[^"]*">No avatar</dd>#');
+        ->and($html)->toMatch('#<dt class="trama-display-label">Person</dt>\s*<dd class="trama-display-text"><div class="trama-container trama-row"><span class="trama-display-size-large"><span class="trama-avatar trama-avatar-circle" aria-hidden="true">.*?</span></span>Ada Lovelace</div></dd>#')
+        ->toMatch('#<dt class="trama-display-label">Logo</dt>\s*<dd class="trama-display-text"><div class="trama-container trama-row">Acme</div></dd>#');
 });
 
-it('draws no avatar in the skeleton of a display: the grey bar stands for all of it', function (): void {
+it('draws no avatar in the skeleton of a display: the grey bar stands for the row under its label', function (): void {
     $display = new DisplayFactory;
 
-    $html = app(DisplayRenderer::class)->skeleton([$display->value('Person', null)->avatar('https://pictures.example.com/ada.png')], 'Loading')->render();
+    $html = app(DisplayRenderer::class)->skeleton([$display->row([$display->avatar('https://pictures.example.com/ada.png', 'Ada'), $display->text(null)])->label('Person')], 'Loading')->render();
 
     expect($html)->not->toContain('trama-avatar')->toContain('trama-skeleton-bar');
 });
 
-it('draws the avatar of each row of a text column, from a property of the row, with the shape the function gives each row', function (): void {
+it('draws the avatar of each row of a raw column, with the shape each row says', function (): void {
     $column = new ColumnFactory;
 
     $html = aTableOf(
-        [$column->text('owner')->avatar('picture', fn (array $row): Shape => $row['organisation'] ? Shape::Rounded : Shape::Circle), $column->text('name')],
+        [$column->raw('owner', fn (CellFactory $cell, array $row): array => [$cell->row([$cell->avatar($row['picture'], $row['owner'], $row['organisation'] ? Shape::Rounded : Shape::Circle), $cell->text($row['owner'])])])],
         [
-            ['id' => '1', 'owner' => 'acme', 'picture' => 'https://pictures.example.com/acme.png', 'organisation' => true, 'name' => 'loom'],
-            ['id' => '2', 'owner' => 'acme-ana', 'picture' => null, 'organisation' => false, 'name' => 'notes'],
+            ['id' => '1', 'owner' => 'acme', 'picture' => 'https://pictures.example.com/acme.png', 'organisation' => true],
+            ['id' => '2', 'owner' => 'acme-ana', 'picture' => null, 'organisation' => false],
         ],
     );
 
     expect(avatarsDrawn($html))->toBe([
         ['rounded', 'A', 'https://pictures.example.com/acme.png'],
         ['circle', 'AA', null],
-    ])
-        ->and($html)->toContain('aria-hidden="true"><span class="trama-avatar-initials">AA</span></span><span class="trama-with-avatar-text">acme-ana</span></div>');
-});
-
-it('takes one shape for every row, Circle by default, and reaches a nested property for the picture', function (): void {
-    $column = new ColumnFactory;
-
-    $html = aTableOf(
-        [$column->text('name')->avatar('owner.picture'), $column->text('team')->avatar('owner.picture', Shape::Square)],
-        [['id' => '1', 'name' => 'Ada Lovelace', 'team' => 'Looms', 'owner' => ['picture' => 'https://pictures.example.com/ada.png']]],
-    );
-
-    expect(array_column(avatarsDrawn($html), 0))->toBe(['circle', 'square']);
-});
-
-it('refuses a function of the shape that answers something that is not a shape, naming the column', function (): void {
-    $column = new ColumnFactory;
-
-    expect(fn () => aTableOf([$column->text('owner')->avatar('picture', fn (array $row): string => 'round')], [['id' => '1', 'owner' => 'acme', 'picture' => null]]))
-        ->toThrow(LogicException::class, 'The column [owner] has an avatar whose function answered something that is not a Shape: a string.');
-});
-
-it('draws a text column with no avatar as before, with nothing more', function (): void {
-    $column = new ColumnFactory;
-
-    expect(aTableOf([$column->text('name')], [['id' => '1', 'name' => 'Ada']]))->toContain('<div class="fi-ta-text fi-ta-text-item fi-size-sm">Ada</div>');
+    ]);
 });

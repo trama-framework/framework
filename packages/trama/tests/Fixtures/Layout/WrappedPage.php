@@ -26,18 +26,18 @@ final class WrappedPage extends Page
     {
         return [
             $block->grid([
-                $block->section('Customers', [
+                $block->section([
                     $block->table(CustomerTable::class)->withPage(),
-                ])->span(2, from: Screen::Medium),
-                $block->section('The third customer', [
+                ])->title('Customers')->span(2, from: Screen::Medium),
+                $block->section([
                     $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-                        $display->value('Name', $customer->name),
+                        $display->text($customer->name)->label('Name'),
                     ])->record(CustomerSource::class, '3')->withPage(),
-                ]),
+                ])->title('The third customer'),
             ])->columns(3, from: Screen::Medium),
-            $block->section('Events', [
+            $block->section([
                 $block->table(EventTable::class)->withPage(),
-            ]),
+            ])->title('Events'),
         ];
     }
 }

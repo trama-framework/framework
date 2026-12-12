@@ -12,6 +12,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use Illuminate\Support\HtmlString;
 use LogicException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Trama\Data\DataContext;
@@ -154,8 +155,9 @@ final readonly class PageController
         foreach ($placed as $block) {
             $blocks[] = match (true) {
                 $block instanceof GridBlock => $this->layout->drawnGrid($block, $this->placed($block->items, $drawn)),
+                $block instanceof ContainerPiece && $block->labelPart() !== null => new HtmlString($block->draw()),
                 $block instanceof ContainerPiece => new ContainerViewData($block->classes(), $this->placed($block->items, $drawn)),
-                $block instanceof SectionBlock => new SectionViewData($block->title, $this->placed($block->blocks, $drawn), $block->isFlush, StyleClasses::verticalAlignment($block->verticalAlignment)),
+                $block instanceof SectionBlock => $block->viewData($this->placed($block->items, $drawn)),
                 $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
                 default => array_shift($drawn) ?? throw new LogicException('A page placed more blocks than it drew.'),
             };
@@ -222,7 +224,7 @@ final readonly class PageController
                 'pageClass' => $pageClass,
                 'tableClass' => $block->tableClass,
                 'addressPrefix' => $addressPrefix,
-                ...($block->title === null ? [] : ['title' => $block->title]),
+                ...($block->title === null ? [] : ['title' => $block->title->viewData()->toArray()]),
                 // Where what it holds stands in its frame, when the block says other than the top.
                 ...(StyleClasses::verticalAlignment($block->verticalAlignment) === '' ? [] : ['verticalAlignment' => StyleClasses::verticalAlignment($block->verticalAlignment)]),
                 ...($block->parent === null ? [] : ['parentSource' => $block->parent->sourceClass, 'parentId' => $block->parent->id]),

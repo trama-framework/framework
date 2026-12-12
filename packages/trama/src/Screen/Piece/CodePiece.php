@@ -4,23 +4,41 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Piece;
 
+use Trama\Screen\Block\PlacedInAGrid;
+use Trama\Screen\ByScreen;
+use Trama\Screen\Color;
 use Trama\Screen\Display\CodeHighlighter;
-use Trama\Screen\Display\Value;
 use Trama\Screen\Grammar;
+use Trama\Screen\Part\DrawsItsLabel;
+use Trama\Screen\Part\Label;
+use Trama\Screen\Part\Labelled;
+use Trama\Screen\Service\HasSize;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Size;
 
 /**
- * A piece of code with its label above it, in a monospaced font, as it is
- * written: escaped, or coloured by its grammar() on the server. In a display
- * it is drawn as a value; in a cell or on a page it draws itself the same
- * way. It has what code has: a label, hideLabel(), grammar(), size() and
- * horizontalAlignment().
+ * A piece of code, in a monospaced font, as it is written: escaped, or
+ * coloured by its grammar() on the server. Code that is null or empty is
+ * missing: a short dash takes its place.
  */
-final class CodePiece extends Value implements Piece
+final readonly class CodePiece implements Labelled
 {
-    private Grammar $grammar = Grammar::Plain;
+    use DrawsItsLabel;
+    use HasSize;
+    use PlacedInAGrid;
 
-    private bool $labelHidden = false;
+    /** @var ByScreen<Size> the size of its letters, on every screen and from each screen written */
+    public ByScreen $size;
+
+    public function __construct(
+        public ?string $code,
+        public Grammar $grammar = Grammar::Plain,
+        public ?Label $label = null,
+    ) {
+        /** @var ByScreen<Size> $size */
+        $size = new ByScreen(Size::Medium);
+        $this->size = $size;
+    }
 
     /**
      * The language the code is written in: its words are coloured as that
@@ -28,67 +46,26 @@ final class CodePiece extends Value implements Piece
      * colours are worked out on the server; nothing is added to the page in
      * the browser. Without it, the code is drawn as it is written.
      */
-    public function grammar(Grammar $grammar): static
+    public function grammar(Grammar $grammar): self
     {
-        $this->grammar = $grammar;
-
-        return $this;
+        return clone ($this, ['grammar' => $grammar]);
     }
 
-    /**
-     * The language of the code, for its colours.
-     *
-     * @internal
-     */
-    public function resolvedGrammar(): Grammar
+    public function drawn(): string
     {
-        return $this->grammar;
+        return '<span class="trama-piece-code '.$this->labelledClasses().'">'.$this->labelledContent().'</span>';
     }
 
-    /** The label is not seen: a screen reader still reads it. */
-    public function hideLabel(): static
+    /** @internal */
+    public function labelledContent(): string
     {
-        $this->labelHidden = true;
-
-        return $this;
+        return Missing::is($this->code) ? Missing::html() : new CodeHighlighter()->html((string) $this->code, $this->grammar);
     }
 
-    /**
-     * Whether the label is read and not seen.
-     *
-     * @internal
-     */
-    public function isLabelHidden(): bool
+    /** @internal */
+    public function labelledClasses(): string
     {
-        return $this->labelHidden;
-    }
-
-    /**
-     * The code drawn alone, as a display draws it in the place of a text:
-     * escaped, or coloured by its grammar.
-     *
-     * @internal
-     */
-    public function codeHtml(CodeHighlighter $highlighter): string
-    {
-        return $highlighter->html((string) $this->text, $this->grammar);
-    }
-
-    public function draw(): string
-    {
-        $size = $this->sizeClasses();
-        $label = '<span class="trama-display-label'.($this->labelHidden ? ' fi-sr-only' : '').'">'.e($this->label).'</span>';
-        $code = $this->text === null || $this->text === ''
-            ? '<span class="trama-badge-missing" aria-hidden="true">'.e(self::text('missing')).'</span><span class="fi-sr-only">'.e(self::text('missing_label')).'</span>'
-            : $this->codeHtml(new CodeHighlighter);
-
-        return '<span class="trama-piece-code '.$size.'">'.$label.$code.'</span>';
-    }
-
-    private static function text(string $key): string
-    {
-        $text = __("trama::display.{$key}");
-
-        return is_string($text) ? $text : $key;
+        // Missing code is muted: the dash says nothing.
+        return trim(StyleClasses::size($this->size).(Missing::is($this->code) ? ' '.StyleClasses::color(Color::Muted) : ''));
     }
 }

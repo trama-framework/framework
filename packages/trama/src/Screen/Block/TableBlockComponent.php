@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Block;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 use LogicException;
 use Trama\Data\Api\ApiConfigs;
@@ -22,10 +23,10 @@ use Trama\Data\Source;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Form\TextField;
-use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Panel\Panel;
+use Trama\Screen\Part\TitleViewData;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateFactory;
@@ -103,9 +104,14 @@ final class TableBlockComponent extends BlockComponent
     #[Locked]
     public bool $cursorIsFromTheAddress = false;
 
-    /** The title in the head of the frame of the table, as its block says, or null for none. */
+    /**
+     * The title in the head of the frame of the table, as its block says, or
+     * null for none: its text, its icon drawn and its description.
+     *
+     * @var ?array{text: string, icon: string, description: ?string}
+     */
     #[Locked]
-    public ?string $title = null;
+    public ?array $title = null;
 
     /**
      * The source of the record its rows are of, when its block says one with
@@ -139,8 +145,6 @@ final class TableBlockComponent extends BlockComponent
 
     private TableRenderer $tables;
 
-    private IconRenderer $icons;
-
     private ?TableFilters $tableFilters = null;
 
     /** @var ?list<TextField|SelectField> */
@@ -156,10 +160,9 @@ final class TableBlockComponent extends BlockComponent
     /** Whether the person changed the page or the sort here, in this request: then the address follows. */
     private bool $changedHere = false;
 
-    public function booted(TableRenderer $tables, IconRenderer $icons): void
+    public function booted(TableRenderer $tables): void
     {
         $this->tables = $tables;
-        $this->icons = $icons;
     }
 
     /**
@@ -169,20 +172,21 @@ final class TableBlockComponent extends BlockComponent
      * @param  string  $pageRoute  for a table that loads apart, the route its page was drawn on
      * @param  ?array<array-key, mixed>  $query  for a table that loads apart, the query of the address its page opened with; it is checked as any address is
      * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left, as its block says
+     * @param  ?array<array-key, mixed>  $title  the title in the head of its frame, its text, its icon drawn and its description, or null for none
      * @param  array<array-key, mixed>  $routeValues  the values of the address of the page, by their names
      * @param  string  $reference  the key of the reference it shares with other blocks, or the empty text
      * @param  bool  $waiting  whether it waits, as its skeleton, for its reference to be seen
      * @param  ?string  $parentSource  the source of the record its rows are of, from parent()
      * @param  ?string  $parentId  the id of that record
      */
-    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, string $verticalAlignment = '', ?string $title = null, array $routeValues = [], string $reference = '', bool $waiting = false, ?string $parentSource = null, ?string $parentId = null): void
+    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, string $verticalAlignment = '', ?array $title = null, array $routeValues = [], string $reference = '', bool $waiting = false, ?string $parentSource = null, ?string $parentId = null): void
     {
         $this->routeValues = self::valuesOfTheAddress($routeValues);
         $this->reference = $reference;
         $this->waiting = $waiting;
         $this->parentSource = $parentSource !== null && is_subclass_of($parentSource, Source::class) ? $parentSource : null;
         $this->parentId = $parentId;
-        $this->title = $title;
+        $this->title = TitleViewData::fromArray($title)?->toArray();
         $this->tableClass = $tableClass;
         $this->addressPrefix = $addressPrefix;
         $this->verticalAlignment = self::alignmentNamed($verticalAlignment);
@@ -266,7 +270,7 @@ final class TableBlockComponent extends BlockComponent
             // "Apply" always, when the filters apply on it. "Clear" alone, under filters that apply as they change, depends on values the skeleton does not read.
             actions: ! $this->config()->filters->appliesOnChange(),
             loading: $loading,
-            title: is_string($params['title'] ?? null) ? $params['title'] : null,
+            title: TitleViewData::fromArray($params['title'] ?? null),
             verticalAlignment: is_string($alignment) ? self::alignmentNamed($alignment) : '',
             // The arrow of the order the list will be in, as the address said it, or the one it starts in.
             sortedBy: $this->sortedBy ?? $this->startingOrder()[0] ?? null,
@@ -483,7 +487,7 @@ final class TableBlockComponent extends BlockComponent
             addressPrefix: $this->addressPrefix,
             filters: $this->tableFilters()->viewData($this->declaredFilters(), $this->filters, $this->addressPrefix, 'applyFilters', [], $clear, $config->filters->appliesOnChange(), $config->filters->hasLabelsInside()),
             verticalAlignment: $this->verticalAlignment,
-            title: $this->title,
+            title: TitleViewData::fromArray($this->title),
         );
     }
 
@@ -588,7 +592,7 @@ final class TableBlockComponent extends BlockComponent
         return new EmptyStateViewData(
             title: $emptyState->title,
             description: $emptyState->description,
-            icon: $emptyState->icon === null ? null : $this->icons->render($emptyState->icon, IconSize::Large),
+            icon: $emptyState->icon === null ? null : new HtmlString($emptyState->icon->html(IconSize::Large)),
         );
     }
 

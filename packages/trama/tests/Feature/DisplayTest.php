@@ -59,7 +59,7 @@ function pathsAskedFromHere(): ArrayObject
  */
 function valuesDrawn(string $html): array
 {
-    preg_match_all('#<dt class="trama-display-label">(.*?)</dt>\s*<dd class="trama-display-text ([^"]*)">(.*?)</dd>#s', $html, $found, PREG_SET_ORDER);
+    preg_match_all('#<dt class="trama-display-label">(.*?)</dt>\s*<dd class="trama-display-text ?([^"]*)">(.*?)</dd>#s', $html, $found, PREG_SET_ORDER);
 
     $values = [];
 
@@ -77,12 +77,12 @@ it('shows the values of the record its source finds, each with its label, and ha
     expect($paths->getArrayCopy())->toBe(['/customers/1'])
         ->and(config('display-record'))->toBeInstanceOf(Customer::class)
         ->and(valuesDrawn($html))->toBe([
-            'Name' => ['trama-display-size-large trama-display-weight-bold trama-display-color-default', 'Ada Lovelace'],
-            'Email' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-default', 'ada.lovelace@example.com'],
-            'City' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-default', 'Lisbon'],
-            'Group' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-primary', 'Retail'],
-            'Status' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-success', 'Active'],
-            'Customer since' => ['trama-display-size-small trama-display-weight-normal trama-display-color-muted', valuesDrawn($html)['Customer since'][1]],
+            'Name' => ['trama-display-size-large trama-display-weight-bold', 'Ada Lovelace'],
+            'Email' => ['', 'ada.lovelace@example.com'],
+            'City' => ['', 'Lisbon'],
+            'Group' => ['trama-display-color-primary', 'Retail'],
+            'Status' => ['trama-display-color-success', 'Active'],
+            'Customer since' => ['trama-display-size-small trama-display-color-muted', valuesDrawn($html)['Customer since'][1]],
         ])
         ->and(valuesDrawn($html)['Customer since'][1])->toMatch('/^[A-Z][a-z]{2} \d{4}$/')
         // A block of its own, as any block.
@@ -93,9 +93,9 @@ it('keeps the label of a value that is missing, null or empty, and shows a short
     $html = (string) $this->get('/displays/missing')->assertOk()->getContent();
 
     expect(valuesDrawn($html))->toBe([
-        'Phone' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-muted', '-None'],
-        'Notes' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-muted', '-None'],
-        'Id' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-default', '2'],
+        'Phone' => ['trama-display-color-muted', '-None'],
+        'Notes' => ['trama-display-color-muted', '-None'],
+        'Id' => ['', '2'],
     ])
         ->and($html)->toContain('<span aria-hidden="true">-</span><span class="fi-sr-only">None</span>');
 });
@@ -118,7 +118,7 @@ it('refuses a display whose function answers something that is not a list of val
     }
 
     expect($thrown ?? null)->toBeInstanceOf(LogicException::class)
-        ->and(($thrown ?? null)?->getMessage())->toBe('A display of the page ['.NotValuesPage::class.'] answered something that is not a list of values. Its function returns [$display->value(...), ...], laid out, when it wants, in $display->grid([...]) and $block->section(\'Title\', [...]).');
+        ->and(($thrown ?? null)?->getMessage())->toBe('A display of the page ['.NotValuesPage::class.'] answered something that is not a list of pieces. Its function returns [$display->text(...)->label(\'...\'), ...], laid out, when it wants, in $display->grid([...]) and $display->section([...]).');
 });
 
 it('takes no name in the address of the page: the tables around it keep theirs', function (): void {

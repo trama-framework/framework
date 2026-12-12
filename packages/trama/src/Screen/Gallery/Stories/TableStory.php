@@ -58,7 +58,7 @@ final class TableStory extends Story
                 fn () => [
                     $this->column->text('name')->format(self::nameAndCity(...)),
                     $this->column->text('note')->format(self::noteCut(...)),
-                    $this->column->text('state')->format(self::state(...))->badge(fn (array $row): Color => $row['state'] === 'open' ? Color::Success : Color::Muted),
+                    $this->column->badge('state', fn (array $row): Color => $row['state'] === 'open' ? Color::Success : Color::Muted)->format(self::state(...)),
                 ],
                 rows: [
                     ['id' => 1, 'name' => 'Ada Lovelace', 'billingAddress' => ['city' => 'London'], 'note' => 'Wants the loom delivered before the end of the month', 'state' => 'open'],

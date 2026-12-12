@@ -26,8 +26,8 @@ final class ShopLazyPage extends Page
         return [
             $block->table(CustomerTable::class),
             $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
-                $display->value('Name', $customer?->name),
-                $display->value('Email', $customer?->email),
+                $display->text($customer?->name)->label('Name'),
+                $display->text($customer?->email)->label('Email'),
             ])->record(CustomerSource::class, '1'),
             $block->table(EventTable::class),
         ];

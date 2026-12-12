@@ -23,17 +23,13 @@ class TextField extends Field
      */
     public function type(TextType $type): static
     {
-        $this->type = $type;
-
-        return $this;
+        return clone ($this, ['type' => $type]);
     }
 
     /** The text shown inside the field while it is empty. */
     public function placeholder(string $placeholder): static
     {
-        $this->placeholder = $placeholder;
-
-        return $this;
+        return clone ($this, ['placeholder' => $placeholder]);
     }
 
     /**

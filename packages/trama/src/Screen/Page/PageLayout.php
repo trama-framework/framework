@@ -15,7 +15,6 @@ use Trama\Screen\Block\Placement;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\ByScreen;
-use Trama\Screen\Display\DisplayValue;
 use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\NewLinePiece;
 use Trama\Screen\Piece\Piece;
@@ -70,10 +69,10 @@ final readonly class PageLayout
             $classes[] = 'trama-grid-stretch';
         }
 
-        $alignment = StyleClasses::verticalAlignment($grid->verticalAlignment);
-
-        if ($alignment !== '') {
-            $classes[] = $alignment;
+        foreach ([StyleClasses::horizontalAlignment($grid->horizontalAlignment), StyleClasses::verticalAlignment($grid->verticalAlignment)] as $alignment) {
+            if ($alignment !== '') {
+                $classes[] = $alignment;
+            }
         }
 
         $items = [];
@@ -150,6 +149,11 @@ final readonly class PageLayout
                     if ($item instanceof NewLinePiece) {
                         throw ContainerPiece::holdsANewLine();
                     }
+
+                    // A label names pieces: a block has a title of its own, or a section around it.
+                    if ($block->labelPart() !== null && ! $item instanceof Piece) {
+                        throw new LogicException("The page [{$pageClass}] has a {$block->name()} with a label that holds a block. A label names pieces: give the {$block->name()} no label, or put the blocks in a section with a title, \$block->section([...])->title('...').");
+                    }
                 }
 
                 $this->collect($block->items, $pageClass, $withPage || $block->comesWithPage, $leaves);
@@ -158,11 +162,11 @@ final readonly class PageLayout
             }
 
             if ($block instanceof SectionBlock) {
-                if ($block->blocks === []) {
-                    throw new LogicException("The page [{$pageClass}] has the section [{$block->title}] with no block. A section groups at least one block: \$block->section('{$block->title}', [\$block->table(...)]).");
+                if ($block->items === []) {
+                    throw new LogicException("The page [{$pageClass}] has a section with nothing in it. A section groups at least one block: \$block->section([\$block->table(...)]).");
                 }
 
-                $this->collect($block->blocks, $pageClass, $withPage || $block->comesWithPage, $leaves);
+                $this->collect($block->items, $pageClass, $withPage || $block->comesWithPage, $leaves);
 
                 continue;
             }
@@ -180,10 +184,6 @@ final readonly class PageLayout
                 $this->checkPiece($block, $pageClass);
 
                 continue;
-            }
-
-            if ($block instanceof DisplayValue) {
-                throw new LogicException("The page [{$pageClass}] has the value [{$block->label}] outside a display. A value is of a display, inside its function: \$block->display(fn (DisplayFactory \$display, ?Model \$record): array => [\$display->value('{$block->label}', ...)]).");
             }
 
             throw self::cannotDraw($pageClass, $block);

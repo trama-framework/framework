@@ -15,9 +15,7 @@
     <div @class(['fi-ta-ctn', 'fi-ta-ctn-with-footer' => $data->rows === [] || $data->pagination !== null])>
         <div class="fi-ta-main">
             @if ($data->title !== null)
-                <div class="fi-ta-header">
-                    <h2 class="fi-ta-header-heading">{{ $data->title }}</h2>
-                </div>
+                @include('trama::part.title', ['title' => $data->title, 'tag' => 'div', 'class' => 'fi-ta-header'])
             @endif
             @if ($data->filters !== null)
                 {{--
@@ -68,7 +66,7 @@
     SortDirection::Ascending => 'ascending',
     SortDirection::Descending => 'descending',
     null => 'none',
-} }}" @endif @class(['fi-ta-header-cell', 'fi-ta-header-cell-sorted' => $column->sorted !== null])>
+} }}" @endif @class(['fi-ta-header-cell', 'fi-ta-header-cell-sorted' => $column->sorted !== null, $column->classes => $column->classes !== ''])>
 @if ($column->sort === null)
 {{ $column->label }}
 @else

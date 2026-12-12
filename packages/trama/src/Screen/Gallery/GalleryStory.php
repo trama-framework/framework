@@ -31,13 +31,11 @@ use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
-use Trama\Screen\Display\Value;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Form\TextField;
-use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
@@ -130,8 +128,6 @@ final class GalleryStory extends Component
 
     private DisplayContent $displayContent;
 
-    private IconRenderer $icons;
-
     private PieceRenderer $pieces;
 
     public function boot(
@@ -149,12 +145,10 @@ final class GalleryStory extends Component
         BlockFailure $failures,
         PageLayout $layout,
         DisplayContent $displayContent,
-        IconRenderer $icons,
         PieceRenderer $pieces,
     ): void {
         $this->pieces = $pieces;
         $this->displayContent = $displayContent;
-        $this->icons = $icons;
         $this->failures = $failures;
         $this->layout = $layout;
         $this->displays = $displays;
@@ -255,7 +249,7 @@ final class GalleryStory extends Component
             // A skeleton is drawn as a page draws it: the function of a display is called with no record.
             $built = $case->skeleton ? ($case->build)(null) : ($case->build)();
             // A display answers values and pieces, laid out, when it wants, in grids, sections, rows and stacks.
-            $isDisplay = is_array($built) && $built !== [] && ($built[0] instanceof Value || $built[0] instanceof GridBlock || $built[0] instanceof SectionBlock || $built[0] instanceof Piece);
+            $isDisplay = is_array($built) && $built !== [] && ($built[0] instanceof Piece);
             // A display, a layout, a failure and a skeleton keep nothing on the server.
             $keepsNothing = $isDisplay || $built instanceof Block || $built instanceof ApiException || $built instanceof EmptyState || $case->skeleton;
             $hasDisplay = $hasDisplay || $keepsNothing;
@@ -271,7 +265,7 @@ final class GalleryStory extends Component
                 $component = view($view, ['data' => new EmptyStateViewData(
                     title: $built->title,
                     description: $built->description,
-                    icon: $built->icon === null ? null : $this->icons->render($built->icon, IconSize::Large),
+                    icon: $built->icon === null ? null : new HtmlString($built->icon->html(IconSize::Large)),
                 )]);
             } elseif ($built instanceof ApiException) {
                 // The code of a request, as a block shows it: always the same here, so the picture of the story stays the same.
@@ -362,8 +356,9 @@ final class GalleryStory extends Component
     {
         return match (true) {
             $block instanceof GridBlock => $this->layout->drawnGrid($block, array_map($this->placed(...), $block->items)),
+            $block instanceof ContainerPiece && $block->labelPart() !== null => new HtmlString($block->draw()),
             $block instanceof ContainerPiece => new ContainerViewData($block->classes(), array_map($this->placed(...), $block->items)),
-            $block instanceof SectionBlock => new SectionViewData($block->title, array_map($this->placed(...), $block->blocks), $block->isFlush, StyleClasses::verticalAlignment($block->verticalAlignment)),
+            $block instanceof SectionBlock => $block->viewData(array_map($this->placed(...), $block->items)),
             $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
             $block instanceof TableBlock => new HtmlString($this->drawnTable($block)->render()),
             // A display of a reference shows its record, read once for every display of it in the case.
@@ -413,7 +408,7 @@ final class GalleryStory extends Component
             sortMethod: null,
             emptyState: new EmptyStateViewData('No records found.', null),
             verticalAlignment: StyleClasses::verticalAlignment($block->verticalAlignment),
-            title: $block->title,
+            title: $block->title?->viewData(),
         );
     }
 

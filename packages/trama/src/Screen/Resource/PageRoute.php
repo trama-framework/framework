@@ -38,8 +38,6 @@ final class PageRoute
      */
     public function middleware(array $middleware): static
     {
-        $this->middleware = [...$this->middleware, ...$middleware];
-
-        return $this;
+        return clone ($this, ['middleware' => [...$this->middleware, ...$middleware]]);
     }
 }

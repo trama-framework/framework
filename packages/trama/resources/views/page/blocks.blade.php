@@ -1,7 +1,7 @@
 {{--
     The blocks of a page, in the order written, and the organisers that place them: a grid, its columns and the span
     and start of each item from each screen up (stacked, in the same order, under the narrowest), each item
-    the height of the tallest of its row when it stretches, and a section, a box with a title, whose blocks may fill it from edge to
+    the height of the tallest of its row when it stretches, and a section, a box with a head when it has a title, whose blocks may fill it from edge to
     edge (flush), and which places what it holds at the top, in the middle or at the bottom of its height.
     A row holds its items side by side and a stack one under the other, with no box; a row written from a screen is a
     stack under it. Their items are blocks, pieces, grids and other rows and stacks.
@@ -33,10 +33,10 @@
             @include('trama::page.blocks', ['blocks' => $block->items])
         </div>
     @elseif ($block instanceof SectionViewData)
-        <section @class(['fi-section', 'fi-section-has-header', 'trama-section', 'trama-section-flush' => $block->flush, $block->verticalAlignment => $block->verticalAlignment !== ''])>
-            <header class="fi-section-header">
-                <h2 class="fi-section-header-heading">{{ $block->title }}</h2>
-            </header>
+        <section @class(['fi-section', 'fi-section-has-header' => $block->title !== null, 'trama-section', 'trama-section-flush' => $block->flush, $block->verticalAlignment => $block->verticalAlignment !== ''])>
+            @if ($block->title !== null)
+                @include('trama::part.title', ['title' => $block->title, 'tag' => 'header', 'class' => 'fi-section-header'])
+            @endif
 
             <div class="fi-section-content-ctn">
                 <div class="fi-section-content trama-section-content">

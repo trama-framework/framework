@@ -34,9 +34,9 @@ it('draws the title of a table in the head of its frame, in its skeleton and onc
     $loaded = (string) load(lazyBlocksOf($html)[0])->json('components.0.effects.html');
     $other = (string) load(lazyBlocksOf($html)[1])->json('components.0.effects.html');
 
-    expect($html)->toMatch('#<div class="fi-ta-header">\s*<h2 class="fi-ta-header-heading">Customers &lt;of Acme&gt;</h2>#')
+    expect($html)->toMatch('#<div class="fi-ta-header">\s*(?:<!--\[if BLOCK\]><!\[endif\]-->\s*)?<h2 class="fi-ta-header-heading">Customers &lt;of Acme&gt;</h2>#')
         ->and(substr_count($html, 'fi-ta-header-heading'))->toBe(1)
-        ->and($loaded)->toMatch('#<div class="fi-ta-header">\s*<h2 class="fi-ta-header-heading">Customers &lt;of Acme&gt;</h2>#')
+        ->and($loaded)->toMatch('#<div class="fi-ta-header">\s*(?:<!--\[if BLOCK\]><!\[endif\]-->\s*)?<h2 class="fi-ta-header-heading">Customers &lt;of Acme&gt;</h2>#')
         ->and($other)->not->toContain('fi-ta-header-heading');
 });
 

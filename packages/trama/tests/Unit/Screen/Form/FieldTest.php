@@ -25,9 +25,11 @@ it('is neither required nor disabled until it is told so', function (): void {
 
     expect($field->isRequired())->toBeFalse()->and($field->isDisabled())->toBeFalse();
 
-    $field->required()->disabled();
+    $told = $field->required()->disabled();
 
-    expect($field->isRequired())->toBeTrue()->and($field->isDisabled())->toBeTrue();
+    // Each option answers a copy: the field written before it stays as it was.
+    expect($told->isRequired())->toBeTrue()->and($told->isDisabled())->toBeTrue()
+        ->and($field->isRequired())->toBeFalse()->and($field->isDisabled())->toBeFalse();
 });
 
 it('gives its view the common part of a field and what a text field adds', function (): void {

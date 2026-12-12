@@ -91,8 +91,8 @@ it('nests containers and grids in a display, each value in its own place', funct
         $display->row([
             $display->avatar(null, (string) $customer?->name),
             $display->stack([
-                $display->value('Name', $customer?->name),
-                $display->grid([$display->value('City', 'Lisbon'), $display->value('Country', 'Portugal')])->columns(2),
+                $display->text($customer?->name)->label('Name'),
+                $display->grid([$display->text('Lisbon')->label('City'), $display->text('Portugal')->label('Country')])->columns(2),
             ]),
         ]),
     ]);
@@ -169,7 +169,7 @@ it('refuses on a page and in a display a row or a stack with nothing in it, or w
 it('gives the vertical alignment of a grid, a section, a display and a table from a screen', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->grid([
-            $block->section('Customers', [$block->table(CustomerTable::class)->verticalAlignment(VerticalAlignment::Bottom, from: Screen::Large)->withPage()])
+            $block->section([$block->table(CustomerTable::class)->verticalAlignment(VerticalAlignment::Bottom, from: Screen::Large)->withPage()])->title('Customers')
                 ->verticalAlignment(VerticalAlignment::Center, from: Screen::Medium),
             $block->display(fn (DisplayFactory $display): array => [$display->text('A')])->record(CustomerSource::class, '1')
                 ->verticalAlignment(VerticalAlignment::Bottom)->verticalAlignment(VerticalAlignment::Top, from: Screen::Small)->withPage(),

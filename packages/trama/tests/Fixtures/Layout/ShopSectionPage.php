@@ -24,19 +24,19 @@ final class ShopSectionPage extends Page
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->section('Customer', [
+            $block->section([
                 $block->grid([
                     $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-                        $display->value('Name', $customer->name)->size(Size::Large),
-                        $display->value('Email', $customer->email),
-                        $display->value('City', $customer->billingAddress->city),
+                        $display->text($customer->name)->size(Size::Large)->label('Name'),
+                        $display->text($customer->email)->label('Email'),
+                        $display->text($customer->billingAddress->city)->label('City'),
                     ])->record(CustomerSource::class, '1')->withPage()->span(2, from: Screen::Medium),
                     $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-                        $display->value('Group', $customer->group?->label),
-                        $display->value('Customer since', $customer->createdAt->format('M Y')),
+                        $display->text($customer->group?->label)->label('Group'),
+                        $display->text($customer->createdAt->format('M Y'))->label('Customer since'),
                     ])->record(CustomerSource::class, '1')->withPage(),
                 ])->columns(3, from: Screen::Medium),
-            ]),
+            ])->title('Customer'),
         ];
     }
 }

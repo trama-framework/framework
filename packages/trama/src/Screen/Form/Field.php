@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Trama\Screen\Form;
 
 use Trama\Screen\Icon\Icon;
+use Trama\Screen\Part\HasLabel;
+use Trama\Screen\Part\Label;
 
 /**
  * One field of a form.
@@ -13,7 +15,9 @@ use Trama\Screen\Icon\Icon;
  */
 abstract class Field
 {
-    private ?string $label = null;
+    use HasLabel;
+
+    private ?Label $label = null;
 
     private bool $required = false;
 
@@ -45,9 +49,7 @@ abstract class Field
      */
     public function useView(string $view): static
     {
-        $this->replacedView = $view;
-
-        return $this;
+        return clone ($this, ['replacedView' => $view]);
     }
 
     /**
@@ -64,41 +66,31 @@ abstract class Field
      */
     public function hint(string $text): static
     {
-        $this->hint = $text;
-
-        return $this;
+        return clone ($this, ['hint' => $text]);
     }
 
     /** A short text inside the box, before the value. It is only read: nothing happens on a click. */
     public function prefix(string $text): static
     {
-        $this->prefix = $text;
-
-        return $this;
+        return clone ($this, ['prefix' => $text]);
     }
 
     /** A short text inside the box, after the value. It is only read: nothing happens on a click. */
     public function suffix(string $text): static
     {
-        $this->suffix = $text;
-
-        return $this;
+        return clone ($this, ['suffix' => $text]);
     }
 
     /** An icon inside the box, before the value. It is only seen: nothing happens on a click. */
     public function prefixIcon(Icon $icon): static
     {
-        $this->prefixIcon = $icon;
-
-        return $this;
+        return clone ($this, ['prefixIcon' => $icon]);
     }
 
     /** An icon inside the box, after the value. It is only seen: nothing happens on a click. */
     public function suffixIcon(Icon $icon): static
     {
-        $this->suffixIcon = $icon;
-
-        return $this;
+        return clone ($this, ['suffixIcon' => $icon]);
     }
 
     /**
@@ -146,30 +138,18 @@ abstract class Field
         return false;
     }
 
-    /** The label of the field. Without it, the label is written from the name of the field. */
-    public function label(string $label): static
-    {
-        $this->label = $label;
-
-        return $this;
-    }
-
     /**
      * Presentation validation. The API still validates.
      */
     public function required(): static
     {
-        $this->required = true;
-
-        return $this;
+        return clone ($this, ['required' => true]);
     }
 
     /** Shows the field with its value and does not let the person change it. */
     public function disabled(): static
     {
-        $this->disabled = true;
-
-        return $this;
+        return clone ($this, ['disabled' => true]);
     }
 
     /**
@@ -178,6 +158,17 @@ abstract class Field
      */
     final public function resolvedLabel(): string
     {
+        return $this->resolvedLabelPart()->text;
+    }
+
+    /**
+     * The label with its style: the one given with label(), or one made from
+     * its name.
+     *
+     * @internal
+     */
+    final public function resolvedLabelPart(): Label
+    {
         if ($this->label !== null) {
             return $this->label;
         }
@@ -185,7 +176,7 @@ abstract class Field
         $property = substr((string) strrchr('.'.$this->name, '.'), 1);
         $words = strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])|[_-]+/', ' ', $property));
 
-        return ucfirst(trim($words));
+        return new Label(ucfirst(trim($words)));
     }
 
     /**

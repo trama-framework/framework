@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Screen\Piece;
+
+use LogicException;
+use Trama\Screen\Block\PlacedInAGrid;
+use Trama\Screen\Color;
+use Trama\Screen\Part\DrawsItsLabel;
+use Trama\Screen\Part\Label;
+use Trama\Screen\Part\Labelled;
+use Trama\Screen\Service\StyleClasses;
+
+/**
+ * Keys and values: a map, such as the headers or the metadata of a record,
+ * drawn as two columns, a key and its value in each line, in the order of
+ * the map. A long map shows its first lines and says how many more it has.
+ * A value is written as it is; a yes or no as "true" or "false"; null as the
+ * short dash. A map that is null or empty is missing: a short dash takes its
+ * place.
+ */
+final readonly class KeyValuesPiece implements Labelled
+{
+    use DrawsItsLabel;
+    use PlacedInAGrid;
+
+    /**
+     * @param  ?array<array-key, scalar|null>  $entries
+     * @param  int  $shown  how many lines are shown, at most
+     */
+    public function __construct(
+        public ?array $entries,
+        public int $shown = 10,
+        public ?Label $label = null,
+    ) {
+        if ($shown < 1) {
+            throw new LogicException("Keys and values show at least 1 line, and were given {$shown}.");
+        }
+    }
+
+    public function drawn(): string
+    {
+        $entries = $this->entries;
+
+        if ($entries === null || $entries === []) {
+            return '<span class="'.StyleClasses::color(Color::Muted).'">'.Missing::html().'</span>';
+        }
+
+        $lines = '';
+
+        foreach (array_slice($entries, 0, $this->shown, true) as $key => $entry) {
+            $text = match (true) {
+                $entry === null || $entry === '' => Missing::html(),
+                is_bool($entry) => $entry ? 'true' : 'false',
+                default => e((string) $entry),
+            };
+
+            $lines .= '<div class="trama-key-value"><dt class="trama-key">'.e((string) $key).'</dt><dd class="trama-key-value-text">'.$text.'</dd></div>';
+        }
+
+        $more = max(0, count($entries) - $this->shown);
+        $rest = $more === 0 ? '' : '<p class="trama-key-values-more">'.e(str_replace(':count', (string) $more, Missing::text('more'))).'</p>';
+
+        return '<dl class="trama-key-values">'.$lines.'</dl>'.$rest;
+    }
+
+    /** @internal */
+    public function labelledContent(): string
+    {
+        return $this->isMissing() ? Missing::html() : $this->drawn();
+    }
+
+    /** @internal */
+    public function labelledClasses(): string
+    {
+        // A missing map is muted: the dash says nothing.
+        return $this->isMissing() ? StyleClasses::color(Color::Muted) : '';
+    }
+
+    private function isMissing(): bool
+    {
+        return $this->entries === null || $this->entries === [];
+    }
+}

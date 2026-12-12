@@ -12,8 +12,8 @@
     <div @class(['fi-fo-field-label-col', 'fi-sr-only' => $field->labelInside])>
         <div class="fi-fo-field-label-ctn">
             <label for="{{ $field->name }}" class="fi-fo-field-label">
-                <span class="fi-fo-field-label-content">
-                    {{ $field->label }}@if ($field->required && ! $field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif
+                <span class="fi-fo-field-label-content{{ $field->labelClasses === '' ? '' : ' '.$field->labelClasses }}">
+                    {{ $field->labelContent ?? $field->label }}@if ($field->required && ! $field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif
                 </span>
             </label>
 

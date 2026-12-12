@@ -8,7 +8,6 @@ use Closure;
 use Trama\Data\Model;
 use Trama\Data\Source;
 use Trama\Screen\Display\DisplayFactory;
-use Trama\Screen\Display\Value;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Piece\PieceFactory;
 use Trama\Screen\Table\Table;
@@ -33,14 +32,15 @@ final readonly class BlockFactory extends PieceFactory
     }
 
     /**
-     * A display: the values of one record, each with its label. The function
-     * receives a factory of values and the record, and returns the values in
-     * the order they are drawn, laid out, when it wants, in grids and
-     * sections: they hold values there, and no block. Which
+     * A display: the pieces of one record, each with its label when it has
+     * one. The function receives a factory of pieces and the record, and
+     * returns the pieces in the order they are drawn, laid out, when it
+     * wants, in grids, rows, stacks and sections: they hold pieces there, and
+     * no block. Which
      * record is said with record(). A display that loads apart is first
      * called with null, for its skeleton.
      *
-     * @param  Closure(DisplayFactory, ?Model): list<Value|GridBlock|SectionBlock|Piece>  $values
+     * @param  Closure(DisplayFactory, ?Model): list<Piece>  $values
      */
     public function display(Closure $values): DisplayBlock
     {
@@ -56,19 +56,6 @@ final readonly class BlockFactory extends PieceFactory
     public function list(array $items): ListBlock
     {
         return new ListBlock($items);
-    }
-
-    /**
-     * A section: the blocks one under the other, in a box with a title. A
-     * section has at least one block. Inside the function of a display it
-     * groups values in a box the same way, and the display draws no frame
-     * of its own: its sections are its cards.
-     *
-     * @param  list<Block|Value|Piece>  $blocks  blocks on a page, values inside a display
-     */
-    public function section(string $title, array $blocks): SectionBlock
-    {
-        return new SectionBlock($title, $blocks);
     }
 
     /**

@@ -26,7 +26,7 @@ final class FlatPage extends Page
         return [
             $block->table(CustomerTable::class)->withPage(),
             $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-                $display->value('Name', $customer->name),
+                $display->text($customer->name)->label('Name'),
             ])->record(CustomerSource::class, '3')->withPage(),
             $block->table(EventTable::class)->withPage(),
         ];

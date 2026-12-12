@@ -35,8 +35,8 @@ beforeEach(function (): void {
         $customer = $block->record(CustomerSource::class, '1');
 
         return [
-            $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [$display->value('Name', $customer?->name)])->record($customer),
-            $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [$display->value('Email', $customer?->email)])->record($customer),
+            $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [$display->text($customer?->name)->label('Name')])->record($customer),
+            $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [$display->text($customer?->email)->label('Email')])->record($customer),
             $block->table(EventTable::class)->parent($customer),
         ];
     });

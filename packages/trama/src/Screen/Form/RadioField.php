@@ -26,9 +26,7 @@ class RadioField extends SelectField
      */
     public function buttons(): static
     {
-        $this->buttons = true;
-
-        return $this;
+        return clone ($this, ['buttons' => true]);
     }
 
     /**

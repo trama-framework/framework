@@ -9,7 +9,9 @@ use Trama\Screen\Gallery\GalleryCity;
 use Trama\Screen\Gallery\GalleryPictures;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
+use Trama\Screen\Piece\Piece;
 use Trama\Screen\Size;
+use Trama\Screen\Table\CellFactory;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 
@@ -30,27 +32,26 @@ final class ImageStory extends Story
 
     public function description(): string
     {
-        return 'A picture in the place of the text of a value or of a cell: a logo, a photo, a preview, at a height of the scale of the panel, never wider than its room. The text is its alternative: a screen reader reads it, and it is seen where the picture does not load. With no address, the text is drawn. The small round picture of a person, before the text, is the avatar.';
+        return 'A picture: a logo, a photo, a preview, at a height of the scale of the panel, never wider than its room. Its alternative is read by a screen reader, and seen where the picture does not load. With no address, nothing is drawn. The small round picture of a person is the avatar.';
     }
 
     public function cases(): array
     {
         return [
-            StoryCase::display('In a display, at each height; no address draws the text, and a missing value keeps its dash', fn () => [
-                $this->display->value('Small', 'Acme')->image(GalleryPictures::LOGO, Size::Small),
-                $this->display->value('Medium, the default', 'Acme')->image(GalleryPictures::LOGO),
-                $this->display->value('Large', 'Acme')->image(GalleryPictures::LOGO, Size::Large),
-                $this->display->value('No address', 'Acme Loom')->image(null),
-                $this->display->value('Missing', null)->image(GalleryPictures::LOGO),
+            StoryCase::display('In a display, at each height; with no address nothing is drawn', fn () => [
+                $this->display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small)->label('Small'),
+                $this->display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Medium)->label('Medium'),
+                $this->display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Large)->label('Large'),
+                $this->display->image(null, 'Acme Loom')->label('No address'),
             ]),
             StoryCase::displaySkeleton('In a display that loads: a grey bar stands for the picture', fn (?GalleryCity $city) => [
-                $this->display->value('Logo', $city?->name)->image(GalleryPictures::LOGO),
+                $this->display->image(GalleryPictures::LOGO, $city->name ?? 'Acme')->size(Size::Medium)->label('Logo'),
             ]),
             StoryCase::table(
-                'In a column: the picture of each row from a property of the row; a row with none draws its text',
+                'In a raw column: the picture of each row, or its text where it has none',
                 fn () => [
                     $this->column->text('name'),
-                    $this->column->text('brand')->image('logo'),
+                    $this->column->raw('brand', self::brand(...)),
                 ],
                 rows: [
                     ['id' => 1, 'name' => 'Loom of the north workshop', 'brand' => 'Acme', 'logo' => GalleryPictures::LOGO],
@@ -59,5 +60,16 @@ final class ImageStory extends Story
                 emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
         ];
+    }
+
+    /**
+     * The logo of a brand, or its name where it has none.
+     *
+     * @param  array{brand: string, logo: ?string}  $row
+     * @return list<Piece>
+     */
+    private static function brand(CellFactory $cell, array $row): array
+    {
+        return [$row['logo'] === null ? $cell->text($row['brand']) : $cell->image($row['logo'], $row['brand'])->size(Size::Small)];
     }
 }

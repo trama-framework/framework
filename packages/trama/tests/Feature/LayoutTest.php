@@ -149,18 +149,18 @@ it('writes a grid and its items as CSS writes them: with no screen on every scre
 it('draws a section as a box with its title, its blocks one under the other', function (): void {
     $html = (string) $this->get('/layout/wrapped')->assertOk()->getContent();
 
-    expect($html)->toMatch('#<section class="fi-section fi-section-has-header trama-section">\s*<header class="fi-section-header">\s*<h2 class="fi-section-header-heading">Customers</h2>#')
+    expect($html)->toMatch('#<section class="fi-section fi-section-has-header trama-section">\s*(?:<!--\[if BLOCK\]><!\[endif\]-->\s*)?<header class="fi-section-header">\s*(?:<!--\[if BLOCK\]><!\[endif\]-->\s*)?<h2 class="fi-section-header-heading">Customers</h2>#')
         ->toContain('<h2 class="fi-section-header-heading">The third customer</h2>', '<h2 class="fi-section-header-heading">Events</h2>');
 });
 
 it('nests organisers in one another: a section in a grid, a grid in a section', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->section('Outside', [
+        $block->section([
             $block->grid([
-                $block->section('Left', [$block->table(CustomerTable::class)]),
+                $block->section([$block->table(CustomerTable::class)])->title('Left'),
                 $block->table(EventTable::class)->span(3, from: Screen::Medium),
             ])->columns(4, from: Screen::Medium),
-        ]),
+        ])->title('Outside'),
     ]);
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
@@ -220,18 +220,18 @@ it('refuses a grid that makes no sense, naming the page', function (Closure $blo
     'a start past the grid' => [static fn ($block): array => [$block->grid([$block->table(CustomerTable::class)->start(5)])->columns(4, from: Screen::Medium)], 'The page [{page}] has a block of a grid that begins at the column 5, and the grid has at most 4. A block begins at a column from 1 to the most the grid has.'],
 ]);
 
-it('refuses a section with no block, naming the page and the section', function (): void {
+it('refuses a section with no block, naming the page', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->table(CustomerTable::class),
-        $block->section('Nothing here', []),
+        $block->section([])->title('Nothing here'),
     ]);
 
     expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())
-        ->toBe('The page ['.ConfiguredLayoutPage::class."] has the section [Nothing here] with no block. A section groups at least one block: \$block->section('Nothing here', [\$block->table(...)]).");
+        ->toBe('The page ['.ConfiguredLayoutPage::class.'] has a section with nothing in it. A section groups at least one block: $block->section([$block->table(...)]).');
 });
 
 it('refuses, inside an organiser, something that is not a block, naming the page', function (): void {
-    config()->set('layout-blocks', static fn ($block): array => [$block->section('Odd', [new stdClass])]);
+    config()->set('layout-blocks', static fn ($block): array => [$block->section([new stdClass])->title('Odd')]);
 
     expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())
         ->toBe('The page ['.ConfiguredLayoutPage::class.'] has a block Trama cannot draw, a [stdClass]. A page builds its blocks with the block factory.');
@@ -239,8 +239,8 @@ it('refuses, inside an organiser, something that is not a block, naming the page
 
 it('refuses a layout before any block is drawn: nothing is asked of an API', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])->record(CustomerSource::class, '1')->withPage(),
-        $block->section('Nothing here', []),
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])->record(CustomerSource::class, '1')->withPage(),
+        $block->section([])->title('Nothing here'),
     ]);
 
     $paths = pathsAskedFromHere();

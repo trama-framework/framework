@@ -10,6 +10,8 @@ use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\HorizontalAlignment;
+use Trama\Screen\Part\LabelStyle;
+use Trama\Screen\Screen;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\TableFilters;
 use Trama\Tests\Fixtures\Configured\ConfiguredPanel;
@@ -57,17 +59,15 @@ it('draws the short dash of a missing value where format() answers null or nothi
         ->not->toContain('Loom');
 })->with(['null' => [null], 'nothing' => ['']]);
 
-it('shows the formatted text in a badge, with the colour its own function gives, and keeps the avatar of the value', function (): void {
+it('shows the formatted text in the badge of a badge column, with the colour its own function gives', function (): void {
     $column = new ColumnFactory;
 
     $html = aTableOf(
-        [$column->text('state')->format(fn (array $row): string => ucfirst($row['state']).' since '.$row['since'])->badge(fn (array $row): Color => $row['state'] === 'open' ? Color::Success : Color::Danger)->avatar('picture')],
-        [['id' => '1', 'state' => 'open', 'since' => 'May', 'picture' => null]],
+        [$column->badge('state', fn (array $row): Color => $row['state'] === 'open' ? Color::Success : Color::Danger)->format(fn (array $row): string => ucfirst($row['state']).' since '.$row['since'])],
+        [['id' => '1', 'state' => 'open', 'since' => 'May']],
     );
 
-    expect($html)->toContain('<span class="trama-badge trama-badge-success">Open since May</span>')
-        // The avatar is not formatted: its initials are of the value itself.
-        ->toContain('<span class="trama-avatar-initials">O</span>');
+    expect($html)->toContain('<span class="trama-badge trama-badge-success">Open since May</span>');
 });
 
 it('refuses a format() whose function answers something that is not a text or null, naming the column', function (): void {
@@ -119,17 +119,15 @@ it('refuses format() on a select of a form over a source, as any select of a for
         ->toThrow(LogicException::class, 'only the filters of a table read the options of a source');
 });
 
-// horizontalAlignment() of a value of a display
+// horizontalAlignment() of a container: its text, which the text of its items and their labels inherit
 
-it('places a value at the left by default, or in the center or at the right, its label and its text together', function (?HorizontalAlignment $alignment, string $class): void {
+it('places a text and its label at the left by default, or in the center or at the right, by the stack that holds it', function (?HorizontalAlignment $alignment, string $class): void {
     $display = new DisplayFactory;
-    $value = $display->value('Followers', '1,204');
+    $stack = $display->stack([$display->text('1,204')->label('Followers')]);
 
-    $html = app(DisplayRenderer::class)->render([$alignment === null ? $value : $value->horizontalAlignment($alignment), $display->value('Login', 'ada')])->render();
+    $html = app(DisplayRenderer::class)->render([$alignment === null ? $stack : $stack->horizontalAlignment($alignment)])->render();
 
-    expect($html)->toContain('<div class="trama-display-value'.$class.'">')
-        // Only the value that says so: the other keeps the left.
-        ->and(substr_count($html, '<div class="trama-display-value">'))->toBe($class === '' ? 2 : 1);
+    expect($html)->toContain('<div class="trama-container trama-stack'.$class.'">');
 })->with([
     'by default' => [null, ''],
     'at the left' => [HorizontalAlignment::Left, ''],
@@ -137,10 +135,13 @@ it('places a value at the left by default, or in the center or at the right, its
     'at the right' => [HorizontalAlignment::Right, ' trama-align-right'],
 ]);
 
-it('keeps the place of a value with its avatar, and in its skeleton, where the grey bar stands', function (): void {
+it('aligns the text of the items of a grid, as text-align is inherited, and the label of a piece on its own', function (): void {
     $display = new DisplayFactory;
-    $values = [$display->value('Signed in as', 'Ada Lovelace')->avatar(null)->horizontalAlignment(HorizontalAlignment::Right)];
 
-    expect(app(DisplayRenderer::class)->render($values)->render())->toMatch('#<div class="trama-display-value trama-align-right">\s*<dt class="trama-display-label">Signed in as</dt>\s*<dd class="[^"]* trama-with-avatar">#')
-        ->and(app(DisplayRenderer::class)->skeleton($values, 'Loading')->render())->toMatch('#<div class="trama-display-value trama-align-right">\s*<dt class="trama-display-label">Signed in as</dt>\s*<dd class="[^"]*"><span class="trama-skeleton-bar"#');
+    $html = app(DisplayRenderer::class)->render([
+        $display->grid([$display->text('12')->label('Open', fn (LabelStyle $label) => $label->horizontalAlignment(HorizontalAlignment::Right, from: Screen::Medium))])->horizontalAlignment(HorizontalAlignment::Center),
+    ])->render();
+
+    expect(classesOf($html, 'trama-grid')[0])->toContain('trama-align-center')
+        ->and($html)->toContain('<dt class="trama-display-label trama-medium-align-right">Open</dt>');
 });

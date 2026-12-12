@@ -6,6 +6,7 @@ namespace Trama\Screen\Block;
 
 use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 use LogicException;
 use ReflectionFunction;
@@ -13,7 +14,6 @@ use Trama\Data\Api\NotFoundException;
 use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
-use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Page\PageLayout;
@@ -152,7 +152,7 @@ final class DisplayBlockComponent extends BlockComponent
         return view($view, ['data' => new EmptyStateViewData(
             title: $written->title,
             description: $written->description,
-            icon: $written->icon === null ? null : $this->make(IconRenderer::class)->render($written->icon, IconSize::Large),
+            icon: $written->icon === null ? null : new HtmlString($written->icon->html(IconSize::Large)),
         )]);
     }
 

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\GitHub\Repositories;
 
+use Trama\Screen\VerticalAlignment;
+use Trama\Screen\Size;
+use Trama\Screen\Table\CellFactory;
 use Trama\Data\DataContext;
 use Trama\Data\SortDirection;
 use Trama\Screen\Form\FieldFactory;
@@ -38,7 +41,12 @@ final class RepositoryTable extends Table
         return [
             $column->text('fullName')->label('Name')->sortable(),
             // An organisation has a square picture with rounded corners, and a person a round one, as GitHub draws them.
-            $column->text('owner')->avatar('ownerAvatarUrl', fn (Repository $repository): Shape => $repository->ownerIsOrganization ? Shape::Rounded : Shape::Circle),
+            $column->raw('owner', fn (CellFactory $cell, Repository $repository): array => [
+                $cell->row([
+                    $cell->avatar($repository->ownerAvatarUrl, $repository->owner, $repository->ownerIsOrganization ? Shape::Rounded : Shape::Circle),
+                    $cell->text($repository->owner),
+                ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
+            ]),
             $column->text('visibility'),
             $column->text('language'),
             $column->text('access')->label('Your access'),

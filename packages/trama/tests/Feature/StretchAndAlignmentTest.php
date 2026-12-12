@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Trama\Data\SortDirection;
-use Trama\Screen\ByScreen;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Table\ColumnFactory;
@@ -59,10 +58,10 @@ it('stretches the items of a grid only when it says so', function (bool $stretch
 it('does not pass stretch to the grids inside: each one chooses', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->grid([
-            $block->section('Outside', [
+            $block->section([
                 $block->grid([$block->table(CustomerTable::class), $block->table(EventTable::class)]),
-            ]),
-            $block->grid([$block->section('Inside', [$block->table(CustomerTable::class)])])->stretch(),
+            ])->title('Outside'),
+            $block->grid([$block->section([$block->table(CustomerTable::class)])->title('Inside')])->stretch(),
         ])->stretch(),
     ]);
 
@@ -87,8 +86,8 @@ it('stretches a grid inside a display, in its skeleton as once it loaded', funct
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
             $block->grid([
-                $block->section('Customer', [$display->value('Name', $customer?->name)]),
-                $block->section('Contact', [$display->value('Email', $customer?->email), $display->value('Id', $customer?->id)]),
+                $block->section([$display->text($customer?->name)->label('Name')])->title('Customer'),
+                $block->section([$display->text($customer?->email)->label('Email'), $display->text($customer?->id)->label('Id')])->title('Contact'),
             ])->stretch(),
         ])->record(CustomerSource::class, '1'),
     ]);
@@ -102,7 +101,7 @@ it('stretches a grid inside a display, in its skeleton as once it loaded', funct
 
 it('places what a section of the page holds at the top by default, or where it says', function (?VerticalAlignment $alignment, string $class): void {
     config()->set('layout-blocks', static function ($block) use ($alignment): array {
-        $section = $block->section('Customers', [$block->table(CustomerTable::class)]);
+        $section = $block->section([$block->table(CustomerTable::class)])->title('Customers');
 
         return [$alignment === null ? $section : $section->verticalAlignment($alignment)];
     });
@@ -119,7 +118,7 @@ it('places what a section of the page holds at the top by default, or where it s
 
 it('keeps the alignment of a section that is flush or comes with its page', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->section('Customers', [$block->table(CustomerTable::class)])->verticalAlignment(VerticalAlignment::Bottom)->flush()->withPage(),
+        $block->section([$block->table(CustomerTable::class)])->title('Customers')->verticalAlignment(VerticalAlignment::Bottom)->flush()->withPage(),
     ]);
 
     expect(classesOf((string) $this->get('/layout/any')->assertOk()->getContent(), 'fi-section'))
@@ -129,7 +128,7 @@ it('keeps the alignment of a section that is flush or comes with its page', func
 it('places what a section inside a display holds, and what the display holds, where they say', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
-            $block->section('Customer', [$display->value('Name', $customer?->name)])->verticalAlignment(VerticalAlignment::Center),
+            $block->section([$display->text($customer?->name)->label('Name')])->title('Customer')->verticalAlignment(VerticalAlignment::Center),
         ])->record(CustomerSource::class, '1')->verticalAlignment(VerticalAlignment::Bottom),
     ]);
 
@@ -188,35 +187,12 @@ it('refuses a vertical alignment whose function answers something that is not on
         ->toThrow(LogicException::class, 'The column [state] has a vertical alignment whose function answered something that is not a VerticalAlignment: a string.');
 });
 
-it('draws an avatar and its text as two columns, the text in its own, wherever the container places them', function (VerticalAlignment $alignment): void {
-    $display = new DisplayFactory;
-    $column = new ColumnFactory;
-    $long = 'Ada Augusta King, Countess of Lovelace, who wrote the first program';
-
-    $value = app(DisplayRenderer::class)->render([$display->value('Signed in as', $long)->avatar(null)], alignment: new ByScreen($alignment))->render();
-    $cell = aTableOf([$column->text('name')->avatar('picture')->verticalAlignment($alignment)], [['id' => '1', 'name' => $long, 'picture' => null]]);
-
-    expect($value)->toMatch('#<dd class="trama-display-text [^"]* trama-with-avatar"><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span></span><span class="trama-with-avatar-text">'.preg_quote(e($long), '#').'</span></dd>#')
-        ->and($cell)->toMatch('#<td class="fi-ta-cell'.($alignment === VerticalAlignment::Top ? '' : ' trama-vertical-align-'.strtolower($alignment->name)).'"><div class="fi-ta-col">\s*<div class="fi-ta-text fi-ta-text-item fi-size-sm trama-with-avatar"><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span></span><span class="trama-with-avatar-text">'.preg_quote(e($long), '#').'</span></div>#');
-
-    // The avatar has no alignment of its own: the display, its container, says it.
-    if ($alignment === VerticalAlignment::Top) {
-        expect($value)->not->toContain('trama-vertical-align-');
-    } else {
-        expect(classesOf($value, 'trama-display')[0])->toEndWith('trama-vertical-align-'.strtolower($alignment->name));
-    }
-})->with([
-    'at the top' => [VerticalAlignment::Top],
-    'in the middle' => [VerticalAlignment::Center],
-    'at the bottom' => [VerticalAlignment::Bottom],
-]);
-
-it('draws a value with no avatar, and a cell with none, as before: one text, no columns', function (): void {
+it('draws a text under its label, and a cell, as one text', function (): void {
     $display = new DisplayFactory;
     $column = new ColumnFactory;
 
-    expect(app(DisplayRenderer::class)->render([$display->value('Name', 'Ada')])->render())->toContain('<dd class="trama-display-text trama-display-size-medium trama-display-weight-normal trama-display-color-default">Ada</dd>')
-        ->and(aTableOf([$column->text('name')], [['id' => '1', 'name' => 'Ada']]))->toContain('<div class="fi-ta-text fi-ta-text-item fi-size-sm">Ada</div>')->not->toContain('trama-with-avatar');
+    expect(app(DisplayRenderer::class)->render([$display->text('Ada')->label('Name')])->render())->toContain('<dd class="trama-display-text">Ada</dd>')
+        ->and(aTableOf([$column->text('name')], [['id' => '1', 'name' => 'Ada']]))->toContain('<div class="fi-ta-text fi-ta-text-item fi-size-sm">Ada</div>');
 });
 
 it('draws in the skeleton of a table that loads apart the arrow of the order it starts in', function (): void {

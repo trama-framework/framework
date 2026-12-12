@@ -8,8 +8,10 @@ use Illuminate\Contracts\Support\Htmlable;
 use LogicException;
 use Trama\Screen\Block\Block;
 use Trama\Screen\ByScreen;
-use Trama\Screen\Display\Value;
 use Trama\Screen\HorizontalAlignment;
+use Trama\Screen\Part\DrawsItsLabel;
+use Trama\Screen\Part\Label;
+use Trama\Screen\Part\Labelled;
 use Trama\Screen\Screen;
 use Trama\Screen\Service\AlignsAcross;
 use Trama\Screen\Service\AlignsInHeight;
@@ -34,10 +36,11 @@ use Trama\Screen\VerticalAlignment;
  * In a grid that stretch()es, a stack is as tall as the tallest of its row,
  * and each block in it shares that height.
  */
-final readonly class ContainerPiece extends Block implements Piece
+final readonly class ContainerPiece extends Block implements Labelled
 {
     use AlignsAcross;
     use AlignsInHeight;
+    use DrawsItsLabel;
     use HasGap;
 
     /** @var ByScreen<HorizontalAlignment> where the group stands across its room, and the alignment of its text */
@@ -62,6 +65,7 @@ final readonly class ContainerPiece extends Block implements Piece
         public bool $isRow = false,
         public ?Screen $from = null,
         public bool $comesWithPage = false,
+        public ?Label $label = null,
     ) {
         /** @var ByScreen<HorizontalAlignment> $across */
         $across = new ByScreen(HorizontalAlignment::Left);
@@ -103,9 +107,12 @@ final readonly class ContainerPiece extends Block implements Piece
     }
 
     /**
-     * The container in a cell, where it holds pieces only.
+     * The container where it holds pieces only: in a cell, or under its
+     * label.
+     *
+     * @internal
      */
-    public function draw(): string
+    public function drawn(): string
     {
         if ($this->items === []) {
             throw new LogicException("A {$this->name()} of a cell holds nothing. A {$this->name()} holds at least one piece: \$cell->{$this->name()}([\$cell->text(...)]).");
@@ -122,7 +129,6 @@ final readonly class ContainerPiece extends Block implements Piece
                 $kind = match (true) {
                     is_string($item) => 'a string',
                     $item instanceof Htmlable => 'HTML (an Htmlable)',
-                    $item instanceof Value => 'a value of a display',
                     default => 'a '.get_debug_type($item),
                 };
 

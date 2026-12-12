@@ -28,9 +28,7 @@ trait AlignsItsCells
      */
     public function verticalAlignment(VerticalAlignment|Closure $alignment): static
     {
-        $this->verticalAlignment = $alignment;
-
-        return $this;
+        return clone ($this, ['verticalAlignment' => $alignment]);
     }
 
     /**

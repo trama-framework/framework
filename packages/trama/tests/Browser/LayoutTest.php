@@ -14,7 +14,6 @@ use Trama\Screen\VerticalAlignment;
 use Trama\Tests\Fixtures\Configured\SizedTable;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
-use Trama\Tests\Fixtures\Layout\AlignedTable;
 use Trama\Tests\Fixtures\Layout\LayoutPanel;
 use Trama\Tests\Fixtures\Pages\CustomerTable;
 use Trama\Tests\Fixtures\Pages\EventTable;
@@ -117,8 +116,8 @@ it('loads a block only when it enters the visible area, one request each, and no
     config()->set('layout-blocks', static fn ($block): array => [
         $block->table(CustomerTable::class)->withPage(),
         $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
-            $display->value('Name', $customer?->name)->size(Size::Large),
-            $display->value('Email', $customer?->email),
+            $display->text($customer?->name)->size(Size::Large)->label('Name'),
+            $display->text($customer?->email)->label('Email'),
         ])->record(CustomerSource::class, '1'),
         $block->table(EventTable::class),
     ]);
@@ -278,7 +277,7 @@ it('says a table is busy while a slow answer is on its way, that table alone, an
         return Http::response(['items' => [['id' => 'e1', 'description' => 'Came back', 'customer' => ['id' => '1', 'label' => 'Ada Lovelace']]], '_meta' => ['pagination' => ['next_cursor' => '2', 'previous_cursor' => null, 'page_size' => 10]]]);
     }]);
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])->record(CustomerSource::class, '1')->withPage(),
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])->record(CustomerSource::class, '1')->withPage(),
         $block->table(EventTable::class)->withPage(),
     ]);
 
@@ -514,13 +513,13 @@ it('keeps the first row of a table where its skeleton drew it, with the labels o
 it('gives the items of a grid that stretches the height of the tallest, frames and all, and leaves other grids alone', function (bool $stretch): void {
     config()->set('layout-blocks', static function ($block) use ($stretch): array {
         $columns = $block->grid([
-            $block->section('Short', [$block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])->record(CustomerSource::class, '1')]),
-            $block->section('Tall', [$block->display(fn (DisplayFactory $display, Customer $customer): array => [
-                $display->value('Name', $customer->name),
-                $display->value('Email', $customer->email),
-                $display->value('Id', $customer->id),
-                $display->value('Again', $customer->name),
-            ])->record(CustomerSource::class, '1')])->span(3, from: Screen::Medium),
+            $block->section([$block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])->record(CustomerSource::class, '1')])->title('Short'),
+            $block->section([$block->display(fn (DisplayFactory $display, Customer $customer): array => [
+                $display->text($customer->name)->label('Name'),
+                $display->text($customer->email)->label('Email'),
+                $display->text($customer->id)->label('Id'),
+                $display->text($customer->name)->label('Again'),
+            ])->record(CustomerSource::class, '1')])->title('Tall')->span(3, from: Screen::Medium),
         ])->columns(4, from: Screen::Medium);
 
         return [($stretch ? $columns->stretch() : $columns)->withPage()];
@@ -546,22 +545,22 @@ it('gives the items of a grid that stretches the height of the tallest, frames a
     $page->assertNoJavaScriptErrors();
 })->with(['stretched' => [true], 'by default' => [false]]);
 
-it('places a long name beside its avatar, never under it, the avatar at its first line, in its middle or at its last line as the section says', function (): void {
+it('places a long name beside its avatar in a row, never under it, the avatar at its first line, in its middle or at its last line as the row says', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-            $block->grid([
-                $block->section('Top', [$display->value('Name', 'Ada Augusta King, Countess of Lovelace')->avatar(null)->size(Size::Large)]),
-                $block->section('Center', [$display->value('Name', 'Ada Augusta King, Countess of Lovelace')->avatar(null)->size(Size::Large)])->verticalAlignment(VerticalAlignment::Center),
-                $block->section('Bottom', [$display->value('Name', 'Ada Augusta King, Countess of Lovelace')->avatar(null)->size(Size::Large)])->verticalAlignment(VerticalAlignment::Bottom),
-            ])->stretch(),
+            $display->grid([
+                $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small)->label('Top'),
+                $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Center)->label('Center'),
+                $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Bottom)->label('Bottom'),
+            ])->columns(3),
         ])->record(CustomerSource::class, '1')->withPage(),
     ]);
 
     $page = openTheLayout('/layout/any');
-    until($page, 'document.querySelectorAll(".trama-with-avatar").length === 3', 'the three names');
+    until($page, 'document.querySelectorAll(".trama-row").length === 3', 'the three rows');
 
     // For each: the avatar, the text and each of its lines.
-    $placed = $page->script('[...document.querySelectorAll(".trama-with-avatar")].map((value) => { const avatar = value.querySelector(".trama-avatar").getBoundingClientRect(); const text = value.querySelector(".trama-with-avatar-text"); const range = document.createRange(); range.selectNodeContents(text); const lines = [...range.getClientRects()]; const box = text.getBoundingClientRect(); return { avatarLeft: avatar.left, avatarRight: avatar.right, avatarTop: avatar.top, avatarMiddle: (avatar.top + avatar.bottom) / 2, avatarBottom: avatar.bottom, linesLeft: Math.min(...lines.map((line) => line.left)), lines: new Set(lines.map((line) => Math.round(line.top))).size, top: box.top, middle: (box.top + box.bottom) / 2, bottom: box.bottom } })');
+    $placed = $page->script('[...document.querySelectorAll(".trama-row")].map((row) => { const avatar = row.querySelector(".trama-avatar").getBoundingClientRect(); const text = row.lastElementChild; const range = document.createRange(); range.selectNodeContents(text); const lines = [...range.getClientRects()]; const box = text.getBoundingClientRect(); return { avatarRight: avatar.right, avatarTop: avatar.top, avatarMiddle: (avatar.top + avatar.bottom) / 2, avatarBottom: avatar.bottom, linesLeft: Math.min(...lines.map((line) => line.left)), lines: new Set(lines.map((line) => Math.round(line.top))).size, top: box.top, middle: (box.top + box.bottom) / 2, bottom: box.bottom } })');
 
     expect($placed)->toHaveCount(3);
 
@@ -578,39 +577,21 @@ it('places a long name beside its avatar, never under it, the avatar at its firs
     $page->assertNoJavaScriptErrors();
 });
 
-it('places the cells of a row at the top by default, and a cell in the middle or at the bottom when its column says', function (): void {
-    config()->set('layout-blocks', static fn ($block): array => [$block->table(AlignedTable::class)->withPage()]);
-
-    $page = openTheLayout('/layout/any');
-    until($page, 'document.querySelector(".fi-ta-row") !== null', 'the rows of the table');
-
-    // The row is given room: its cells place their text in it, each as its column says.
-    $page->script('document.querySelector(".fi-ta-row .fi-ta-cell").style.height = "120px"');
-    $cells = $page->script('[...document.querySelector(".fi-ta-row").querySelectorAll(".fi-ta-cell")].map((cell) => { const text = cell.querySelector(".fi-ta-text").getBoundingClientRect(); const box = cell.getBoundingClientRect(); return [Math.round(text.top - box.top), Math.round(box.bottom - text.bottom)] })');
-
-    expect($cells)->toHaveCount(3)
-        ->and($cells[0][0])->toBeLessThan($cells[0][1])
-        ->and(abs($cells[1][0] - $cells[1][1]))->toBeLessThanOrEqual(1)
-        ->and($cells[2][1])->toBeLessThan($cells[2][0]);
-
-    $page->assertNoJavaScriptErrors();
-});
-
-it('places a value in the center of its room, its avatar with its text, and each line of a text that breaks', function (): void {
+it('places a text and its label in the center of its room by its stack, an avatar with its text by its row, and each line of a text that breaks', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-            $block->grid([
-                $display->value('With its avatar', 'Ada')->avatar(null)->horizontalAlignment(HorizontalAlignment::Center),
-                $display->value('A text that breaks', 'The shuttle jams on a long thread when the loom runs for hours')->horizontalAlignment(HorizontalAlignment::Center),
-                $display->value('At the right', 'Acme')->horizontalAlignment(HorizontalAlignment::Right),
-            ]),
+            $display->grid([
+                $display->stack([$display->row([$display->avatar(null, 'Ada'), $display->text('Ada')])->gap(Size::Small)->horizontalAlignment(HorizontalAlignment::Center)->label('With its avatar')])->horizontalAlignment(HorizontalAlignment::Center),
+                $display->stack([$display->text('The shuttle jams on a long thread when the loom runs for hours')->label('A text that breaks')])->horizontalAlignment(HorizontalAlignment::Center),
+                $display->stack([$display->text('Acme')->label('At the right')])->horizontalAlignment(HorizontalAlignment::Right),
+            ])->columns(3),
         ])->record(CustomerSource::class, '1')->withPage(),
     ]);
 
     $page = openTheLayout('/layout/any');
-    until($page, 'document.querySelectorAll(".trama-display-value").length === 3', 'the three values');
+    until($page, 'document.querySelectorAll(".trama-display-value").length === 3', 'the three texts');
 
-    $placed = $page->script('[...document.querySelectorAll(".trama-display-value")].map((value) => { const room = value.getBoundingClientRect(); const dd = value.querySelector(".trama-display-text"); const range = document.createRange(); range.selectNodeContents(dd.querySelector(".trama-with-avatar-text") ?? dd); const lines = [...range.getClientRects()]; const avatar = dd.querySelector(".trama-avatar")?.getBoundingClientRect(); const label = value.querySelector(".trama-display-label").getBoundingClientRect(); return { room: [room.left, room.right], label: [label.left, label.right], start: avatar ? avatar.left : Math.min(...lines.map((line) => line.left)), end: Math.max(...lines.map((line) => line.right)), lines: lines.map((line) => [line.left, line.right]) } })');
+    $placed = $page->script('[...document.querySelectorAll(".trama-grid-item")].map((item) => { const room = item.getBoundingClientRect(); const value = item.querySelector(".trama-display-value"); const dd = value.querySelector(".trama-display-text"); const range = document.createRange(); range.selectNodeContents(dd); const lines = [...range.getClientRects()].filter((line) => line.width > 0); const row = dd.querySelector(".trama-row"); const group = document.createRange(); if (row) { group.setStartBefore(row.firstChild); group.setEndAfter(row.lastChild); } const together = row ? group.getBoundingClientRect() : null; const label = value.querySelector(".trama-display-label"); const labelRange = document.createRange(); labelRange.selectNodeContents(label); const text = labelRange.getBoundingClientRect(); return { room: [room.left, room.right], label: [text.left, text.right], start: together ? together.left : Math.min(...lines.map((line) => line.left)), end: together ? together.right : Math.max(...lines.map((line) => line.right)), lines: [...new Set(lines.map((line) => Math.round(line.top)))].map((top) => { const same = lines.filter((line) => Math.round(line.top) === top); return [Math.min(...same.map((line) => line.left)), Math.max(...same.map((line) => line.right))] }) } })');
 
     $centered = static fn (array $box, array $room): bool => abs(($box[0] - $room[0]) - ($room[1] - $box[1])) < 2;
 
@@ -627,7 +608,7 @@ it('places a value in the center of its room, its avatar with its text, and each
     $page->assertNoJavaScriptErrors();
 });
 
-it('draws the grey bar of a value that loads where its text will be, at the left, in the center and at the right, with the width it has at the left', function (): void {
+it('draws the grey bar of a text that loads where it will be, at the left, in the center and at the right, with the width it has at the left', function (): void {
     Http::fake(['*/customers/1*' => function () {
         usleep(1_500_000);
 
@@ -635,18 +616,18 @@ it('draws the grey bar of a value that loads where its text will be, at the left
     }]);
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
-            $block->grid([
-                $display->value('At the left', $customer?->name),
-                $display->value('In the center', $customer?->name)->horizontalAlignment(HorizontalAlignment::Center),
-                $display->value('At the right', $customer?->name)->horizontalAlignment(HorizontalAlignment::Right),
-            ]),
+            $display->grid([
+                $display->stack([$display->text($customer?->name)->label('At the left')]),
+                $display->stack([$display->text($customer?->name)->label('In the center')])->horizontalAlignment(HorizontalAlignment::Center),
+                $display->stack([$display->text($customer?->name)->label('At the right')])->horizontalAlignment(HorizontalAlignment::Right),
+            ])->columns(3),
         ])->record(CustomerSource::class, '1'),
     ]);
 
     $page = openTheLayout('/layout/any');
     until($page, 'document.querySelectorAll(".trama-display.trama-skeleton .trama-skeleton-bar").length === 3', 'the skeleton of the display');
 
-    $bars = $page->script('[...document.querySelectorAll(".trama-display-value")].map((value) => { const room = value.getBoundingClientRect(); const bar = value.querySelector(".trama-skeleton-bar").getBoundingClientRect(); return { width: bar.width, height: bar.height, left: bar.left - room.left, right: room.right - bar.right } })');
+    $bars = $page->script('[...document.querySelectorAll(".trama-grid-item")].map((item) => { const room = item.getBoundingClientRect(); const bar = item.querySelector(".trama-skeleton-bar").getBoundingClientRect(); return { width: bar.width, height: bar.height, left: bar.left - room.left, right: room.right - bar.right } })');
 
     expect($bars)->toHaveCount(3)
         // The same bar in the three: as wide as at the left, and as tall as a line, never a thin line.
@@ -654,7 +635,7 @@ it('draws the grey bar of a value that loads where its text will be, at the left
         ->and(abs($bars[2]['width'] - $bars[0]['width']))->toBeLessThan(1)
         ->and($bars[0]['width'])->toBeGreaterThan(100)
         ->and($bars[0]['height'])->toBeGreaterThan(10)
-        // Where the text will be: at the left, in the center, at the right of the room of the value.
+        // Where the text will be: at the left, in the center, at the right of its room.
         ->and($bars[0]['left'])->toBeLessThan(1)
         ->and(abs($bars[1]['left'] - $bars[1]['right']))->toBeLessThan(2)
         ->and($bars[2]['right'])->toBeLessThan(1);

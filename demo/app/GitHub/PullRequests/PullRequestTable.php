@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\GitHub\PullRequests;
 
+use Trama\Screen\VerticalAlignment;
+use Trama\Screen\Size;
 use Trama\Data\DataContext;
 use Trama\Screen\Color;
 use Trama\Screen\Form\FieldFactory;
@@ -42,13 +44,18 @@ final class PullRequestTable extends Table
                 $cell->newLine(),
                 $cell->badge($pull->repository, Color::Primary),
             ])->wrap(),
-            $column->text('state')->badge(fn (PullRequest $pull): Color => match ($pull->state) {
+            $column->badge('state', fn (PullRequest $pull): Color => match ($pull->state) {
                 'Open' => Color::Success,
                 'Merged' => Color::Info,
                 'Draft' => Color::Muted,
                 default => Color::Danger,
             }),
-            $column->text('author')->avatar('authorAvatarUrl'),
+            $column->raw('author', fn (CellFactory $cell, PullRequest $pull): array => [
+                $cell->row([
+                    $cell->avatar($pull->authorAvatarUrl, $pull->author),
+                    $cell->text($pull->author),
+                ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
+            ]),
         ];
     }
 

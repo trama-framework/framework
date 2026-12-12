@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
+use Trama\Screen\Part\HasLabel;
+use Trama\Screen\Part\Label;
+
 /**
  * One column of a table. It is bound to the property of the same name of each
  * row, and dots reach nested values.
@@ -12,7 +15,9 @@ namespace Trama\Screen\Table;
  */
 abstract class Column
 {
-    private ?string $label = null;
+    use HasLabel;
+
+    private ?Label $label = null;
 
     private bool $sortable = false;
 
@@ -30,22 +35,12 @@ abstract class Column
      */
     abstract public function viewData(mixed $value): object;
 
-    /** The label of the header. Without it, the label is written from the name of the column. */
-    public function label(string $label): static
-    {
-        $this->label = $label;
-
-        return $this;
-    }
-
     /**
      * Shows the control to sort by this column. The API does the sorting.
      */
     public function sortable(): static
     {
-        $this->sortable = true;
-
-        return $this;
+        return clone ($this, ['sortable' => true]);
     }
 
     /**
@@ -54,6 +49,17 @@ abstract class Column
      */
     final public function resolvedLabel(): string
     {
+        return $this->resolvedLabelPart()->text;
+    }
+
+    /**
+     * The label of the header with its style: the one given with label(), or
+     * one made from its name.
+     *
+     * @internal
+     */
+    final public function resolvedLabelPart(): Label
+    {
         if ($this->label !== null) {
             return $this->label;
         }
@@ -61,7 +67,7 @@ abstract class Column
         $property = substr((string) strrchr('.'.$this->name, '.'), 1);
         $words = strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])|[_-]+/', ' ', $property));
 
-        return ucfirst(trim($words));
+        return new Label(ucfirst(trim($words)));
     }
 
     /** Whether the column was marked as sortable. */

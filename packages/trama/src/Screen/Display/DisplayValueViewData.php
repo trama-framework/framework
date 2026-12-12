@@ -5,36 +5,26 @@ declare(strict_types=1);
 namespace Trama\Screen\Display;
 
 use Illuminate\Contracts\Support\Htmlable;
-use Trama\Screen\Avatar;
 
 /**
- * What the view of a display receives of one value.
+ * What the view of pieces with their labels receives for one of them.
  *
  * @internal
  */
 final readonly class DisplayValueViewData
 {
     /**
-     * @param  string  $text  the value, or the short dash of a value that is missing
-     * @param  bool  $missing  whether the value is missing
-     * @param  string  $classes  the classes of its size, colour and weight
-     * @param  ?Avatar  $avatar  the picture before the text, or null
-     * @param  ?string  $badge  the classes of the badge the text is drawn in, or null for a text drawn plain
-     * @param  string  $align  the classes of where it stands across its room, on every screen and from each screen; empty at the left
-     * @param  ?Htmlable  $content  what is drawn in the place of the text, drawn already, such as an icon; null for the text
-     * @param  bool  $labelHidden  whether the label is read by a screen reader and not seen
-     * @param  bool  $labelBelow  whether the label stands under the value, and not above it
+     * @param  Htmlable  $label  its label, its icon and its text, escaped
+     * @param  string  $labelClasses  the classes of the label: its size, colour, weight, alignment, and whether it is seen
+     * @param  bool  $below  whether the label stands under the piece, and not above it
+     * @param  string  $classes  the classes of what the piece draws: its size, colour and weight
+     * @param  Htmlable  $content  what the piece draws, drawn already
      */
     public function __construct(
-        public string $label,
-        public string $text,
-        public bool $missing,
+        public Htmlable $label,
+        public string $labelClasses,
+        public bool $below,
         public string $classes,
-        public ?Avatar $avatar = null,
-        public ?string $badge = null,
-        public string $align = '',
-        public ?Htmlable $content = null,
-        public bool $labelHidden = false,
-        public bool $labelBelow = false,
+        public Htmlable $content,
     ) {}
 }

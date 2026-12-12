@@ -35,23 +35,23 @@ final class BadgeStory extends Story
     {
         return [
             StoryCase::display('Each colour, in a display', fn () => [
-                $this->display->value('Default', 'Imported')->badge(Color::Default),
-                $this->display->value('Muted', 'Draft')->badge(Color::Muted),
-                $this->display->value('Primary', 'Team plan')->badge(Color::Primary),
-                $this->display->value('Success', 'Open')->badge(Color::Success),
-                $this->display->value('Warning', 'Due soon')->badge(Color::Warning),
-                $this->display->value('Danger', 'Closed')->badge(Color::Danger),
-                $this->display->value('Info', 'In review')->badge(Color::Info),
+                $this->display->badge('Imported', Color::Default)->label('Default'),
+                $this->display->badge('Draft', Color::Muted)->label('Muted'),
+                $this->display->badge('Team plan', Color::Primary)->label('Primary'),
+                $this->display->badge('Open', Color::Success)->label('Success'),
+                $this->display->badge('Due soon', Color::Warning)->label('Warning'),
+                $this->display->badge('Closed', Color::Danger)->label('Danger'),
+                $this->display->badge('In review', Color::Info)->label('Info'),
             ]),
             StoryCase::display('A missing value: no badge, its short dash', fn () => [
-                $this->display->value('State', 'Open')->badge(Color::Success),
-                $this->display->value('Label', null)->badge(Color::Primary),
+                $this->display->badge('Open', Color::Success)->label('State'),
+                $this->display->badge(null, Color::Primary)->label('Label'),
             ]),
             StoryCase::table(
                 'Each colour, in a column, by row',
                 fn () => [
                     $this->column->text('title'),
-                    $this->column->text('state')->badge(fn (array $row): Color => match ($row['state']) {
+                    $this->column->badge('state', fn (array $row): Color => match ($row['state']) {
                         'Open' => Color::Success,
                         'Draft' => Color::Muted,
                         'Closed' => Color::Danger,

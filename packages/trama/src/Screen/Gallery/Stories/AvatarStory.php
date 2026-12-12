@@ -7,8 +7,10 @@ namespace Trama\Screen\Gallery\Stories;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
+use Trama\Screen\Piece\Piece;
 use Trama\Screen\Shape;
 use Trama\Screen\Size;
+use Trama\Screen\Table\CellFactory;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Weight;
@@ -36,37 +38,37 @@ final class AvatarStory extends Story
 
     public function description(): string
     {
-        return 'A picture before a text, at its size: of a person or an organisation, at an address the project gives. With no address, or a picture that does not load, the initials of the text. It is decoration: a screen reader reads the text. Trama keeps no picture and fetches none.';
+        return 'The small picture of a person or an organisation, in a row with its name, at the size of the text, at an address the project gives. With no address, or a picture that does not load, the initials of the text. It is decoration: a screen reader reads the text. Trama keeps no picture and fetches none.';
     }
 
     public function cases(): array
     {
         return [
-            StoryCase::display('Each shape', fn () => [
-                $this->display->value('Circle, the default', 'Acme Loom')->avatar(self::PICTURE),
-                $this->display->value('Rounded', 'Acme Loom')->avatar(self::PICTURE, Shape::Rounded),
-                $this->display->value('Square', 'Acme Loom')->avatar(self::PICTURE, Shape::Square),
-                $this->display->value('None: as it came', 'Acme Loom')->avatar(self::PICTURE, Shape::None),
+            StoryCase::display('Each shape, in a row with its name', fn () => [
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom'), $this->display->text('Acme Loom')])->gap(Size::Small)->label('Circle, the default'),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom', Shape::Rounded), $this->display->text('Acme Loom')])->gap(Size::Small)->label('Rounded'),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom', Shape::Square), $this->display->text('Acme Loom')])->gap(Size::Small)->label('Square'),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom', Shape::None), $this->display->text('Acme Loom')])->gap(Size::Small)->label('None: as it came'),
             ]),
             StoryCase::display('No picture: the initials', fn () => [
-                $this->display->value('Circle', 'Ada Lovelace')->avatar(null),
-                $this->display->value('Rounded', 'Acme')->avatar(null, Shape::Rounded),
-                $this->display->value('Square', 'Loom Makers')->avatar(null, Shape::Square),
-                $this->display->value('None: nothing', 'Acme')->avatar(null, Shape::None),
+                $this->display->row([$this->display->avatar(null, 'Ada Lovelace'), $this->display->text('Ada Lovelace')])->gap(Size::Small)->label('Circle'),
+                $this->display->row([$this->display->avatar(null, 'Acme', Shape::Rounded), $this->display->text('Acme')])->gap(Size::Small)->label('Rounded'),
+                $this->display->row([$this->display->avatar(null, 'Loom Makers', Shape::Square), $this->display->text('Loom Makers')])->gap(Size::Small)->label('Square'),
+                $this->display->row([$this->display->avatar(null, 'Acme', Shape::None), $this->display->text('Acme')])->gap(Size::Small)->label('None: nothing'),
             ]),
             StoryCase::display('A picture that does not load', fn () => [
-                $this->display->value('The initials in its place', 'Grace Hopper')->avatar(self::BROKEN),
+                $this->display->row([$this->display->avatar(self::BROKEN, 'Grace Hopper'), $this->display->text('Grace Hopper')])->gap(Size::Small)->label('The initials in its place'),
             ]),
             StoryCase::display('At the size of the text', fn () => [
-                $this->display->value('Small', 'Acme Loom')->avatar(self::PICTURE)->size(Size::Small),
-                $this->display->value('Medium', 'Acme Loom')->avatar(self::PICTURE),
-                $this->display->value('Large', 'Acme Loom')->avatar(self::PICTURE)->size(Size::Large)->weight(Weight::Bold),
-                $this->display->value('Extra large', 'Acme Loom')->avatar(null)->size(Size::ExtraLarge),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom')->size(Size::Small), $this->display->text('Acme Loom')->size(Size::Small)])->gap(Size::Small)->label('Small'),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom'), $this->display->text('Acme Loom')])->gap(Size::Small)->label('Medium'),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom')->size(Size::Large), $this->display->text('Acme Loom')->size(Size::Large)->weight(Weight::Bold)])->gap(Size::Small)->label('Large'),
+                $this->display->row([$this->display->avatar(null, 'Acme Loom')->size(Size::ExtraLarge), $this->display->text('Acme Loom')->size(Size::ExtraLarge)])->gap(Size::Small)->label('Extra large'),
             ]),
             StoryCase::table(
-                'In a column, its shape by row',
+                'In a raw column, its shape by row',
                 fn () => [
-                    $this->column->text('owner')->avatar('picture', fn (array $row): Shape => $row['organisation'] ? Shape::Rounded : Shape::Circle),
+                    $this->column->raw('owner', self::owner(...)),
                     $this->column->text('name'),
                 ],
                 rows: [
@@ -76,6 +78,19 @@ final class AvatarStory extends Story
                 ],
                 emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
+        ];
+    }
+
+    /**
+     * The owner of a repository in a row with its avatar, rounded for an organisation.
+     *
+     * @param  array{owner: string, picture: ?string, organisation: bool}  $row
+     * @return list<Piece>
+     */
+    private static function owner(CellFactory $cell, array $row): array
+    {
+        return [
+            $cell->row([$cell->avatar($row['picture'], $row['owner'], $row['organisation'] ? Shape::Rounded : Shape::Circle), $cell->text($row['owner'])])->gap(Size::Small),
         ];
     }
 }

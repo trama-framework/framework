@@ -895,9 +895,60 @@
         color: var(--gray-400);
     }
 
+    /* What a piece draws under its label: the size, the weight and the colour of a text of a display, unless the piece says its own. */
     .trama-display-text {
         overflow-wrap: anywhere;
         line-height: 1.25;
+        font-size: var(--text-base);
+        font-weight: var(--font-weight-normal);
+        color: var(--gray-950);
+    }
+
+    :where(.dark) .trama-display-text {
+        color: white;
+    }
+
+    /* Where a text stands across its room: a label, the head of a column, and the text the items of a grid inherit. */
+    .trama-align-left {
+        text-align: start;
+    }
+
+    .trama-align-center {
+        text-align: center;
+    }
+
+    .trama-align-right {
+        text-align: end;
+    }
+
+    /* The icon of a label and of a badge, before its text, at the size of the text. */
+    .trama-label-icon,
+    .trama-badge-icon {
+        display: inline-block;
+        margin-inline-end: 0.25em;
+        vertical-align: -0.125em;
+    }
+
+    /* A title with an icon before it, and its description under it. */
+    .trama-title {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--spacing) * 3);
+    }
+
+    .trama-title-icon {
+        flex-shrink: 0;
+        color: var(--gray-400);
+    }
+
+    .trama-title-description {
+        margin-top: calc(var(--spacing) * 1);
+        font-size: var(--text-sm);
+        color: var(--gray-500);
+    }
+
+    :where(.dark) .trama-title-description {
+        color: var(--gray-400);
     }
 
     .trama-display-size-small {
@@ -2173,108 +2224,11 @@
 }
 
 /*
- * An avatar and its text are two columns: the avatar its own width, the text
- * the rest, breaking in its column and never under the avatar. The avatar
- * has no alignment of its own: it follows its nearest container, beside the
- * first line of the text at the top, in the middle of the text, or beside
- * its last line at the bottom.
- */
-@layer components {
-    .trama-section,
-    .trama-display,
-    .fi-ta,
-    .fi-ta-cell {
-        --trama-avatar-align: flex-start;
-    }
-
-    .trama-section.trama-vertical-align-center,
-    .trama-display.trama-vertical-align-center,
-    .fi-ta.trama-vertical-align-center,
-    .fi-ta-cell.trama-vertical-align-center {
-        --trama-avatar-align: center;
-    }
-
-    .trama-section.trama-vertical-align-bottom,
-    .trama-display.trama-vertical-align-bottom,
-    .fi-ta.trama-vertical-align-bottom,
-    .fi-ta-cell.trama-vertical-align-bottom {
-        --trama-avatar-align: flex-end;
-    }
-
-    .trama-with-avatar {
-        display: flex;
-        align-items: var(--trama-avatar-align, flex-start);
-    }
-
-    .trama-with-avatar > .trama-avatar {
-        margin-inline-end: 0.5em;
-    }
-
-    .trama-with-avatar-text {
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-}
-
-/*
- * A value of a display in the center or at the right of its room: its label
- * and its text together, each line of a text that breaks, and an avatar with
- * its text, the two as one. The grey bar of a skeleton stands there too.
- */
-@layer components {
-    .trama-display-value.trama-align-center {
-        justify-items: center;
-        text-align: center;
-    }
-
-    .trama-display-value.trama-align-right {
-        justify-items: end;
-        text-align: end;
-    }
-
-    .trama-align-center > .trama-with-avatar,
-    .trama-align-right > .trama-with-avatar {
-        max-width: 100%;
-    }
-
-    .trama-align-center > .trama-with-avatar > .trama-with-avatar-text,
-    .trama-align-right > .trama-with-avatar > .trama-with-avatar-text {
-        flex: 0 1 auto;
-    }
-}
-
-/*
- * An icon in the place of the text of a value or of a cell, in the colour of
- * the text and at its size. The text stays, for a screen reader.
- */
-@layer components {
-    .trama-value-icon {
-        display: inline-block;
-        vertical-align: middle;
-    }
-
-    /*
-     * A cell greys its icons, in light and in dark: this one is the value, in
-     * the colour of its text. The cell is named twice to outweigh the
-     * inherited rule of the dark theme.
-     */
-    .fi-ta-text.fi-ta-text-item > .fi-icon.trama-value-icon {
-        color: inherit;
-    }
-}
-
-/*
- * A swatch: a small square of the colour the data gives, before the text of
- * a value or of a cell, at the size of the text. A faint edge keeps a light
+ * A swatch: a small square of the colour the data gives, at the size of the
+ * text. A faint edge keeps a light
  * colour seen on a light page, and a dark one on a dark page.
  */
 @layer components {
-    .trama-with-swatch {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4em;
-    }
-
     .trama-swatch {
         flex-shrink: 0;
         width: 0.9em;
@@ -2699,11 +2653,6 @@
         vertical-align: top;
     }
 
-    .trama-piece-code > .trama-display-label {
-        display: block;
-        margin-bottom: calc(var(--spacing) * 1);
-    }
-
     .trama-raw .trama-piece-code .trama-code {
         max-height: none;
         padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5);
@@ -2856,18 +2805,15 @@
             margin-block: 0;
         }
 
-        .trama-display-value.trama-small-align-left {
-            justify-items: start;
+        .trama-small-align-left {
             text-align: start;
         }
 
-        .trama-display-value.trama-small-align-center {
-            justify-items: center;
+        .trama-small-align-center {
             text-align: center;
         }
 
-        .trama-display-value.trama-small-align-right {
-            justify-items: end;
+        .trama-small-align-right {
             text-align: end;
         }
 
@@ -2909,11 +2855,6 @@
             --trama-down: flex-start;
         }
 
-        .trama-section.trama-small-vertical-align-top,
-        .trama-display.trama-small-vertical-align-top,
-        .fi-ta.trama-small-vertical-align-top {
-            --trama-avatar-align: flex-start;
-        }
 
         .trama-small-vertical-align-center > .fi-section-content-ctn > .trama-section-content,
         .trama-display.trama-small-vertical-align-center > .trama-display-content {
@@ -2932,11 +2873,6 @@
             --trama-down: center;
         }
 
-        .trama-section.trama-small-vertical-align-center,
-        .trama-display.trama-small-vertical-align-center,
-        .fi-ta.trama-small-vertical-align-center {
-            --trama-avatar-align: center;
-        }
 
         .trama-small-vertical-align-bottom > .fi-section-content-ctn > .trama-section-content,
         .trama-display.trama-small-vertical-align-bottom > .trama-display-content {
@@ -2955,11 +2891,6 @@
             --trama-down: flex-end;
         }
 
-        .trama-section.trama-small-vertical-align-bottom,
-        .trama-display.trama-small-vertical-align-bottom,
-        .fi-ta.trama-small-vertical-align-bottom {
-            --trama-avatar-align: flex-end;
-        }
 
         .trama-container.trama-small-gap-small {
             gap: calc(var(--spacing) * 2);
@@ -3047,18 +2978,15 @@
             margin-block: 0;
         }
 
-        .trama-display-value.trama-medium-align-left {
-            justify-items: start;
+        .trama-medium-align-left {
             text-align: start;
         }
 
-        .trama-display-value.trama-medium-align-center {
-            justify-items: center;
+        .trama-medium-align-center {
             text-align: center;
         }
 
-        .trama-display-value.trama-medium-align-right {
-            justify-items: end;
+        .trama-medium-align-right {
             text-align: end;
         }
 
@@ -3100,11 +3028,6 @@
             --trama-down: flex-start;
         }
 
-        .trama-section.trama-medium-vertical-align-top,
-        .trama-display.trama-medium-vertical-align-top,
-        .fi-ta.trama-medium-vertical-align-top {
-            --trama-avatar-align: flex-start;
-        }
 
         .trama-medium-vertical-align-center > .fi-section-content-ctn > .trama-section-content,
         .trama-display.trama-medium-vertical-align-center > .trama-display-content {
@@ -3123,11 +3046,6 @@
             --trama-down: center;
         }
 
-        .trama-section.trama-medium-vertical-align-center,
-        .trama-display.trama-medium-vertical-align-center,
-        .fi-ta.trama-medium-vertical-align-center {
-            --trama-avatar-align: center;
-        }
 
         .trama-medium-vertical-align-bottom > .fi-section-content-ctn > .trama-section-content,
         .trama-display.trama-medium-vertical-align-bottom > .trama-display-content {
@@ -3146,11 +3064,6 @@
             --trama-down: flex-end;
         }
 
-        .trama-section.trama-medium-vertical-align-bottom,
-        .trama-display.trama-medium-vertical-align-bottom,
-        .fi-ta.trama-medium-vertical-align-bottom {
-            --trama-avatar-align: flex-end;
-        }
 
         .trama-container.trama-medium-gap-small {
             gap: calc(var(--spacing) * 2);
@@ -3238,18 +3151,15 @@
             margin-block: 0;
         }
 
-        .trama-display-value.trama-large-align-left {
-            justify-items: start;
+        .trama-large-align-left {
             text-align: start;
         }
 
-        .trama-display-value.trama-large-align-center {
-            justify-items: center;
+        .trama-large-align-center {
             text-align: center;
         }
 
-        .trama-display-value.trama-large-align-right {
-            justify-items: end;
+        .trama-large-align-right {
             text-align: end;
         }
 
@@ -3291,11 +3201,6 @@
             --trama-down: flex-start;
         }
 
-        .trama-section.trama-large-vertical-align-top,
-        .trama-display.trama-large-vertical-align-top,
-        .fi-ta.trama-large-vertical-align-top {
-            --trama-avatar-align: flex-start;
-        }
 
         .trama-large-vertical-align-center > .fi-section-content-ctn > .trama-section-content,
         .trama-display.trama-large-vertical-align-center > .trama-display-content {
@@ -3314,11 +3219,6 @@
             --trama-down: center;
         }
 
-        .trama-section.trama-large-vertical-align-center,
-        .trama-display.trama-large-vertical-align-center,
-        .fi-ta.trama-large-vertical-align-center {
-            --trama-avatar-align: center;
-        }
 
         .trama-large-vertical-align-bottom > .fi-section-content-ctn > .trama-section-content,
         .trama-display.trama-large-vertical-align-bottom > .trama-display-content {
@@ -3337,11 +3237,6 @@
             --trama-down: flex-end;
         }
 
-        .trama-section.trama-large-vertical-align-bottom,
-        .trama-display.trama-large-vertical-align-bottom,
-        .fi-ta.trama-large-vertical-align-bottom {
-            --trama-avatar-align: flex-end;
-        }
 
         .trama-container.trama-large-gap-small {
             gap: calc(var(--spacing) * 2);
@@ -3429,18 +3324,15 @@
             margin-block: 0;
         }
 
-        .trama-display-value.trama-extra-large-align-left {
-            justify-items: start;
+        .trama-extra-large-align-left {
             text-align: start;
         }
 
-        .trama-display-value.trama-extra-large-align-center {
-            justify-items: center;
+        .trama-extra-large-align-center {
             text-align: center;
         }
 
-        .trama-display-value.trama-extra-large-align-right {
-            justify-items: end;
+        .trama-extra-large-align-right {
             text-align: end;
         }
 
@@ -3482,11 +3374,6 @@
             --trama-down: flex-start;
         }
 
-        .trama-section.trama-extra-large-vertical-align-top,
-        .trama-display.trama-extra-large-vertical-align-top,
-        .fi-ta.trama-extra-large-vertical-align-top {
-            --trama-avatar-align: flex-start;
-        }
 
         .trama-extra-large-vertical-align-center > .fi-section-content-ctn > .trama-section-content,
         .trama-display.trama-extra-large-vertical-align-center > .trama-display-content {
@@ -3505,11 +3392,6 @@
             --trama-down: center;
         }
 
-        .trama-section.trama-extra-large-vertical-align-center,
-        .trama-display.trama-extra-large-vertical-align-center,
-        .fi-ta.trama-extra-large-vertical-align-center {
-            --trama-avatar-align: center;
-        }
 
         .trama-extra-large-vertical-align-bottom > .fi-section-content-ctn > .trama-section-content,
         .trama-display.trama-extra-large-vertical-align-bottom > .trama-display-content {
@@ -3528,11 +3410,6 @@
             --trama-down: flex-end;
         }
 
-        .trama-section.trama-extra-large-vertical-align-bottom,
-        .trama-display.trama-extra-large-vertical-align-bottom,
-        .fi-ta.trama-extra-large-vertical-align-bottom {
-            --trama-avatar-align: flex-end;
-        }
 
         .trama-container.trama-extra-large-gap-small {
             gap: calc(var(--spacing) * 2);

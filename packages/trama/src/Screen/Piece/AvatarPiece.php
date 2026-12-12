@@ -7,6 +7,9 @@ namespace Trama\Screen\Piece;
 use Trama\Screen\Avatar;
 use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
+use Trama\Screen\Part\DrawsItsLabel;
+use Trama\Screen\Part\Label;
+use Trama\Screen\Part\Labelled;
 use Trama\Screen\Screen;
 use Trama\Screen\Service\HasSize;
 use Trama\Screen\Service\StyleClasses;
@@ -19,8 +22,9 @@ use Trama\Screen\Size;
  * name take its place. It is decoration: a screen reader reads the text
  * beside it.
  */
-final readonly class AvatarPiece implements Piece
+final readonly class AvatarPiece implements Labelled
 {
+    use DrawsItsLabel;
     use HasSize;
     use PlacedInAGrid;
 
@@ -32,11 +36,12 @@ final readonly class AvatarPiece implements Piece
         public string $name,
         public Shape $shape = Shape::Circle,
         ?Size $size = null,
+        public ?Label $label = null,
     ) {
         $this->size = new ByScreen($size);
     }
 
-    public function draw(): string
+    public function drawn(): string
     {
         $avatar = Avatar::of($this->url, $this->shape, $this->name)?->toHtml() ?? '';
 

@@ -28,10 +28,7 @@ class SliderField extends Field
             throw new LogicException("The slider [{$this->name}] reaches from a least to a larger most, and was given {$min} to {$max}.");
         }
 
-        $this->min = $min;
-        $this->max = $max;
-
-        return $this;
+        return clone ($this, ['min' => $min, 'max' => $max]);
     }
 
     /** How far one step goes. The default is 1. */
@@ -41,9 +38,7 @@ class SliderField extends Field
             throw new LogicException("The slider [{$this->name}] moves in steps larger than 0, and was given {$step}.");
         }
 
-        $this->step = $step;
-
-        return $this;
+        return clone ($this, ['step' => $step]);
     }
 
     public function view(): string

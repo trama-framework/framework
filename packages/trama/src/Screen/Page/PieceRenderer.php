@@ -11,6 +11,8 @@ use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Color;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
+use Trama\Screen\Part\Labelled;
+use Trama\Screen\Part\LabelledView;
 use Trama\Screen\Piece\IconPiece;
 use Trama\Screen\Piece\ImagePiece;
 use Trama\Screen\Piece\Piece;
@@ -31,16 +33,26 @@ final readonly class PieceRenderer
 
     public function render(Piece|PieceBlock $piece): Htmlable
     {
-        return new HtmlString(match (true) {
+        $label = $piece instanceof Labelled ? $piece->labelPart() : null;
+        $drawn = $this->drawn($piece);
+
+        // With its label, the piece is drawn as on a page, under the label every place draws.
+        return new HtmlString($label === null ? $drawn : LabelledView::draw([LabelledView::value($label, $drawn, '')]));
+    }
+
+    private function drawn(Piece|PieceBlock $piece): string
+    {
+        return match (true) {
             // A text is a paragraph of the page, an icon is large and grey unless a colour is said, an image large unless a size is said.
-            $piece instanceof TextPiece => '<p class="trama-piece-text '.Tint::classOf($piece->color ?? Color::Default).'">'.$piece->withoutColor()->draw().'</p>',
-            $piece instanceof IconPiece => '<div class="trama-piece-icon '.Tint::classOf($piece->color ?? Color::Muted).'">'.$this->icons->render($piece->icon, IconSize::Large)->toHtml().($piece->label === null ? '' : '<span class="fi-sr-only">'.e($piece->label).'</span>').'</div>',
+            $piece instanceof TextPiece => '<p class="trama-piece-text '.Tint::classOf($piece->color ?? Color::Default).'">'.$piece->withoutColor()->drawn().'</p>',
+            $piece instanceof IconPiece => '<div class="trama-piece-icon '.Tint::classOf($piece->color ?? Color::Muted).'">'.$this->icons->render($piece->icon, IconSize::Large)->toHtml().'</div>',
             $piece instanceof ImagePiece => '<div class="trama-piece-image">'.$piece->drawAt(Size::Large).'</div>',
             $piece instanceof SeparatorPiece => $piece->draw(),
+            $piece instanceof Labelled => '<div class="trama-page-piece">'.$piece->drawn().'</div>',
             $piece instanceof Piece => '<div class="trama-page-piece">'.$piece->draw().'</div>',
             $piece instanceof ListBlock => $this->listOf($piece),
             default => '',
-        });
+        };
     }
 
     private function listOf(ListBlock $list): string

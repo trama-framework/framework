@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GitHub\Dashboard;
 
+use Trama\Screen\Part\LabelStyle;
 use App\GitHub\Account\Account;
 use App\GitHub\Account\AccountSource;
 use App\GitHub\Activity\Activity;
@@ -64,36 +65,42 @@ final class DashboardPage extends Page
                     ])->horizontalAlignment(HorizontalAlignment::Center)->gap(Size::Small),
                     $display->separator()->spacing(Size::Medium),
                     $display->grid([
-                        $display->value('Login', $account?->login)->color(Color::Muted)->horizontalAlignment(HorizontalAlignment::Center),
-                        $display->value('Since', $account?->since)->color(Color::Muted)->horizontalAlignment(HorizontalAlignment::Center),
-                    ])->columns(2),
+                        $display->text($account?->login)->color(Color::Muted)->label('Login'),
+                        $display->text($account?->since)->color(Color::Muted)->label('Since'),
+                    ])->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
                 ])->record($account),
                 $block->stack([
                     // The numbers of the activity, each a search of GitHub: the number first, its label under it.
                     $block->display(fn (DisplayFactory $display, ?Activity $activity): array => [
                         $display->grid([
-                            $display->value('Open pull requests', $activity === null ? null : (string) $activity->openPullRequests)->size(Size::ExtraLarge)->labelBelow()->horizontalAlignment(HorizontalAlignment::Center),
-                            $display->value('Reviews asked of me', $activity === null ? null : (string) $activity->reviewsAskedOfMe)->size(Size::ExtraLarge)->labelBelow()
-                                ->color($activity !== null && $activity->reviewsAskedOfMe > 0 ? Color::Warning : Color::Default)->horizontalAlignment(HorizontalAlignment::Center),
-                            $display->value('Commits in 7 days', $activity === null ? null : (string) $activity->commitsInSevenDays)->size(Size::ExtraLarge)->labelBelow()->horizontalAlignment(HorizontalAlignment::Center),
-                        ])->columns(3, from: Screen::Small),
+                            $display->text($activity === null ? null : (string) $activity->openPullRequests)->size(Size::ExtraLarge)
+                                ->label('Open pull requests', fn (LabelStyle $label) => $label->below()),
+                            $display->text($activity === null ? null : (string) $activity->reviewsAskedOfMe)->size(Size::ExtraLarge)
+                                ->color($activity !== null && $activity->reviewsAskedOfMe > 0 ? Color::Warning : Color::Default)
+                                ->label('Reviews asked of me', fn (LabelStyle $label) => $label->below()),
+                            $display->text($activity === null ? null : (string) $activity->commitsInSevenDays)->size(Size::ExtraLarge)
+                                ->label('Commits in 7 days', fn (LabelStyle $label) => $label->below()),
+                        ])->columns(3, from: Screen::Small)->horizontalAlignment(HorizontalAlignment::Center),
                     ])->record(ActivitySource::class, 'me')->verticalAlignment(VerticalAlignment::Center),
                     $block->display(fn (DisplayFactory $display, ?Account $account): array => [
                         $display->grid([
-                            $display->value('Public repositories', $account === null ? null : (string) $account->publicRepositories)->size(Size::ExtraLarge)->horizontalAlignment(HorizontalAlignment::Center)->labelBelow(),
-                            $display->value('Followers', $account === null ? null : (string) $account->followers)->size(Size::ExtraLarge)->horizontalAlignment(HorizontalAlignment::Center)->labelBelow(),
-                            $display->value('Following', $account === null ? null : (string) $account->following)->size(Size::ExtraLarge)->horizontalAlignment(HorizontalAlignment::Center)->labelBelow(),
-                        ])->columns(3, from: Screen::Small),
+                            $display->text($account === null ? null : (string) $account->publicRepositories)->size(Size::ExtraLarge)
+                                ->label('Public repositories', fn (LabelStyle $label) => $label->below()),
+                            $display->text($account === null ? null : (string) $account->followers)->size(Size::ExtraLarge)
+                                ->label('Followers', fn (LabelStyle $label) => $label->below()),
+                            $display->text($account === null ? null : (string) $account->following)->size(Size::ExtraLarge)
+                                ->label('Following', fn (LabelStyle $label) => $label->below()),
+                        ])->columns(3, from: Screen::Small)->horizontalAlignment(HorizontalAlignment::Center),
                     ])->record($account)->verticalAlignment(VerticalAlignment::Center),
                 ])->span(2, from: Screen::Medium),
             ])->columns(3, from: Screen::Medium)->stretch(),
             $block->grid([
-                $block->section('Repositories in sight', [$block->table(RecentRepositoryTable::class)])->flush()->span(3, from: Screen::Medium),
-                $block->section('Organisations', [$block->table(OrganisationTable::class)])->flush()->span(2, from: Screen::Medium),
+                $block->section([$block->table(RecentRepositoryTable::class)])->title('Repositories in sight')->flush()->span(3, from: Screen::Medium),
+                $block->section([$block->table(OrganisationTable::class)])->title('Organisations')->flush()->span(2, from: Screen::Medium),
             ])->columns(5, from: Screen::Medium),
             $block->grid([
-                $block->section('Commits', [$block->table(CommitTable::class)])->flush(),
-                $block->section('Pull requests', [$block->table(PullRequestTable::class)])->flush(),
+                $block->section([$block->table(CommitTable::class)])->title('Commits')->flush(),
+                $block->section([$block->table(PullRequestTable::class)])->title('Pull requests')->flush(),
             ]),
         ];
     }

@@ -22,7 +22,7 @@ final class NoRecordPage extends Page
     {
         return [
             $block->display(fn (DisplayFactory $display, Model $record): array => [
-                $display->value('Id', $record->id),
+                $display->text($record->id)->label('Id'),
             ]),
         ];
     }

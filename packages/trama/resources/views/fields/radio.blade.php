@@ -11,7 +11,7 @@
 <fieldset data-field-wrapper class="fi-fo-field trama-choice-field" @if ($data->field->errors !== []) aria-describedby="{{ $data->field->name }}-error" @endif>
     {{-- With its label inside, as a filter whose labels stand inside the fields: the label is read, not seen. --}}
     <legend @class(['fi-fo-field-label trama-choice-line', 'fi-sr-only' => $data->field->labelInside])>
-        <span class="fi-fo-field-label-content">{{ $data->field->label }}@if ($data->field->required && ! $data->field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif</span>
+        <span class="fi-fo-field-label-content{{ $data->field->labelClasses === '' ? '' : ' '.$data->field->labelClasses }}">{{ $data->field->labelContent ?? $data->field->label }}@if ($data->field->required && ! $data->field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif</span>
         <x-trama::fields.hint :field="$data->field" />
     </legend>
 

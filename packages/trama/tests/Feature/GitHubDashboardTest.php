@@ -93,7 +93,7 @@ it('shows on the dashboard, once each part is seen, the account, the repositorie
     // requests, half and half. Every section of the page holds its block flush.
     expect($html)->toMatch('#<div class="trama-grid trama-grid-medium trama-grid-stretch" style="--trama-grid-medium: 3">.*?Login.*?<div class="trama-grid-item trama-span-medium" style="--trama-span-medium: 2">\s*<div class="trama-container trama-stack">.*?Open pull requests.*?Public repositories#s')
         // The numbers of the account, three in a row from Screen::Small; the repositories and the organisations, three to two; the commits and the pull requests, half and half.
-        ->toContain('<div class="trama-grid trama-grid-small" style="--trama-grid-small: 3">', '--trama-grid-medium: 5', '--trama-span-medium: 3', '--trama-span-medium: 2', '<div class="trama-grid trama-grid-medium" style="--trama-grid-medium: 2">')
+        ->toContain('<div class="trama-grid trama-grid-small trama-align-center" style="--trama-grid-small: 3">', '--trama-grid-medium: 5', '--trama-span-medium: 3', '--trama-span-medium: 2', '<div class="trama-grid trama-grid-medium" style="--trama-grid-medium: 2">')
         ->and(substr_count($html, 'trama-section-flush'))->toBe(4);
 });
 
@@ -114,10 +114,10 @@ it('counts the activity of the person with three searches of one item each, the 
     $html = (string) $this->get('/github')->assertOk()->getContent();
     $activity = (string) load(lazyBlocksOf($html)[0])->json('components.0.effects.html');
 
-    expect($activity)->toMatch('#trama-label-below">\s*<dt class="trama-display-label">Open pull requests</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-weight-normal trama-display-color-default">2</dd>#')
+    expect($activity)->toMatch('#trama-label-below">\s*<dt class="trama-display-label">Open pull requests</dt>\s*<dd class="trama-display-text trama-display-size-extra-large">2</dd>#')
         // A review asked is something to do: it is in the colour of a warning.
-        ->toMatch('#<dt class="trama-display-label">Reviews asked of me</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-weight-normal trama-display-color-warning">2</dd>#')
-        ->toMatch('#<dt class="trama-display-label">Commits in 7 days</dt>\s*<dd class="[^"]*trama-display-color-default">17</dd>#')
+        ->toMatch('#<dt class="trama-display-label">Reviews asked of me</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-color-warning">2</dd>#')
+        ->toMatch('#<dt class="trama-display-label">Commits in 7 days</dt>\s*<dd class="trama-display-text trama-display-size-extra-large">17</dd>#')
         ->and(askedOfGitHub('/search/issues'))->toBe([['q' => 'type:pr is:open author:acme-ana', 'per_page' => '1'], ['q' => 'type:pr is:open review-requested:acme-ana', 'per_page' => '1']])
         ->and(askedOfGitHub('/search/commits'))->toBe([['q' => 'author:acme-ana author-date:>2026-12-04', 'per_page' => '1']])
         // The account is not asked: its number of repositories is in its own display.
@@ -147,10 +147,11 @@ it('draws each owner and each organisation with its avatar: rounded for an organ
         // The picture of the account, large, on top; its name under it, large and extra large from a large screen, bold; a line; its login and since when.
         ->toMatch('#<div class="trama-display-piece"><span class="trama-display-size-extra-large"><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img src="https://avatars.example.com/u/9001"[^>]*></span></span></div>.*?<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-bold">Ana of Acme</span></div>.*?<hr class="trama-piece-separator trama-separator-space-medium">.*?Login#s')
         // Since when it is on GitHub, muted.
-        ->and(valuesDrawn($html)['Since'])->toBe(['trama-display-size-medium trama-display-weight-normal trama-display-color-muted', 'Mar 2025'])
-        // Every value of the account and of the activity in the center of its room, the numbers with their label
-        // under them: eight, in the skeleton and once loaded.
-        ->and(substr_count($html, '<div class="trama-display-value trama-align-center'))->toBe(16);
+        ->and(valuesDrawn($html)['Since'])->toBe(['trama-display-color-muted', 'Mar 2025'])
+        // Every text of the account and of the activity in the center of its grid, which its texts inherit: three
+        // grids, in the skeleton and once loaded; the six numbers with their label under them.
+        ->and(substr_count($html, 'trama-align-center" style="--trama-grid-'))->toBe(6)
+        ->and(substr_count($html, '<div class="trama-display-value trama-label-below">'))->toBe(12);
 });
 
 it('loads the commits of the person in every repository, found by the search of GitHub, each with its repository', function (): void {

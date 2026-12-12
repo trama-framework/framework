@@ -16,7 +16,7 @@
             @required($data->field->required && ! $data->field->disabled)
             @disabled($data->field->disabled)
         />
-        <span class="fi-fo-field-label-content">{{ $data->field->label }}@if ($data->field->required && ! $data->field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif</span>
+        <span class="fi-fo-field-label-content{{ $data->field->labelClasses === '' ? '' : ' '.$data->field->labelClasses }}">{{ $data->field->labelContent ?? $data->field->label }}@if ($data->field->required && ! $data->field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif</span>
     </label>
     {{-- The (i) stands beside the label, out of it: a click on it does not tick the box. --}}
     <x-trama::fields.hint :field="$data->field" />

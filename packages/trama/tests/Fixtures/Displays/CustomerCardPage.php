@@ -30,12 +30,12 @@ final class CustomerCardPage extends Page
                 config()->set('display-record', $customer);
 
                 return [
-                    $display->value('Name', $customer->name)->size(Size::Large)->weight(Weight::Bold),
-                    $display->value('Email', $customer->email),
-                    $display->value('City', $customer->billingAddress->city),
-                    $display->value('Group', $customer->group?->label)->color(Color::Primary),
-                    $display->value('Status', $customer->blocked ? 'Blocked' : 'Active')->color($customer->blocked ? Color::Danger : Color::Success),
-                    $display->value('Customer since', $customer->createdAt->format('M Y'))->size(Size::Small)->color(Color::Muted),
+                    $display->text($customer->name)->size(Size::Large)->weight(Weight::Bold)->label('Name'),
+                    $display->text($customer->email)->label('Email'),
+                    $display->text($customer->billingAddress->city)->label('City'),
+                    $display->text($customer->group?->label)->color(Color::Primary)->label('Group'),
+                    $display->text($customer->blocked ? 'Blocked' : 'Active')->color($customer->blocked ? Color::Danger : Color::Success)->label('Status'),
+                    $display->text($customer->createdAt->format('M Y'))->size(Size::Small)->color(Color::Muted)->label('Customer since'),
                 ];
             })->record(CustomerSource::class, '1')->withPage(),
         ];

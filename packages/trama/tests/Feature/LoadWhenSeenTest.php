@@ -101,8 +101,8 @@ it('draws the labels of a display as they will be, a grey bar of the size of eac
             config()->set('called-with', [...config('called-with', []), $customer?->id]);
 
             return [
-                $display->value('Name', $customer?->name)->size(Size::Large),
-                $display->value('Email', $customer?->email),
+                $display->text($customer?->name)->size(Size::Large)->label('Name'),
+                $display->text($customer?->email)->label('Email'),
             ];
         })->record(CustomerSource::class, '1'),
     ]);
@@ -113,14 +113,14 @@ it('draws the labels of a display as they will be, a grey bar of the size of eac
     expect($paths->getArrayCopy())->toBe([])
         ->and(config('called-with'))->toBe([null])
         ->and($html)->toMatch('#<dt class="trama-display-label">Name</dt>\s*<dd class="trama-display-text trama-display-size-large[^"]*"><span class="trama-skeleton-bar" aria-hidden="true">&nbsp;</span></dd>#')
-        ->toMatch('#<dt class="trama-display-label">Email</dt>\s*<dd class="trama-display-text trama-display-size-medium[^"]*"><span class="trama-skeleton-bar" aria-hidden="true">&nbsp;</span></dd>#')
+        ->toMatch('#<dt class="trama-display-label">Email</dt>\s*<dd class="trama-display-text[^"]*"><span class="trama-skeleton-bar" aria-hidden="true">&nbsp;</span></dd>#')
         ->toMatch('#class="trama-display trama-skeleton"\s+aria-busy="true"#');
 
     $loaded = (string) load(lazyBlocksOf($html)[0])->json('components.0.effects.html');
 
     expect(valuesDrawn($loaded))->toBe([
-        'Name' => ['trama-display-size-large trama-display-weight-normal trama-display-color-default', 'Ada Lovelace'],
-        'Email' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-default', 'ada.lovelace@example.com'],
+        'Name' => ['trama-display-size-large', 'Ada Lovelace'],
+        'Email' => ['', 'ada.lovelace@example.com'],
     ])
         // Called with null once, for the skeleton, and with the record once it loaded: never with null otherwise.
         ->and(config('called-with'))->toBe([null, '1']);
@@ -131,7 +131,7 @@ it('never calls a display that comes with its page with null', function (): void
         $block->display(function (DisplayFactory $display, ?Customer $customer): array {
             config()->set('called-with', [...config('called-with', []), $customer?->id]);
 
-            return [$display->value('Name', $customer?->name)];
+            return [$display->text($customer?->name)->label('Name')];
         })->record(CustomerSource::class, '1')->withPage(),
     ]);
 
@@ -142,7 +142,7 @@ it('never calls a display that comes with its page with null', function (): void
 
 it('refuses a display whose function does not take null for its record when the page opens, naming the page, and asks nothing', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])->record(CustomerSource::class, '1'),
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])->record(CustomerSource::class, '1'),
     ]);
 
     $paths = pathsAskedFromHere();
@@ -154,9 +154,9 @@ it('refuses a display whose function does not take null for its record when the 
 
 it('takes a display whose function types no record, or takes none, and one that does not take null when it comes with its page', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->display(fn (DisplayFactory $display, $customer): array => [$display->value('Name', $customer?->name)])->record(CustomerSource::class, '1'),
-        $block->display(fn (DisplayFactory $display): array => [$display->value('Fixed', 'Always')])->record(CustomerSource::class, '1'),
-        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])->record(CustomerSource::class, '1')->withPage(),
+        $block->display(fn (DisplayFactory $display, $customer): array => [$display->text($customer?->name)->label('Name')])->record(CustomerSource::class, '1'),
+        $block->display(fn (DisplayFactory $display): array => [$display->text('Always')->label('Fixed')])->record(CustomerSource::class, '1'),
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])->record(CustomerSource::class, '1')->withPage(),
     ]);
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
@@ -168,15 +168,15 @@ it('takes a display whose function types no record, or takes none, and one that 
 it('brings everything inside an organiser written ->withPage() with the page, and loads every other block on its own', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->table(CustomerTable::class)->withPage(),
-        $block->section('With the page', [
-            $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Second', $customer->name)])->record(CustomerSource::class, '2'),
-        ])->withPage(),
-        $block->section('Apart', [
+        $block->section([
+            $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Second')])->record(CustomerSource::class, '2'),
+        ])->title('With the page')->withPage(),
+        $block->section([
             $block->grid([
                 $block->table(EventTable::class),
-                $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [$display->value('Name', $customer?->name)])->record(CustomerSource::class, '1'),
+                $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [$display->text($customer?->name)->label('Name')])->record(CustomerSource::class, '1'),
             ]),
-        ]),
+        ])->title('Apart'),
     ]);
 
     $paths = pathsAskedFromHere();

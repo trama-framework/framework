@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Trama\Data\SortDirection;
+use Trama\Screen\Part\TitleViewData;
 
 /**
  * What the skeleton of a table receives: the header and the filters it will
@@ -15,7 +17,7 @@ use Trama\Data\SortDirection;
 final readonly class TableSkeletonViewData
 {
     /**
-     * @param  list<array{label: string, sortable: bool, sorted: ?SortDirection}>  $columns  a sortable column is drawn with its arrow, as it will be, the one the list starts sorted by in its direction
+     * @param  list<array{label: Htmlable, classes: string, sortable: bool, sorted: ?SortDirection}>  $columns  a sortable column is drawn with its arrow, as it will be, the one the list starts sorted by in its direction
      * @param  list<string>  $filters  the label of each filter
      * @param  bool  $footer  whether the controls of the pages will be under the rows
      * @param  string  $loading  what a reader of the screen hears while the table loads
@@ -31,6 +33,6 @@ final readonly class TableSkeletonViewData
         public bool $labelsInside = false,
         public bool $actions = false,
         public string $verticalAlignment = '',
-        public ?string $title = null,
+        public ?TitleViewData $title = null,
     ) {}
 }

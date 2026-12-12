@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
+use Trama\Screen\Part\TitleViewData;
+
 /**
  * What the view of a table receives.
  */
@@ -16,7 +18,7 @@ final readonly class TableViewData
      * @param  ?PaginationViewData  $pagination  null when the list is not cut in pages
      * @param  ?string  $addressPrefix  what comes before the names this table uses in the address of its page, or null when it keeps nothing there
      * @param  ?TableFiltersViewData  $filters  the row of filters above the table, or null for a table with none
-     * @param  ?string  $title  the title in the head of its frame, or null for none
+     * @param  ?TitleViewData  $title  the title in the head of its frame, or null for none
      * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left, as the classes of each screen, the empty text at the top
      */
     public function __construct(
@@ -27,6 +29,6 @@ final readonly class TableViewData
         public ?string $addressPrefix = null,
         public ?TableFiltersViewData $filters = null,
         public string $verticalAlignment = '',
-        public ?string $title = null,
+        public ?TitleViewData $title = null,
     ) {}
 }

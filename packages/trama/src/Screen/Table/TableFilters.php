@@ -341,6 +341,8 @@ final readonly class TableFilters
             prefix: $prefix,
             suffix: $suffix,
             labelInside: $labelInside,
+            labelContent: $filter->resolvedLabelPart()->inline("the filter [{$filter->name}]"),
+            labelClasses: $filter->resolvedLabelPart()->style->textClasses(),
         ));
 
         // A radio shows its options as they are: what clears it is "Clear", as for a text.

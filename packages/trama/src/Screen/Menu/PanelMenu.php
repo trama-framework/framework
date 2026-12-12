@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Menu;
 
+use Illuminate\Support\HtmlString;
 use LogicException;
-use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Panel\Panel;
@@ -20,7 +20,6 @@ final readonly class PanelMenu
 {
     public function __construct(
         private PanelPages $pages,
-        private IconRenderer $icons,
     ) {}
 
     /**
@@ -68,7 +67,7 @@ final readonly class PanelMenu
         return new MenuItemViewData(
             label: $item->label,
             url: $urls[$item->pageClass] ?? throw new LogicException("The item [{$item->label}] of the menu leads to [{$item->pageClass}], which the panel did not register."),
-            icon: $item->icon === null ? null : $this->icons->render($item->icon, IconSize::Large),
+            icon: $item->icon === null ? null : new HtmlString($item->icon->html(IconSize::Large)),
             current: $item->pageClass === $currentPageClass,
         );
     }

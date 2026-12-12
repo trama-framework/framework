@@ -32,7 +32,7 @@ beforeEach(function (): void {
 
 it('shows the empty state its page wrote when the source does not find the record: its title, its description and its icon, and no "Try again"', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])
             ->record(CustomerSource::class, '999')
             ->emptyState(fn (EmptyStateFactory $emptyState, DataContext $context): object => $emptyState->title('No customer here')->description('It may have been removed.')->icon(Icon::User))
             ->withPage(),
@@ -46,8 +46,8 @@ it('shows the empty state its page wrote when the source does not find the recor
 
 it('fails as before when the page wrote no empty state, and draws the record when it is there', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])->record(CustomerSource::class, '999')->withPage(),
-        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])->record(CustomerSource::class, '999')->withPage(),
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])
             ->record(CustomerSource::class, '1')
             ->emptyState(fn (EmptyStateFactory $emptyState): object => $emptyState->title('No customer here'))
             ->withPage(),
@@ -61,7 +61,7 @@ it('fails as before when the page wrote no empty state, and draws the record whe
 it('keeps failing for any other error of the API, with an empty state written', function (): void {
     Http::fake(['*/customers/1*' => Http::response(['message' => 'Not for you.'], 403)]);
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])
             ->record(CustomerSource::class, '1')
             ->emptyState(fn (EmptyStateFactory $emptyState): object => $emptyState->title('No customer here'))
             ->withPage(),

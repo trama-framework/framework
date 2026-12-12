@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
-use Trama\Screen\Icon\IconSet;
+use Trama\Screen\Part\HasIcon;
+use Trama\Screen\Part\IconPart;
 
 /**
  * What a table shows when it has no records: a title, and optionally a line
@@ -12,11 +13,13 @@ use Trama\Screen\Icon\IconSet;
  */
 final class EmptyState
 {
+    use HasIcon;
+
     /** @internal */
     public private(set) ?string $description = null;
 
     /** @internal */
-    public private(set) ?IconSet $icon = null;
+    public private(set) ?IconPart $icon = null;
 
     /**
      * @internal A table builds its empty state with the empty state factory.
@@ -28,19 +31,6 @@ final class EmptyState
      */
     public function description(string $description): static
     {
-        $this->description = $description;
-
-        return $this;
-    }
-
-    /**
-     * The icon drawn above the title: a case of Icon, or of an enum of the
-     * project that implements IconSet. Without it, no icon is drawn.
-     */
-    public function icon(IconSet $icon): static
-    {
-        $this->icon = $icon;
-
-        return $this;
+        return clone ($this, ['description' => $description]);
     }
 }

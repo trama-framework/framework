@@ -9,8 +9,7 @@ use Trama\Screen\Gallery\GalleryStory;
 
 function drawTextField(callable $configure, mixed $value = null, array $errors = []): string
 {
-    $field = (new FieldFactory)->text('company');
-    $configure($field);
+    $field = $configure((new FieldFactory)->text('company'));
 
     return app(FieldRenderer::class)->render($field, $value, $errors, 'formData.company')->render();
 }

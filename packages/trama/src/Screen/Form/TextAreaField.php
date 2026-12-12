@@ -22,9 +22,7 @@ class TextAreaField extends Field
     /** The text shown inside the field while it is empty. */
     public function placeholder(string $placeholder): static
     {
-        $this->placeholder = $placeholder;
-
-        return $this;
+        return clone ($this, ['placeholder' => $placeholder]);
     }
 
     /** How many lines the field shows before its text scrolls. The default is 3. */
@@ -34,9 +32,7 @@ class TextAreaField extends Field
             throw new LogicException("The text area [{$this->name}] shows at least 1 line, and was given {$rows}.");
         }
 
-        $this->rows = $rows;
-
-        return $this;
+        return clone ($this, ['rows' => $rows]);
     }
 
     public function view(): string

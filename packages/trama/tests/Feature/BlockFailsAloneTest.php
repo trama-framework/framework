@@ -67,8 +67,8 @@ it('fails the middle block alone: the other two draw, and it says what happened 
     $failure = failureDrawn($html);
 
     expect(valuesDrawn($html))->toBe([
-        'First' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-default', 'Ada Lovelace'],
-        'Second' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-default', 'Alan Turing'],
+        'First' => ['', 'Ada Lovelace'],
+        'Second' => ['', 'Alan Turing'],
     ])
         ->and(substr_count($html, 'class="trama-block-failed"'))->toBe(1)
         ->and($failure['message'] ?? null)->toBe($message)
@@ -139,7 +139,7 @@ it('stays failed, with the button, when trying again fails again', function (): 
 
 it('fails a block alone too when it loads after its page', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('First', $customer->name)])->record(CustomerSource::class, '1')->withPage(),
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('First')])->record(CustomerSource::class, '1')->withPage(),
         $block->table(EventTable::class),
     ]);
     Http::fake(['*/events*' => Http::response(['title' => 'Database exploded'], 500)]);
@@ -162,7 +162,7 @@ it('sends the person to sign in when the API refuses the token: that is not a fa
 
 it('lets a refused token go up when nobody is signed in: there is no session to end, and it is not a failure of the block', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])->record(RefusingSource::class, '1')->withPage(),
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])->record(RefusingSource::class, '1')->withPage(),
     ]);
 
     try {

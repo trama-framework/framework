@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Gallery\Stories;
 
-use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Gallery\GalleryCity;
 use Trama\Screen\Gallery\Story;
@@ -17,7 +16,6 @@ final class KeyValuesStory extends Story
 {
     public function __construct(
         private DisplayFactory $display,
-        private BlockFactory $block,
     ) {}
 
     public function title(): string
@@ -34,14 +32,14 @@ final class KeyValuesStory extends Story
     {
         return [
             StoryCase::display('A map, a long one cut after three lines, and an empty one', fn () => [
-                $this->block->grid([
-                    $this->display->keyValues('Headers', ['Content-Type' => 'application/json', 'Cache-Control' => 'no-store', 'X-Request-Id' => '4bf92f3577b34da6', 'Retry-After' => null]),
-                    $this->display->keyValues('Metadata', ['plan' => 'team', 'seats' => 12, 'trial' => false, 'region' => 'eu-west', 'owner' => 'acme-ana', 'created' => '2026-12-01'], shown: 3),
-                    $this->display->keyValues('Labels', []),
+                $this->display->grid([
+                    $this->display->keyValues(['Content-Type' => 'application/json', 'Cache-Control' => 'no-store', 'X-Request-Id' => '4bf92f3577b34da6', 'Retry-After' => null])->label('Headers'),
+                    $this->display->keyValues(['plan' => 'team', 'seats' => 12, 'trial' => false, 'region' => 'eu-west', 'owner' => 'acme-ana', 'created' => '2026-12-01'], shown: 3)->label('Metadata'),
+                    $this->display->keyValues([])->label('Labels'),
                 ]),
             ]),
             StoryCase::displaySkeleton('In a display that loads: a grey bar under the label', fn (?GalleryCity $city) => [
-                $this->display->keyValues('Headers', $city === null ? null : ['City' => $city->name]),
+                $this->display->keyValues($city === null ? null : ['City' => $city->name])->label('Headers'),
             ]),
         ];
     }

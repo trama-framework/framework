@@ -24,11 +24,11 @@ final class ThreeBlocksPage extends Page
     {
         return [
             $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-                $display->value('First', $customer->name),
+                $display->text($customer->name)->label('First'),
             ])->record(CustomerSource::class, '1')->withPage(),
             $block->table(EventTable::class)->withPage(),
             $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-                $display->value('Second', $customer->name),
+                $display->text($customer->name)->label('Second'),
             ])->record(CustomerSource::class, '2')->withPage(),
         ];
     }

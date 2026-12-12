@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Piece;
 
 use Trama\Screen\Block\GridBlock;
+use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Color;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Screen;
@@ -18,19 +19,26 @@ use Trama\Screen\Shape;
  */
 abstract readonly class PieceFactory
 {
-    /** A text, escaped. size(), color() and weight() change how it is drawn. */
-    public function text(string $text): TextPiece
+    /**
+     * A text, escaped. size(), color() and weight() change how it is drawn,
+     * label() names it. Null or the empty text is missing: a short dash.
+     */
+    public function text(?string $text): TextPiece
     {
         return new TextPiece($text);
     }
 
-    /** A text in a small rounded label, on a background of its colour. */
-    public function badge(string $text, Color $color = Color::Default): BadgePiece
+    /**
+     * A text in a small rounded label, on a background of its colour, with
+     * an icon before it when icon() is written. Null or the empty text draws
+     * no badge: a short dash.
+     */
+    public function badge(?string $text, Color $color = Color::Default): BadgePiece
     {
         return new BadgePiece($text, $color);
     }
 
-    /** An icon, at the size of the text. color() and label() change it. */
+    /** An icon, at the size of the text. color() changes it; a hidden label is what a screen reader reads. */
     public function icon(IconSet $icon): IconPiece
     {
         return new IconPiece($icon);
@@ -55,13 +63,25 @@ abstract readonly class PieceFactory
     }
 
     /**
-     * A piece of code with its label above it, as it is written, or coloured
-     * by the language grammar() names. hideLabel() keeps the label for a
-     * screen reader alone. Null or the empty text is missing: a short dash.
+     * A piece of code, as it is written, or coloured by the language
+     * grammar() names. Null or the empty text is missing: a short dash.
      */
-    public function code(string $label, ?string $code): CodePiece
+    public function code(?string $code): CodePiece
     {
-        return new CodePiece($label, $code);
+        return new CodePiece($code);
+    }
+
+    /**
+     * Keys and values: a map, such as the headers or the metadata of a
+     * record, as two columns, a key and its value in each line, in the order
+     * of the map; its first lines, $shown at most, and how many more it has.
+     * A map that is null or empty is missing: a short dash.
+     *
+     * @param  ?array<array-key, scalar|null>  $entries
+     */
+    public function keyValues(?array $entries, int $shown = 10): KeyValuesPiece
+    {
+        return new KeyValuesPiece($entries, $shown);
     }
 
     /** The pieces after it start on a new line. */
@@ -83,13 +103,25 @@ abstract readonly class PieceFactory
      * columns as items from Screen::Medium, and one column under it. Each
      * item says how many columns it takes with ->span() and where it begins
      * with ->start(), on every screen or from a screen. It holds blocks on a
-     * page, values and pieces in a display, pieces in a cell.
+     * page, pieces in a display and in a cell.
      *
      * @param  list<mixed>  $items
      */
     public function grid(array $items): GridBlock
     {
         return new GridBlock($items);
+    }
+
+    /**
+     * A section: its items one under the other, in a box. It has a head only
+     * when title() is written. It holds blocks on a page, pieces in a display
+     * and in a cell, and at least one.
+     *
+     * @param  list<mixed>  $items
+     */
+    public function section(array $items): SectionBlock
+    {
+        return new SectionBlock($items);
     }
 
     /**

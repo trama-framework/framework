@@ -8,10 +8,11 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Screen\ByScreen;
-use Trama\Screen\Display\Value;
+use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Screen;
+use Trama\Screen\Service\AlignsAcross;
 use Trama\Screen\Service\AlignsInHeight;
 use Trama\Screen\VerticalAlignment;
 
@@ -26,6 +27,7 @@ use Trama\Screen\VerticalAlignment;
  */
 final readonly class GridBlock extends Block implements Piece
 {
+    use AlignsAcross;
     use AlignsInHeight;
 
     /** @var ByScreen<VerticalAlignment> where each item stands in the height of its row, when it does not stretch */
@@ -33,6 +35,9 @@ final readonly class GridBlock extends Block implements Piece
 
     /** @var ByScreen<?int> the columns on every screen and from each screen written; null on every screen is one */
     public ByScreen $columns;
+
+    /** @var ByScreen<HorizontalAlignment> the alignment of the text of its items, which they inherit */
+    public ByScreen $horizontalAlignment;
 
     /**
      * @internal A project builds a grid with the factory of its place: $block->grid(), $display->grid() or $cell->grid().
@@ -50,8 +55,11 @@ final readonly class GridBlock extends Block implements Piece
         $alignment = new ByScreen(VerticalAlignment::Top);
         /** @var ByScreen<?int> $columns */
         $columns = new ByScreen(null);
+        /** @var ByScreen<HorizontalAlignment> $across */
+        $across = new ByScreen(HorizontalAlignment::Left);
         $this->verticalAlignment = $alignment;
         $this->columns = $columns;
+        $this->horizontalAlignment = $across;
     }
 
     /**
@@ -106,7 +114,6 @@ final readonly class GridBlock extends Block implements Piece
                 $kind = match (true) {
                     is_string($item) => 'a string',
                     $item instanceof Htmlable => 'HTML (an Htmlable)',
-                    $item instanceof Value => 'a value of a display',
                     default => 'a '.get_debug_type($item),
                 };
 

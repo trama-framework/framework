@@ -120,11 +120,11 @@ final class RawCellStory extends Story
     private static function check(CellFactory $cell, array $row): array
     {
         return [
-            $cell->icon($row['passed'] ? Icon::CheckCircle : Icon::XCircle)->color($row['passed'] ? Color::Success : Color::Danger)->label($row['passed'] ? 'Passed' : 'Failed'),
+            $cell->icon($row['passed'] ? Icon::CheckCircle : Icon::XCircle)->color($row['passed'] ? Color::Success : Color::Danger),
             $cell->text(' '),
             $cell->text($row['passed'] ? 'Passed' : 'Failed')->weight(Weight::Medium),
             $cell->text(' on '),
-            $cell->code('Command', $row['command'])->grammar(Grammar::Shell)->hideLabel(),
+            $cell->code($row['command'])->grammar(Grammar::Shell),
         ];
     }
 

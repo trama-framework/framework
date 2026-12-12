@@ -26,15 +26,15 @@ it('draws the size of a text on every screen and from each screen written, in th
         ->and($cell->text('Ana')->draw())->toBe('Ana');
 });
 
-it('draws the size and the alignment of a value by screen, the left of a screen undoing a narrower one', function (): void {
+it('draws the size of a text and the alignment of its stack by screen, the left of a screen undoing a narrower one', function (): void {
     $display = new DisplayFactory;
     $html = app(DisplayRenderer::class)->render([
-        $display->value('Open', '12')->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Medium)
+        $display->stack([$display->text('12')->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Medium)->label('Open')])
             ->horizontalAlignment(HorizontalAlignment::Center)->horizontalAlignment(HorizontalAlignment::Left, from: Screen::Large),
     ])->render();
 
-    expect($html)->toContain('<div class="trama-display-value trama-align-center trama-large-align-left">')
-        ->toContain('<dd class="trama-display-text trama-display-size-large trama-medium-display-size-extra-large trama-display-weight-normal trama-display-color-default">12</dd>');
+    expect($html)->toContain('<div class="trama-container trama-stack trama-align-center trama-large-align-left">')
+        ->toContain('<dd class="trama-display-text trama-display-size-large trama-medium-display-size-extra-large">12</dd>');
 });
 
 it('draws the size of code, an avatar and a picture, and the space of a separator, by screen', function (): void {

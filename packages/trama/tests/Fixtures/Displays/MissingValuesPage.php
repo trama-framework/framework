@@ -23,9 +23,9 @@ final class MissingValuesPage extends Page
     {
         return [
             $block->display(fn (DisplayFactory $display, Model $record): array => [
-                $display->value('Phone', null),
-                $display->value('Notes', ''),
-                $display->value('Id', $record->id),
+                $display->text(null)->label('Phone'),
+                $display->text('')->label('Notes'),
+                $display->text($record->id)->label('Id'),
             ])->record(CustomerSource::class, '2')->withPage(),
         ];
     }

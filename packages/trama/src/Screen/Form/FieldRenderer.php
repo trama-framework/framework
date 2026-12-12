@@ -62,6 +62,8 @@ final readonly class FieldRenderer
                 hint: $field->resolvedHint(),
                 prefix: $prefix,
                 suffix: $suffix,
+                labelContent: $field->resolvedLabelPart()->inline("the field [{$field->name}]"),
+                labelClasses: $field->resolvedLabelPart()->style->textClasses(),
             )),
         ]);
     }

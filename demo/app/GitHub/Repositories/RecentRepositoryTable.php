@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\GitHub\Repositories;
 
+use Trama\Screen\VerticalAlignment;
+use Trama\Screen\Size;
+use Trama\Screen\Table\CellFactory;
 use Trama\Data\DataContext;
 use Trama\Screen\Icon\Icon;
 use Trama\Screen\Shape;
@@ -24,7 +27,13 @@ final class RecentRepositoryTable extends Table
     public function columns(ColumnFactory $column): array
     {
         return [
-            $column->text('fullName')->label('Repository')->avatar('ownerAvatarUrl', fn (Repository $repository): Shape => $repository->ownerIsOrganization ? Shape::Rounded : Shape::Circle),
+            // An organisation has a square picture with rounded corners, and a person a round one, as GitHub draws them.
+            $column->raw('fullName', fn (CellFactory $cell, Repository $repository): array => [
+                $cell->row([
+                    $cell->avatar($repository->ownerAvatarUrl, $repository->owner, $repository->ownerIsOrganization ? Shape::Rounded : Shape::Circle),
+                    $cell->text($repository->fullName),
+                ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
+            ])->label('Repository'),
             $column->text('language'),
             $column->text('pushedAt')->label('Last push'),
         ];

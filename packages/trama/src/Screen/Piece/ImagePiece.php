@@ -6,6 +6,9 @@ namespace Trama\Screen\Piece;
 
 use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
+use Trama\Screen\Part\DrawsItsLabel;
+use Trama\Screen\Part\Label;
+use Trama\Screen\Part\Labelled;
 use Trama\Screen\Picture;
 use Trama\Screen\Screen;
 use Trama\Screen\Service\HasSize;
@@ -16,8 +19,9 @@ use Trama\Screen\Size;
  * alternative is read by a screen reader, and seen where the picture does
  * not load. With no address, nothing is drawn.
  */
-final readonly class ImagePiece implements Piece
+final readonly class ImagePiece implements Labelled
 {
+    use DrawsItsLabel;
     use HasSize;
     use PlacedInAGrid;
 
@@ -28,6 +32,7 @@ final readonly class ImagePiece implements Piece
         public ?string $url,
         public string $alternative,
         ?Size $size = null,
+        public ?Label $label = null,
     ) {
         $this->size = new ByScreen($size);
     }
@@ -45,7 +50,7 @@ final readonly class ImagePiece implements Piece
         return Picture::of($this->url, $this->size->base ?? $placeSize, $this->alternative)?->toHtml($screens) ?? '';
     }
 
-    public function draw(): string
+    public function drawn(): string
     {
         return $this->drawAt(Size::Small);
     }

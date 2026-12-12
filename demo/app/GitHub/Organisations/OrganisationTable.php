@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\GitHub\Organisations;
 
+use Trama\Screen\VerticalAlignment;
+use Trama\Screen\Size;
+use Trama\Screen\Table\CellFactory;
 use Trama\Data\DataContext;
 use Trama\Screen\Icon\Icon;
 use Trama\Screen\Shape;
@@ -24,7 +27,12 @@ final class OrganisationTable extends Table
     public function columns(ColumnFactory $column): array
     {
         return [
-            $column->text('login')->label('Organisation')->avatar('avatarUrl', Shape::Rounded),
+            $column->raw('login', fn (CellFactory $cell, Organisation $organisation): array => [
+                $cell->row([
+                    $cell->avatar($organisation->avatarUrl, $organisation->login, Shape::Rounded),
+                    $cell->text($organisation->login),
+                ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
+            ])->label('Organisation'),
             $column->text('description')->wrap(),
         ];
     }

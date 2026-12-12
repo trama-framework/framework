@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Icon\Icon;
+use Trama\Screen\Part\LabelStyle;
 use Trama\Screen\Size;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
@@ -34,12 +35,12 @@ beforeEach(function (): void {
 it('draws a text, an icon, an image and a list with the page, escaped, in the order written, among the blocks', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->text('Read <this> first.')->color(Color::Muted),
-        $block->section('Steps', [
+        $block->section([
             $block->list(['Add <the> workshop', 'Name who runs it'])->ordered(),
             $block->list(['A loom', 'A shuttle']),
-        ]),
+        ])->title('Steps'),
         $block->grid([
-            $block->icon(Icon::Sparkles)->label('New'),
+            $block->icon(Icon::Sparkles)->label('New', fn (LabelStyle $label) => $label->hide()),
             $block->image('https://pictures.example.com/acme.png', 'The logo of Acme')->size(Size::Small),
         ]),
         $block->table(CustomerTable::class),
@@ -51,7 +52,7 @@ it('draws a text, an icon, an image and a list with the page, escaped, in the or
         '<p class="trama-piece-text trama-display-color-muted">Read &lt;this&gt; first.</p>',
         '<ol class="trama-piece-list trama-piece-list-ordered"><li>Add &lt;the&gt; workshop</li><li>Name who runs it</li></ol>',
         '<ul class="trama-piece-list trama-piece-list-bulleted"><li>A loom</li><li>A shuttle</li></ul>',
-        '<span class="fi-sr-only">New</span>',
+        '<dt class="trama-display-label fi-sr-only">New</dt>',
         '<img class="trama-picture trama-picture-small" src="https://pictures.example.com/acme.png" alt="The logo of Acme" loading="lazy">',
     )
         ->toMatch('#<div class="trama-piece-icon trama-display-color-muted"><svg class="fi-icon fi-size-lg"#')
@@ -73,16 +74,16 @@ it('refuses a list of a page inside a display, naming the page', function (): vo
     ]);
 
     expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())
-        ->toBe('A display of the page ['.ConfiguredLayoutPage::class.'] holds a list, a piece of a page. Inside a display, columns and sections hold values, $display->value(...): place the list on the page, beside the display.');
+        ->toBe('A display of the page ['.ConfiguredLayoutPage::class.'] holds a list, a piece of a page. Inside a display, grids and sections hold the pieces of the display: place the list on the page, beside the display.');
 });
 
-it('draws the pieces of a display among its values, a separator as a line across, and code with its label hidden', function (): void {
+it('draws the pieces of a display among the others, a separator as a line across, and code with its label hidden', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
-            $display->value('Name', $customer?->name),
+            $display->text($customer?->name)->label('Name'),
             $display->separator(),
             $display->badge('Gold <client>', Color::Warning),
-            $display->code('Payload', '{"id": 1}')->hideLabel(),
+            $display->code('{"id": 1}')->label('Payload', fn (LabelStyle $label) => $label->hide()),
         ])->record(CustomerSource::class, '1')->withPage(),
     ]);
 
@@ -97,16 +98,16 @@ it('refuses newLine() alone on a page and in a display: each stacks what it hold
     expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())->toBe($message);
 })->with([
     'on a page' => [static fn ($block): array => [$block->text('A'), $block->newLine()], 'The page ['.ConfiguredLayoutPage::class.'] has newLine(), which breaks a line of pieces. A page stacks its blocks, one under the other: there is no line to break. For a line across, write $block->separator().'],
-    'in a display' => [static fn ($block): array => [$block->display(fn (DisplayFactory $display): array => [$display->newLine()])->record(CustomerSource::class, '1')->withPage()], 'A display of the page ['.ConfiguredLayoutPage::class.'] has newLine(), which breaks a line of pieces. A display stacks its values: there is no line to break. For a line across, write $display->separator().'],
+    'in a display' => [static fn ($block): array => [$block->display(fn (DisplayFactory $display): array => [$display->newLine()])->record(CustomerSource::class, '1')->withPage()], 'A display of the page ['.ConfiguredLayoutPage::class.'] has newLine(), which breaks a line of pieces. A display stacks its pieces: there is no line to break. For a line across, write $display->separator().'],
 ]);
 
 it('draws any piece on a page, a separator as a line across', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->badge('New', Color::Success),
         $block->separator(),
-        $block->code('Command', 'make check'),
+        $block->code('make check')->label('Command'),
     ]);
 
     expect((string) $this->get('/layout/any')->assertOk()->getContent())
-        ->toContain('<div class="trama-page-piece"><span class="trama-badge trama-badge-success trama-piece-badge" title="New">New</span></div>', '<hr class="trama-piece-separator">', '<span class="trama-display-label">Command</span>');
+        ->toContain('<div class="trama-page-piece"><span class="trama-badge trama-badge-success trama-piece-badge" title="New">New</span></div>', '<hr class="trama-piece-separator">', '<dt class="trama-display-label">Command</dt>');
 });

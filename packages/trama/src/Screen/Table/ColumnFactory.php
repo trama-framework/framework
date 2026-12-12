@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Table;
 
 use Closure;
+use Trama\Screen\Color;
 
 /**
  * Builds the columns of a table.
@@ -15,6 +16,17 @@ final readonly class ColumnFactory
     public function text(string $name): TextColumn
     {
         return new TextColumn($name);
+    }
+
+    /**
+     * A column that shows the text of each row in a badge of this colour. A
+     * function receives the row and answers its colour.
+     *
+     * @param  Color|Closure(never): Color  $color  a function receives the row, of the type the source answers
+     */
+    public function badge(string $name, Color|Closure $color = Color::Default): BadgeColumn
+    {
+        return BadgeColumn::of($name, $color);
     }
 
     /**

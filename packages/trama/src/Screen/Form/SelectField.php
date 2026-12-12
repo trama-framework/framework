@@ -44,10 +44,7 @@ class SelectField extends Field
      */
     public function options(array $options): static
     {
-        $this->options = $options;
-        $this->optionsWritten = true;
-
-        return $this;
+        return clone ($this, ['options' => $options, 'optionsWritten' => true]);
     }
 
     /**
@@ -60,9 +57,7 @@ class SelectField extends Field
      */
     public function optionsFrom(string $sourceClass, string $value, string $label): static
     {
-        $this->optionsFrom = new SelectOptionsFrom($sourceClass, $value, $label);
-
-        return $this;
+        return clone ($this, ['optionsFrom' => new SelectOptionsFrom($sourceClass, $value, $label)]);
     }
 
     /**
@@ -79,9 +74,7 @@ class SelectField extends Field
      */
     public function format(Closure $format): static
     {
-        $this->format = $format;
-
-        return $this;
+        return clone ($this, ['format' => $format]);
     }
 
     /**
@@ -102,9 +95,7 @@ class SelectField extends Field
      */
     public function searchable(): static
     {
-        $this->searchable = true;
-
-        return $this;
+        return clone ($this, ['searchable' => true]);
     }
 
     /**
@@ -114,9 +105,7 @@ class SelectField extends Field
      */
     public function selectedFirst(): static
     {
-        $this->selectedFirst = true;
-
-        return $this;
+        return clone ($this, ['selectedFirst' => true]);
     }
 
     /**
@@ -124,9 +113,7 @@ class SelectField extends Field
      */
     public function placeholder(string $placeholder): static
     {
-        $this->placeholder = $placeholder;
-
-        return $this;
+        return clone ($this, ['placeholder' => $placeholder]);
     }
 
     /**
@@ -137,9 +124,7 @@ class SelectField extends Field
      */
     public function selected(string $value): static
     {
-        $this->selected = $value;
-
-        return $this;
+        return clone ($this, ['selected' => $value]);
     }
 
     /**

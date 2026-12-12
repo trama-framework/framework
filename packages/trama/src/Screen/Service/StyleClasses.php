@@ -44,13 +44,13 @@ final readonly class StyleClasses
     }
 
     /**
-     * Where a value stands across its room: none at the left on every screen, and one from each screen written.
+     * Where a text stands across its room: none for the one it inherits, and one for each alignment written, on every screen or from a screen.
      *
-     * @param  ByScreen<HorizontalAlignment>  $alignment
+     * @param  ByScreen<?HorizontalAlignment>  $alignment
      */
     public static function horizontalAlignment(ByScreen $alignment): string
     {
-        return $alignment->classes(static fn (HorizontalAlignment $value, bool $atAScreen): string => $value === HorizontalAlignment::Left && ! $atAScreen ? '' : 'trama-align-'.strtolower($value->name));
+        return $alignment->classes(static fn (?HorizontalAlignment $value): string => $value === null ? '' : 'trama-align-'.strtolower($value->name));
     }
 
     /**

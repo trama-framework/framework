@@ -9,9 +9,12 @@ use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\Display\CodeHighlighter;
 use Trama\Screen\Grammar;
+use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Part\DrawsItsLabel;
 use Trama\Screen\Part\Label;
 use Trama\Screen\Part\Labelled;
+use Trama\Screen\Service\Aligned;
+use Trama\Screen\Service\AlignsAcross;
 use Trama\Screen\Service\HasSize;
 use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Size;
@@ -23,6 +26,7 @@ use Trama\Screen\Size;
  */
 final readonly class CodePiece implements Labelled
 {
+    use AlignsAcross;
     use DrawsItsLabel;
     use HasSize;
     use PlacedInAGrid;
@@ -30,11 +34,17 @@ final readonly class CodePiece implements Labelled
     /** @var ByScreen<Size> the size of its letters, on every screen and from each screen written */
     public ByScreen $size;
 
+    /** @var ByScreen<?HorizontalAlignment> where its lines stand across its room; null is the one it inherits */
+    public ByScreen $horizontalAlignment;
+
     public function __construct(
         public ?string $code,
         public Grammar $grammar = Grammar::Plain,
         public ?Label $label = null,
     ) {
+        /** @var ByScreen<?HorizontalAlignment> $across */
+        $across = new ByScreen(null);
+        $this->horizontalAlignment = $across;
         /** @var ByScreen<Size> $size */
         $size = new ByScreen(Size::Medium);
         $this->size = $size;
@@ -66,6 +76,10 @@ final readonly class CodePiece implements Labelled
     public function labelledClasses(): string
     {
         // Missing code is muted: the dash says nothing.
-        return trim(StyleClasses::size($this->size).(Missing::is($this->code) ? ' '.StyleClasses::color(Color::Muted) : ''));
+        return implode(' ', array_filter([
+            StyleClasses::size($this->size),
+            Missing::is($this->code) ? StyleClasses::color(Color::Muted) : '',
+            Aligned::classes($this->horizontalAlignment),
+        ], static fn (string $class): bool => $class !== ''));
     }
 }

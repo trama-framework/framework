@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
+use Trama\Screen\ByScreen;
+use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Part\HasLabel;
 use Trama\Screen\Part\Label;
 
@@ -21,7 +23,15 @@ abstract class Column
 
     private bool $sortable = false;
 
-    final public function __construct(public readonly string $name) {}
+    /** @var ByScreen<?HorizontalAlignment> where the content of its cells stands across them, on every screen and from each screen written */
+    protected ByScreen $horizontalAlignment;
+
+    final public function __construct(public readonly string $name)
+    {
+        /** @var ByScreen<?HorizontalAlignment> $alignment */
+        $alignment = new ByScreen(null);
+        $this->horizontalAlignment = $alignment;
+    }
 
     /**
      * The Blade view that draws one cell. It receives one variable, $data.

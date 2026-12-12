@@ -43,7 +43,7 @@ final readonly class ContainerPiece extends Block implements Labelled
     use DrawsItsLabel;
     use HasGap;
 
-    /** @var ByScreen<HorizontalAlignment> where the group stands across its room, and the alignment of its text */
+    /** @var ByScreen<?HorizontalAlignment> where the group stands across its room, and the alignment of its text */
     public ByScreen $horizontalAlignment;
 
     /** @var ByScreen<VerticalAlignment> where the items stand in the height */
@@ -67,8 +67,8 @@ final readonly class ContainerPiece extends Block implements Labelled
         public bool $comesWithPage = false,
         public ?Label $label = null,
     ) {
-        /** @var ByScreen<HorizontalAlignment> $across */
-        $across = new ByScreen(HorizontalAlignment::Left);
+        /** @var ByScreen<?HorizontalAlignment> $across */
+        $across = new ByScreen(null);
         /** @var ByScreen<VerticalAlignment> $inHeight */
         $inHeight = new ByScreen(VerticalAlignment::Top);
         /** @var ByScreen<?Size> $gap */

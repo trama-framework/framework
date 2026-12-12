@@ -91,6 +91,15 @@ final class DisplayStory extends Story
                 $this->display->stack([$this->display->text('Acme Loom')->label('In the center')])->horizontalAlignment(HorizontalAlignment::Center),
                 $this->display->stack([$this->display->text('Acme Loom')->label('At the right')])->horizontalAlignment(HorizontalAlignment::Right),
             ]),
+            StoryCase::display('A text aligns its own lines, and overrides the alignment it inherits: in the center in a stack at the left, at the right in a stack in the center', fn () => [
+                $this->display->stack([
+                    $this->display->text('The shuttle jams on a long thread when the loom runs for hours, and the warp slips on long runs; the north workshop oils it every morning, and the south one only when it squeaks, so the cloth of the two is never quite the same.')->horizontalAlignment(HorizontalAlignment::Center)->label('Centered, line by line'),
+                ]),
+                $this->display->stack([
+                    $this->display->text('1,204')->size(Size::Large)->horizontalAlignment(HorizontalAlignment::Right)->label('At the right'),
+                    $this->display->code('make check')->horizontalAlignment(HorizontalAlignment::Right)->label('Code at the right'),
+                ])->horizontalAlignment(HorizontalAlignment::Center),
+            ]),
             StoryCase::display('A text that is missing', fn () => [
                 $this->display->text('Ada Lovelace')->weight(Weight::Bold)->label('Name'),
                 $this->display->text(null)->label('Phone'),

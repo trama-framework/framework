@@ -32,7 +32,7 @@ final readonly class LabelStyle
     /** @var ByScreen<?Size> the size of its text; null is the one of a label */
     public ByScreen $size;
 
-    /** @var ByScreen<HorizontalAlignment> where it stands across its room */
+    /** @var ByScreen<?HorizontalAlignment> where it stands across its room */
     public ByScreen $horizontalAlignment;
 
     /** @internal A project receives a style in the function of label(). */
@@ -45,8 +45,8 @@ final readonly class LabelStyle
     ) {
         /** @var ByScreen<?Size> $size */
         $size = new ByScreen(null);
-        /** @var ByScreen<HorizontalAlignment> $alignment */
-        $alignment = new ByScreen(HorizontalAlignment::Left);
+        /** @var ByScreen<?HorizontalAlignment> $alignment */
+        $alignment = new ByScreen(null);
         $this->size = $size;
         $this->horizontalAlignment = $alignment;
     }

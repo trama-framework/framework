@@ -130,7 +130,8 @@ it('places a text and its label at the left by default, or in the center or at t
     expect($html)->toContain('<div class="trama-container trama-stack'.$class.'">');
 })->with([
     'by default' => [null, ''],
-    'at the left' => [HorizontalAlignment::Left, ''],
+    // Written, the left is its own: it overrides one it would inherit.
+    'at the left' => [HorizontalAlignment::Left, ' trama-align-left'],
     'in the center' => [HorizontalAlignment::Center, ' trama-align-center'],
     'at the right' => [HorizontalAlignment::Right, ' trama-align-right'],
 ]);

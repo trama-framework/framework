@@ -8,9 +8,11 @@ use Illuminate\Support\Str;
 use Trama\Screen\Color;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
+use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Icon\Icon;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
+use Trama\Screen\Part\LabelStyle;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 
@@ -142,6 +144,21 @@ final class TableStory extends Story
                     $this->column->text('email'),
                 ],
                 rows: [],
+                emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
+            ),
+            StoryCase::table(
+                'A number at the right of its cells, and its head at the right too: a column aligns its cells, and its label aligns the head',
+                fn () => [
+                    $this->column->text('name'),
+                    $this->column->text('orders')->horizontalAlignment(HorizontalAlignment::Right)
+                        ->label('Orders placed', fn (LabelStyle $label) => $label->horizontalAlignment(HorizontalAlignment::Right)),
+                    $this->column->badge('state', Color::Success)->horizontalAlignment(HorizontalAlignment::Center),
+                ],
+                rows: [
+                    ['id' => 1, 'name' => 'Ada Lovelace', 'orders' => 12, 'state' => 'Active'],
+                    ['id' => 2, 'name' => 'Grace Hopper', 'orders' => 7, 'state' => 'Active'],
+                    ['id' => 3, 'name' => 'Alan Turing', 'orders' => 1204, 'state' => 'Active'],
+                ],
                 emptyState: new EmptyStateViewData(title: 'No records found.', description: null),
             ),
         ];

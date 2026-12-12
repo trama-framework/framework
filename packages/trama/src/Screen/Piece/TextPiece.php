@@ -8,9 +8,12 @@ use LogicException;
 use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
+use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Part\DrawsItsLabel;
 use Trama\Screen\Part\Label;
 use Trama\Screen\Part\Labelled;
+use Trama\Screen\Service\Aligned;
+use Trama\Screen\Service\AlignsAcross;
 use Trama\Screen\Service\ClampsLines;
 use Trama\Screen\Service\HasColor;
 use Trama\Screen\Service\HasSize;
@@ -26,6 +29,7 @@ use Trama\Screen\Weight;
  */
 final readonly class TextPiece implements Labelled
 {
+    use AlignsAcross;
     use ClampsLines;
     use DrawsItsLabel;
     use HasColor;
@@ -36,6 +40,9 @@ final readonly class TextPiece implements Labelled
     /** @var ByScreen<?Size> the size of the text, on every screen and from each screen written */
     public ByScreen $size;
 
+    /** @var ByScreen<?HorizontalAlignment> where its lines stand across its room; null is the one it inherits */
+    public ByScreen $horizontalAlignment;
+
     public function __construct(
         public ?string $text,
         ?Size $size = null,
@@ -44,6 +51,9 @@ final readonly class TextPiece implements Labelled
         public ?int $lines = null,
         public ?Label $label = null,
     ) {
+        /** @var ByScreen<?HorizontalAlignment> $across */
+        $across = new ByScreen(null);
+        $this->horizontalAlignment = $across;
         $this->size = new ByScreen($size);
 
         if ($lines !== null && $lines < 1) {
@@ -121,6 +131,7 @@ final readonly class TextPiece implements Labelled
             StyleClasses::size($this->size),
             StyleClasses::color($color),
             StyleClasses::weight($this->weight),
+            Aligned::classes($this->horizontalAlignment),
         ], static fn (string $class): bool => $class !== ''));
     }
 }

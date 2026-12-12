@@ -921,6 +921,11 @@
         text-align: end;
     }
 
+    /* A piece that aligns its own lines is a box of its own, so a text among others has lines to align. */
+    .trama-text-aligned {
+        display: block;
+    }
+
     /* The icon of a label and of a badge, before its text, at the size of the text. */
     .trama-label-icon,
     .trama-badge-icon {
@@ -2220,6 +2225,11 @@
 
     .fi-ta-cell.trama-vertical-align-bottom {
         vertical-align: bottom;
+    }
+
+    /* Across the cell, the alignment of the column: the box of its content takes it from the cell, as text-align is inherited. */
+    .fi-ta-cell > .fi-ta-col {
+        text-align: inherit;
     }
 }
 

@@ -36,7 +36,7 @@ final readonly class GridBlock extends Block implements Piece
     /** @var ByScreen<?int> the columns on every screen and from each screen written; null on every screen is one */
     public ByScreen $columns;
 
-    /** @var ByScreen<HorizontalAlignment> the alignment of the text of its items, which they inherit */
+    /** @var ByScreen<?HorizontalAlignment> the alignment of the text of its items, which they inherit */
     public ByScreen $horizontalAlignment;
 
     /**
@@ -55,8 +55,8 @@ final readonly class GridBlock extends Block implements Piece
         $alignment = new ByScreen(VerticalAlignment::Top);
         /** @var ByScreen<?int> $columns */
         $columns = new ByScreen(null);
-        /** @var ByScreen<HorizontalAlignment> $across */
-        $across = new ByScreen(HorizontalAlignment::Left);
+        /** @var ByScreen<?HorizontalAlignment> $across */
+        $across = new ByScreen(null);
         $this->verticalAlignment = $alignment;
         $this->columns = $columns;
         $this->horizontalAlignment = $across;

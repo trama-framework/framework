@@ -6,14 +6,21 @@ namespace Trama\Screen\Table;
 
 use Closure;
 use LogicException;
+use Trama\Screen\Service\AlignsAcross;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\VerticalAlignment;
 
 /**
- * Where the content of each cell of a column stands in the height of its
- * row: for a text column and a raw column.
+ * Where the content of each cell of a column stands: in the height of its
+ * row, and across the cell, with horizontalAlignment(). For a text column, a
+ * badge column and a raw column. It is of the cells alone: HTML has no
+ * column the head could inherit from, and the head of a column aligns its
+ * label with label('...', fn (LabelStyle $label) => $label->horizontalAlignment(...)).
  */
 trait AlignsItsCells
 {
+    use AlignsAcross;
+
     private VerticalAlignment|Closure $verticalAlignment = VerticalAlignment::Top;
 
     /**
@@ -29,6 +36,19 @@ trait AlignsItsCells
     public function verticalAlignment(VerticalAlignment|Closure $alignment): static
     {
         return clone ($this, ['verticalAlignment' => $alignment]);
+    }
+
+    /**
+     * The classes of the cell of one row: where its content stands in the
+     * height of the row and across the cell.
+     *
+     * @internal Called by the renderer of a table.
+     */
+    final public function cellClassesOf(mixed $row): string
+    {
+        $vertical = $this->verticalAlignmentOf($row);
+
+        return trim(($vertical === VerticalAlignment::Top ? '' : 'trama-vertical-align-'.strtolower($vertical->name)).' '.StyleClasses::horizontalAlignment($this->horizontalAlignment));
     }
 
     /**

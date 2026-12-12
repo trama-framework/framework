@@ -6,10 +6,10 @@ namespace Trama\Screen\Menu;
 
 use Illuminate\Support\HtmlString;
 use LogicException;
-use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Panel\PanelPages;
+use Trama\Screen\Size;
 
 /**
  * Builds what the sidebar receives to draw the menu of a panel.
@@ -67,7 +67,7 @@ final readonly class PanelMenu
         return new MenuItemViewData(
             label: $item->label,
             url: $urls[$item->pageClass] ?? throw new LogicException("The item [{$item->label}] of the menu leads to [{$item->pageClass}], which the panel did not register."),
-            icon: $item->icon === null ? null : new HtmlString($item->icon->html(IconSize::Large)),
+            icon: $item->icon === null ? null : new HtmlString($item->icon->html(Size::Large)),
             current: $item->pageClass === $currentPageClass,
         );
     }

@@ -8,6 +8,7 @@ use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Gallery\GalleryCity;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
+use Trama\Screen\Screen;
 
 /**
  * @internal
@@ -36,7 +37,7 @@ final class KeyValuesStory extends Story
                     $this->display->keyValues(['Content-Type' => 'application/json', 'Cache-Control' => 'no-store', 'X-Request-Id' => '4bf92f3577b34da6', 'Retry-After' => null])->label('Headers'),
                     $this->display->keyValues(['plan' => 'team', 'seats' => 12, 'trial' => false, 'region' => 'eu-west', 'owner' => 'acme-ana', 'created' => '2026-12-01'], shown: 3)->label('Metadata'),
                     $this->display->keyValues([])->label('Labels'),
-                ]),
+                ])->columns(3, from: Screen::Medium),
             ]),
             StoryCase::displaySkeleton('In a display that loads: a grey bar under the label', fn (?GalleryCity $city) => [
                 $this->display->keyValues($city === null ? null : ['City' => $city->name])->label('Headers'),

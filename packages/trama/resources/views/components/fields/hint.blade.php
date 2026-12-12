@@ -17,5 +17,5 @@
 @endphp
 
 @if ($text !== '')
-<button type="button" @class(['trama-hint', 'trama-hint-inside' => $field->labelInside]) data-trama-tooltip="{{ $text }}" aria-describedby="{{ $field->name }}-hint"><span class="fi-sr-only">{{ __('trama::fields.hint', ['label' => $field->label]) }}</span>{{ generate_icon_html(Heroicon::InformationCircle) }}</button><span id="{{ $field->name }}-hint" class="fi-sr-only">{{ $text }}</span>
+<button type="button" @class(['trama-hint', 'trama-hint-inside' => $field->labelInside]) data-trama-tooltip="{{ $text }}" @if ($field->hintClasses !== '') data-trama-tooltip-class="{{ $field->hintClasses }}" @endif aria-describedby="{{ $field->name }}-hint"><span class="fi-sr-only">{{ __('trama::fields.hint', ['label' => $field->label]) }}</span>{{ generate_icon_html(Heroicon::InformationCircle) }}</button><span id="{{ $field->name }}-hint" class="fi-sr-only">{{ $text }}</span>
 @endif

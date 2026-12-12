@@ -17,6 +17,7 @@ use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Icon\Icon;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
+use Trama\Screen\Part\TitleStyle;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\Table\EmptyStateViewData;
@@ -649,15 +650,15 @@ it('shows the title, the description and the icon the table gives, for whoever i
         ->not->toContain('No records found.');
 });
 
-it('builds an empty state from a title, and adds a description and an icon to it', function (): void {
+it('builds an empty state from its title, with a description and an icon in the style of the title', function (): void {
     $plain = (new EmptyStateFactory)->title('No customers yet');
-    $full = (new EmptyStateFactory)->title('No customers yet')->description('They will show up here.')->icon(Icon::Users);
+    $full = (new EmptyStateFactory)->title('No customers yet', fn (TitleStyle $title) => $title->icon(Icon::Users)->description('They will show up here.'));
 
-    expect($plain->title)->toBe('No customers yet')
-        ->and($plain->description)->toBeNull()
-        ->and($plain->icon)->toBeNull()
-        ->and($full->description)->toBe('They will show up here.')
-        ->and($full->icon?->icon)->toBe(Icon::Users);
+    expect($plain->title->text)->toBe('No customers yet')
+        ->and($plain->title->style->description)->toBeNull()
+        ->and($plain->title->style->icon)->toBeNull()
+        ->and($full->title->style->description)->toBe('They will show up here.')
+        ->and($full->title->style->icon?->icon)->toBe(Icon::Users);
 });
 
 it('has pages of 25 records until a table says otherwise in config()', function (): void {

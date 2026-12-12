@@ -7,6 +7,7 @@ namespace Trama\Screen\Part;
 use Illuminate\Support\HtmlString;
 use Trama\Screen\Display\DisplayValuesViewData;
 use Trama\Screen\Display\DisplayValueViewData;
+use Trama\Screen\Service\StyleClasses;
 
 /**
  * Draws pieces with their labels, in every place, with one view: side by
@@ -22,7 +23,7 @@ final readonly class LabelledView
         return new DisplayValueViewData(
             label: $label->html(),
             labelClasses: $label->style->classes(),
-            below: $label->style->isBelow,
+            below: StyleClasses::below($label->style->below),
             classes: $classes,
             content: new HtmlString($content),
         );

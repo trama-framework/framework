@@ -8,9 +8,9 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;
+use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\SectionBlock;
-use Trama\Screen\ByScreen;
 use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\PageLayout;
@@ -22,7 +22,6 @@ use Trama\Screen\Piece\Piece;
 use Trama\Screen\Piece\SeparatorPiece;
 use Trama\Screen\Piece\TextPiece;
 use Trama\Screen\Service\StyleClasses;
-use Trama\Screen\VerticalAlignment;
 
 /**
  * Draws the pieces of a display, laid out in its grids, rows, stacks and
@@ -45,19 +44,19 @@ final readonly class DisplayRenderer
      * in the place of each piece with a label and of each text, a grey bar.
      *
      * @param  list<Piece>  $content  checked already
-     * @param  ?ByScreen<VerticalAlignment>  $alignment  where what it holds stands in the height it has left, on each screen; null at the top
+     * @param  ?DisplayBlock  $block  the block it draws, for how it lays out what it holds; null for none said
      */
-    public function skeleton(array $content, string $loading, ?ByScreen $alignment = null): View
+    public function skeleton(array $content, string $loading, ?DisplayBlock $block = null): View
     {
-        return $this->render($content, $loading, $alignment);
+        return $this->render($content, $loading, $block);
     }
 
     /**
      * @param  list<Piece>  $content  checked already
      * @param  ?string  $loading  for a skeleton, what a screen reader hears while the display loads
-     * @param  ?ByScreen<VerticalAlignment>  $alignment  where what it holds stands in the height it has left, on each screen; null at the top
+     * @param  ?DisplayBlock  $block  the block it draws, for how it lays out what it holds: where it stands in the height left, the gap; null for none said
      */
-    public function render(array $content, ?string $loading = null, ?ByScreen $alignment = null): View
+    public function render(array $content, ?string $loading = null, ?DisplayBlock $block = null): View
     {
         /** @var view-string $view */
         $view = 'trama::display.index';
@@ -66,7 +65,8 @@ final readonly class DisplayRenderer
             content: $this->placed($content, false, $loading !== null),
             framed: ! DisplayContent::holdsASection($content),
             loading: $loading,
-            verticalAlignment: $alignment === null ? '' : StyleClasses::verticalAlignment($alignment),
+            verticalAlignment: $block === null ? '' : StyleClasses::verticalAlignment($block->verticalAlignment),
+            gap: $block === null ? '' : StyleClasses::gap($block->gap),
         )]);
     }
 

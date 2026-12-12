@@ -91,7 +91,7 @@ it('shows on the dashboard, once each part is seen, the account, the repositorie
     // The account at the left, two to three, and at its right a stack of the numbers of the activity and of the
     // account, in a row that stretches; the repositories and the organisations, three to two; the commits and the pull
     // requests, half and half. Every section of the page holds its block flush.
-    expect($html)->toMatch('#<div class="trama-grid trama-grid-medium trama-grid-stretch" style="--trama-grid-medium: 3">.*?Login.*?<div class="trama-grid-item trama-span-medium" style="--trama-span-medium: 2">\s*<div class="trama-container trama-stack">.*?Open pull requests.*?Public repositories#s')
+    expect($html)->toMatch('#<div class="trama-grid trama-grid-medium trama-vertical-align-stretch" style="--trama-grid-medium: 3">.*?Login.*?<div class="trama-grid-item trama-span-medium" style="--trama-span-medium: 2">\s*<div class="trama-container trama-stack">.*?Open pull requests.*?Public repositories#s')
         // The numbers of the account, three in a row from Screen::Small; the repositories and the organisations, three to two; the commits and the pull requests, half and half.
         ->toContain('<div class="trama-grid trama-grid-small trama-align-center" style="--trama-grid-small: 3">', '--trama-grid-medium: 5', '--trama-span-medium: 3', '--trama-span-medium: 2', '<div class="trama-grid trama-grid-medium" style="--trama-grid-medium: 2">')
         ->and(substr_count($html, 'trama-section-flush'))->toBe(4);
@@ -189,7 +189,7 @@ it('loads the open pull requests of the person in every repository, the ones upd
     $pulls = (string) $loaded->json('components.0.effects.html');
 
     expect($pulls)->toContain('Free the shuttle before each pass', 'Keep the notes of each loom', 'acme/loom', 'acme-ana/notes')
-        ->toContain('<span class="trama-badge trama-badge-success">Open</span>', 'trama-choice-buttons')
+        ->toContain('<span class="trama-badge trama-badge-success trama-piece-badge" title="Open">Open</span>', 'trama-choice-buttons')
         ->and(filtersOfTheBlock($loaded->json('components.0.snapshot')))->toBe(['state' => 'open'])
         ->and(askedOfGitHub('/search/issues'))->toBe([['q' => 'type:pr is:open author:acme-ana', 'sort' => 'updated', 'order' => 'desc', 'per_page' => '3']]);
 });

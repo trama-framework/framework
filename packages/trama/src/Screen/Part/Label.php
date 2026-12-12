@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use LogicException;
+use Trama\Screen\Service\StyleClasses;
 
 /**
  * The label of a component: a text that names it, with its style.
@@ -46,12 +47,14 @@ final readonly class Label
      */
     public function inline(string $place): Htmlable
     {
-        if ($this->style->isBelow) {
+        if ($this->style->isBelow()) {
             throw new LogicException("The label [{$this->text}] of {$place} is written below(). A label stands below a piece it names; {$place} has its own place for it: remove below().");
         }
 
         $html = $this->html()->toHtml();
 
-        return new HtmlString($this->style->hidden ? '<span class="fi-sr-only">'.$html.'</span>' : $html);
+        $hidden = StyleClasses::hidden($this->style->hidden);
+
+        return new HtmlString($hidden === '' ? $html : '<span class="'.$hidden.'">'.$html.'</span>');
     }
 }

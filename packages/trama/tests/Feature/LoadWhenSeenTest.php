@@ -8,6 +8,7 @@ use Livewire\Exceptions\MethodNotFoundException;
 use Trama\Record\RequestRecord;
 use Trama\Record\TramaMethodCall;
 use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\Screen;
 use Trama\Screen\Size;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
@@ -175,7 +176,7 @@ it('brings everything inside an organiser written ->withPage() with the page, an
             $block->grid([
                 $block->table(EventTable::class),
                 $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [$display->text($customer?->name)->label('Name')])->record(CustomerSource::class, '1'),
-            ]),
+            ])->columns(2, from: Screen::Medium),
         ])->title('Apart'),
     ]);
 

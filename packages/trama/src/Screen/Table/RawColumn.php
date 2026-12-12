@@ -9,6 +9,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Screen\Piece\Piece;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Service\Wraps;
 
 /**
@@ -28,8 +29,6 @@ final class RawColumn extends Column
 
     /** Receives the pieces of the cell and the row; typed for the project in ColumnFactory::raw(). */
     private Closure $pieces;
-
-    private bool $wraps = false;
 
     /**
      * A raw column of this name, its cell built by the function.
@@ -69,7 +68,7 @@ final class RawColumn extends Column
             $html .= $piece->draw();
         }
 
-        return new RawCellViewData($pieces === [] ? null : new HtmlString($html), $this->wraps);
+        return new RawCellViewData($pieces === [] ? null : new HtmlString($html), StyleClasses::wrap($this->wraps));
     }
 
     private function kindOf(mixed $value): string
@@ -89,6 +88,6 @@ final class RawColumn extends Column
     /** A raw column draws from the whole row: a value alone gives no pieces. */
     public function viewData(mixed $value): RawCellViewData
     {
-        return new RawCellViewData(null, $this->wraps);
+        return new RawCellViewData(null, StyleClasses::wrap($this->wraps));
     }
 }

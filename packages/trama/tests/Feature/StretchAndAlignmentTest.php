@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Trama\Data\SortDirection;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
+use Trama\Screen\Screen;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\TableConfig;
 use Trama\Screen\VerticalAlignment;
@@ -45,40 +46,40 @@ function classesOf(string $html, string $class): array
 
 it('stretches the items of a grid only when it says so', function (bool $stretch): void {
     config()->set('layout-blocks', static function ($block) use ($stretch): array {
-        $columns = $block->grid([$block->table(CustomerTable::class), $block->table(EventTable::class)]);
+        $columns = $block->grid([$block->table(CustomerTable::class), $block->table(EventTable::class)])->columns(2, from: Screen::Medium);
 
-        return [$stretch ? $columns->stretch() : $columns];
+        return [$stretch ? $columns->verticalAlignment(VerticalAlignment::Stretch) : $columns];
     });
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect(classesOf($html, 'trama-grid'))->toBe([$stretch ? 'trama-grid trama-grid-medium trama-grid-stretch' : 'trama-grid trama-grid-medium']);
+    expect(classesOf($html, 'trama-grid'))->toBe([$stretch ? 'trama-grid trama-grid-medium trama-vertical-align-stretch' : 'trama-grid trama-grid-medium']);
 })->with(['stretched' => [true], 'by default' => [false]]);
 
 it('does not pass stretch to the grids inside: each one chooses', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->grid([
             $block->section([
-                $block->grid([$block->table(CustomerTable::class), $block->table(EventTable::class)]),
+                $block->grid([$block->table(CustomerTable::class), $block->table(EventTable::class)])->columns(2, from: Screen::Medium),
             ])->title('Outside'),
-            $block->grid([$block->section([$block->table(CustomerTable::class)])->title('Inside')])->stretch(),
-        ])->stretch(),
+            $block->grid([$block->section([$block->table(CustomerTable::class)])->title('Inside')])->columns(1, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch),
+        ])->columns(2, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch),
     ]);
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect(classesOf($html, 'trama-grid'))->toBe(['trama-grid trama-grid-medium trama-grid-stretch', 'trama-grid trama-grid-medium', 'trama-grid trama-grid-medium trama-grid-stretch']);
+    expect(classesOf($html, 'trama-grid'))->toBe(['trama-grid trama-grid-medium trama-vertical-align-stretch', 'trama-grid trama-grid-medium', 'trama-grid trama-grid-medium trama-vertical-align-stretch']);
 });
 
 it('keeps stretch when the grid comes with its page, and comes with the page when it stretches', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->grid([$block->table(CustomerTable::class)])->stretch()->withPage(),
-        $block->grid([$block->table(EventTable::class)])->withPage()->stretch(),
+        $block->grid([$block->table(CustomerTable::class)])->columns(1, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch)->withPage(),
+        $block->grid([$block->table(EventTable::class)])->columns(1, from: Screen::Medium)->withPage()->verticalAlignment(VerticalAlignment::Stretch),
     ]);
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect(classesOf($html, 'trama-grid'))->toBe(['trama-grid trama-grid-medium trama-grid-stretch', 'trama-grid trama-grid-medium trama-grid-stretch'])
+    expect(classesOf($html, 'trama-grid'))->toBe(['trama-grid trama-grid-medium trama-vertical-align-stretch', 'trama-grid trama-grid-medium trama-vertical-align-stretch'])
         ->and(lazyBlocksOf($html))->toBe([]);
 });
 
@@ -88,15 +89,15 @@ it('stretches a grid inside a display, in its skeleton as once it loaded', funct
             $block->grid([
                 $block->section([$display->text($customer?->name)->label('Name')])->title('Customer'),
                 $block->section([$display->text($customer?->email)->label('Email'), $display->text($customer?->id)->label('Id')])->title('Contact'),
-            ])->stretch(),
+            ])->columns(2, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch),
         ])->record(CustomerSource::class, '1'),
     ]);
 
     $skeleton = (string) $this->get('/layout/any')->assertOk()->getContent();
     $loaded = (string) load(lazyBlocksOf($skeleton)[0])->json('components.0.effects.html');
 
-    expect($skeleton)->toContain('trama-skeleton', '<div class="trama-grid trama-grid-medium trama-grid-stretch"')
-        ->and($loaded)->toContain('<div class="trama-grid trama-grid-medium trama-grid-stretch"', 'Ada Lovelace');
+    expect($skeleton)->toContain('trama-skeleton', '<div class="trama-grid trama-grid-medium trama-vertical-align-stretch"')
+        ->and($loaded)->toContain('<div class="trama-grid trama-grid-medium trama-vertical-align-stretch"', 'Ada Lovelace');
 });
 
 it('places what a section of the page holds at the top by default, or where it says', function (?VerticalAlignment $alignment, string $class): void {
@@ -160,13 +161,13 @@ it('places what a table holds in its frame where its block says, in its skeleton
     }
 })->with(['loads apart' => [false], 'comes with its page' => [true]]);
 
-it('places the content of each cell of a text column at the top by default, or where the column says, for every row or for each', function (): void {
+it('places the content of each cell of a column at the top by default, or where the column says, on every screen and from a screen', function (): void {
     $column = new ColumnFactory;
 
     $html = aTableOf([
         $column->text('name'),
         $column->text('state')->verticalAlignment(VerticalAlignment::Center),
-        $column->text('owner')->verticalAlignment(fn (array $row): VerticalAlignment => $row['id'] === '1' ? VerticalAlignment::Bottom : VerticalAlignment::Top),
+        $column->text('owner')->verticalAlignment(VerticalAlignment::Bottom, from: Screen::Medium),
     ], [
         ['id' => '1', 'name' => 'loom', 'state' => 'Open', 'owner' => 'acme'],
         ['id' => '2', 'name' => 'notes', 'state' => 'Closed', 'owner' => 'acme-ana'],
@@ -175,16 +176,9 @@ it('places the content of each cell of a text column at the top by default, or w
     preg_match_all('#<td class="([^"]*)"#', $html, $cells);
 
     expect($cells[1])->toBe([
-        'fi-ta-cell', 'fi-ta-cell trama-vertical-align-center', 'fi-ta-cell trama-vertical-align-bottom',
-        'fi-ta-cell', 'fi-ta-cell trama-vertical-align-center', 'fi-ta-cell',
+        'fi-ta-cell', 'fi-ta-cell trama-vertical-align-center', 'fi-ta-cell trama-medium-vertical-align-bottom',
+        'fi-ta-cell', 'fi-ta-cell trama-vertical-align-center', 'fi-ta-cell trama-medium-vertical-align-bottom',
     ]);
-});
-
-it('refuses a vertical alignment whose function answers something that is not one, naming the column', function (): void {
-    $column = new ColumnFactory;
-
-    expect(fn () => aTableOf([$column->text('state')->verticalAlignment(fn (array $row): string => 'middle')], [['id' => '1', 'state' => 'Open']]))
-        ->toThrow(LogicException::class, 'The column [state] has a vertical alignment whose function answered something that is not a VerticalAlignment: a string.');
 });
 
 it('draws a text under its label, and a cell, as one text', function (): void {

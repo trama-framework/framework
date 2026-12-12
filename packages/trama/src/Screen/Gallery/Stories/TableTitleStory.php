@@ -8,6 +8,7 @@ use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Gallery\GalleryCityTable;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
+use Trama\Screen\Screen;
 
 /**
  * @internal
@@ -33,7 +34,7 @@ final class TableTitleStory extends Story
             StoryCase::layout('Tables with titles, side by side', fn () => $this->block->grid([
                 $this->block->table(GalleryCityTable::class)->title('Cities'),
                 $this->block->table(GalleryCityTable::class)->title('Where Acme has a loom'),
-            ])),
+            ])->columns(2, from: Screen::Medium)),
             StoryCase::layout('A table with no title, as before', fn () => $this->block->table(GalleryCityTable::class)),
         ];
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GitHub\PullRequests;
 
+use Trama\Screen\Part\TitleStyle;
 use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Size;
 use Trama\Data\DataContext;
@@ -70,8 +71,6 @@ final class PullRequestTable extends Table
     public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState
     {
         return $emptyState
-            ->title('No pull requests')
-            ->description('The pull requests of this account, in every repository, will show up here.')
-            ->icon(Icon::ArrowsRightLeft);
+            ->title('No pull requests', fn (TitleStyle $title) => $title->icon(Icon::ArrowsRightLeft)->description('The pull requests of this account, in every repository, will show up here.'));
     }
 }

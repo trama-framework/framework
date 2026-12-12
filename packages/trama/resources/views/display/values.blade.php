@@ -7,7 +7,7 @@
 <dl class="trama-display-values">
     @foreach ($data->values as $value)
         {{-- The label stays first, for a screen reader: under the piece it is placed, not moved. --}}
-        <div class="trama-display-value{{ $value->below ? ' trama-label-below' : '' }}">
+        <div class="trama-display-value{{ $value->below === '' ? '' : ' '.$value->below }}">
             <dt class="trama-display-label{{ $value->labelClasses === '' ? '' : ' '.$value->labelClasses }}">{{ $value->label }}</dt>
             <dd class="trama-display-text{{ $value->classes === '' ? '' : ' '.$value->classes }}">@if ($data->skeleton)<span class="trama-skeleton-bar" aria-hidden="true">&nbsp;</span>@else{{ $value->content }}@endif</dd>
         </div>

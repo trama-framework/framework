@@ -12,7 +12,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
-use Illuminate\Support\HtmlString;
 use LogicException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Trama\Data\DataContext;
@@ -155,7 +154,6 @@ final readonly class PageController
         foreach ($placed as $block) {
             $blocks[] = match (true) {
                 $block instanceof GridBlock => $this->layout->drawnGrid($block, $this->placed($block->items, $drawn)),
-                $block instanceof ContainerPiece && $block->labelPart() !== null => new HtmlString($block->draw()),
                 $block instanceof ContainerPiece => new ContainerViewData($block->classes(), $this->placed($block->items, $drawn)),
                 $block instanceof SectionBlock => $block->viewData($this->placed($block->items, $drawn)),
                 $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),

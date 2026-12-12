@@ -13,6 +13,8 @@ use Trama\Screen\ByScreen;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Service\AlignsInHeight;
+use Trama\Screen\Service\HasGap;
+use Trama\Screen\Size;
 use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\VerticalAlignment;
@@ -36,9 +38,13 @@ use Trama\Screen\VerticalAlignment;
 final readonly class DisplayBlock extends Block
 {
     use AlignsInHeight;
+    use HasGap;
 
     /** @var ByScreen<VerticalAlignment> where what it holds stands in the height it has left */
     public ByScreen $verticalAlignment;
+
+    /** @var ByScreen<?Size> the space between what it holds; null is its own */
+    public ByScreen $gap;
 
     /**
      * @internal A project builds a block with the block factory.
@@ -60,6 +66,9 @@ final readonly class DisplayBlock extends Block
         /** @var ByScreen<VerticalAlignment> $alignment */
         $alignment = new ByScreen(VerticalAlignment::Top);
         $this->verticalAlignment = $alignment;
+        /** @var ByScreen<?Size> $gap */
+        $gap = new ByScreen(null);
+        $this->gap = $gap;
     }
 
     /**

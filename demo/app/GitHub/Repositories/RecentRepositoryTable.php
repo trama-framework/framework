@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GitHub\Repositories;
 
+use Trama\Screen\Part\TitleStyle;
 use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Size;
 use Trama\Screen\Table\CellFactory;
@@ -50,8 +51,6 @@ final class RecentRepositoryTable extends Table
     public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState
     {
         return $emptyState
-            ->title('No repositories yet')
-            ->description('The repositories pushed to last will show up here.')
-            ->icon(Icon::FolderOpen);
+            ->title('No repositories yet', fn (TitleStyle $title) => $title->icon(Icon::FolderOpen)->description('The repositories pushed to last will show up here.'));
     }
 }

@@ -472,6 +472,8 @@ const tooltip = (() => {
 
         hide()
         target = owner
+        // The classes of its text, as the element says: the style of a hint.
+        bubble.className = owner.dataset?.tramaTooltipClass ? `trama-tooltip ${owner.dataset.tramaTooltipClass}` : 'trama-tooltip'
         bubble.textContent = text
         bubble.removeAttribute('hidden')
 

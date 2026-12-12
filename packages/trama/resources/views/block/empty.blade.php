@@ -15,7 +15,7 @@
             @endif
 
             <div class="fi-empty-state-text-ctn">
-                <h2 class="fi-empty-state-heading">{{ $data->title }}</h2>
+                <h2 class="fi-empty-state-heading{{ $data->titleClasses === '' ? '' : ' '.$data->titleClasses }}">{{ $data->title }}</h2>
 
                 @if ($data->description !== null)
                     <p class="fi-empty-state-description">{{ $data->description }}</p>

@@ -105,7 +105,7 @@ it('draws a stack of the blocks of a page, and a row of pieces among them', func
         $block->grid([
             $block->table(CustomerTable::class),
             $block->stack([$block->table(EventTable::class), $block->text('Under the events')]),
-        ])->columns(2, from: Screen::Medium)->stretch(),
+        ])->columns(2, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch),
         $block->row([$block->text('Left'), $block->text('Right')])->gap(Size::Medium),
     ]);
 
@@ -138,7 +138,7 @@ it('draws a grid in a cell as a page draws it, its pieces in its items', functio
 it('refuses in a grid of a cell what is not a piece', function (): void {
     $column = new ColumnFactory;
 
-    expect(fn () => aTableOf([$column->raw('name', fn (CellFactory $cell): array => [$cell->grid(['Ada'])])], [['id' => '1', 'name' => 'Ada Lovelace']]))
+    expect(fn () => aTableOf([$column->raw('name', fn (CellFactory $cell): array => [$cell->grid(['Ada'])->columns(1, from: Screen::Medium)])], [['id' => '1', 'name' => 'Ada Lovelace']]))
         ->toThrow('A grid of a cell has, at position 0, a string, which is not a piece.');
 });
 
@@ -173,7 +173,7 @@ it('gives the vertical alignment of a grid, a section, a display and a table fro
                 ->verticalAlignment(VerticalAlignment::Center, from: Screen::Medium),
             $block->display(fn (DisplayFactory $display): array => [$display->text('A')])->record(CustomerSource::class, '1')
                 ->verticalAlignment(VerticalAlignment::Bottom)->verticalAlignment(VerticalAlignment::Top, from: Screen::Small)->withPage(),
-        ])->verticalAlignment(VerticalAlignment::Center)->verticalAlignment(VerticalAlignment::Top, from: Screen::ExtraLarge),
+        ])->columns(2, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Center)->verticalAlignment(VerticalAlignment::Top, from: Screen::ExtraLarge),
     ]);
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();

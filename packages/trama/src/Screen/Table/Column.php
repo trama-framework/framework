@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Trama\Screen\Table;
 
 use Trama\Screen\ByScreen;
+use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Part\HasLabel;
 use Trama\Screen\Part\Label;
+use Trama\Screen\VerticalAlignment;
 
 /**
  * One column of a table. It is bound to the property of the same name of each
@@ -26,11 +28,29 @@ abstract class Column
     /** @var ByScreen<?HorizontalAlignment> where the content of its cells stands across them, on every screen and from each screen written */
     protected ByScreen $horizontalAlignment;
 
+    /** @var ByScreen<VerticalAlignment> where the content of its cells stands in the height of their row, on every screen and from each screen written */
+    protected ByScreen $verticalAlignment;
+
+    /** @var ByScreen<?Color> the colour of the text of its cells, on every screen and from each screen written; null is the one of the table */
+    protected ByScreen $color;
+
+    /** @var ByScreen<bool> whether what its cells hold breaks in lines, on every screen and from each screen written */
+    protected ByScreen $wraps;
+
     final public function __construct(public readonly string $name)
     {
-        /** @var ByScreen<?HorizontalAlignment> $alignment */
-        $alignment = new ByScreen(null);
-        $this->horizontalAlignment = $alignment;
+        /** @var ByScreen<?HorizontalAlignment> $across */
+        $across = new ByScreen(null);
+        /** @var ByScreen<VerticalAlignment> $inHeight */
+        $inHeight = new ByScreen(VerticalAlignment::Top);
+        /** @var ByScreen<?Color> $color */
+        $color = new ByScreen(null);
+        /** @var ByScreen<bool> $wraps */
+        $wraps = new ByScreen(false);
+        $this->horizontalAlignment = $across;
+        $this->verticalAlignment = $inHeight;
+        $this->color = $color;
+        $this->wraps = $wraps;
     }
 
     /**

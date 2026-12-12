@@ -55,7 +55,7 @@ it('draws the short dash of a missing value where format() answers null or nothi
 
     $html = aTableOf([$column->text('title')->format(fn (array $row): ?string => $answer)], [['id' => '1', 'title' => 'Loom']]);
 
-    expect($html)->toContain('<span class="trama-badge-missing" aria-hidden="true">'.e(__('trama::display.missing')).'</span><span class="fi-sr-only">'.e(__('trama::display.missing_label')).'</span>')
+    expect($html)->toContain('<span class="trama-display-color-muted"><span aria-hidden="true">'.e(__('trama::display.missing')).'</span><span class="fi-sr-only">'.e(__('trama::display.missing_label')).'</span></span>')
         ->not->toContain('Loom');
 })->with(['null' => [null], 'nothing' => ['']]);
 
@@ -67,7 +67,7 @@ it('shows the formatted text in the badge of a badge column, with the colour its
         [['id' => '1', 'state' => 'open', 'since' => 'May']],
     );
 
-    expect($html)->toContain('<span class="trama-badge trama-badge-success">Open since May</span>');
+    expect($html)->toContain('<span class="trama-badge trama-badge-success trama-piece-badge" title="Open since May">Open since May</span>');
 });
 
 it('refuses a format() whose function answers something that is not a text or null, naming the column', function (): void {
@@ -140,7 +140,7 @@ it('aligns the text of the items of a grid, as text-align is inherited, and the 
     $display = new DisplayFactory;
 
     $html = app(DisplayRenderer::class)->render([
-        $display->grid([$display->text('12')->label('Open', fn (LabelStyle $label) => $label->horizontalAlignment(HorizontalAlignment::Right, from: Screen::Medium))])->horizontalAlignment(HorizontalAlignment::Center),
+        $display->grid([$display->text('12')->label('Open', fn (LabelStyle $label) => $label->horizontalAlignment(HorizontalAlignment::Right, from: Screen::Medium))])->columns(1, from: Screen::Medium)->horizontalAlignment(HorizontalAlignment::Center),
     ])->render();
 
     expect(classesOf($html, 'trama-grid')[0])->toContain('trama-align-center')

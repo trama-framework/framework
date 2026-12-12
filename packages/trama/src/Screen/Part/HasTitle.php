@@ -9,6 +9,8 @@ use Closure;
 /**
  * The title of a component, in its head. The component keeps it in its
  * property $title, null for none: a component with no title() has no head.
+ * An option of the component in hand is chained on it; an option of a part
+ * is reached through the function of that part.
  */
 trait HasTitle
 {

@@ -7,6 +7,7 @@ namespace Trama\Screen\Gallery\Stories;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Icon\Icon;
+use Trama\Screen\Part\TitleStyle;
 use Trama\Screen\Table\EmptyStateFactory;
 
 /**
@@ -29,7 +30,7 @@ final class EmptyStateStory extends Story
     public function cases(): array
     {
         return [
-            StoryCase::emptyBlock('A title, a description and an icon', fn () => $this->emptyState->title('No plan yet')->description('The plan of this account shows up here once it chooses one.')->icon(Icon::CreditCard)),
+            StoryCase::emptyBlock('A title, a description and an icon', fn () => $this->emptyState->title('No plan yet', fn (TitleStyle $title) => $title->icon(Icon::CreditCard)->description('The plan of this account shows up here once it chooses one.'))),
             StoryCase::emptyBlock('A title alone', fn () => $this->emptyState->title('Nothing to show')),
         ];
     }

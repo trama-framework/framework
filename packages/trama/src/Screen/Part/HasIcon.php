@@ -11,6 +11,8 @@ use Trama\Screen\Icon\IconSet;
  * An icon in the fixed place a component has for it: before the text of a
  * badge, a label or a title. The component keeps it in its property $icon,
  * null for none.
+ * An option of the component in hand is chained on it; an option of a part
+ * is reached through the function of that part.
  */
 trait HasIcon
 {

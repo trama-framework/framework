@@ -39,12 +39,12 @@ final class ColourStory extends Story
     {
         return [
             StoryCase::display('In a display: alone or with a badge; none for a colour not written in hexadecimal; a missing value keeps its dash', fn () => [
-                $this->display->row([$this->display->swatch('d73a4a'), $this->display->text('bug')])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small)->label('Label'),
-                $this->display->row([$this->display->swatch('#7057ff'), $this->display->text('good first issue')])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small)->label('Label'),
-                $this->display->row([$this->display->swatch('0e8a16'), $this->display->badge('done', Color::Success)])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small)->label('Label'),
-                $this->display->row([$this->display->swatch('ffffff'), $this->display->text('wontfix')])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small)->label('Label'),
-                $this->display->row([$this->display->swatch(null), $this->display->text('no colour')])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small)->label('Label'),
-                $this->display->row([$this->display->swatch('d73a4a'), $this->display->text(null)])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small)->label('Label'),
+                $this->display->row([$this->display->swatch('d73a4a'), $this->display->text('bug')->label('Label')])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
+                $this->display->row([$this->display->swatch('#7057ff'), $this->display->text('good first issue')->label('Label')])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
+                $this->display->row([$this->display->swatch('0e8a16'), $this->display->badge('done', Color::Success)->label('Label')])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
+                $this->display->row([$this->display->swatch('ffffff'), $this->display->text('wontfix')->label('Label')])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
+                $this->display->row([$this->display->swatch(null), $this->display->text('no colour')->label('Label')])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
+                $this->display->row([$this->display->swatch('d73a4a'), $this->display->text(null)->label('Label')])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
             ]),
             StoryCase::table(
                 'In a column: the colour a function answers for each row, the labels of an issue tracker',

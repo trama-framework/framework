@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Piece;
 
-use LogicException;
 use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
@@ -43,22 +42,34 @@ final readonly class TextPiece implements Labelled
     /** @var ByScreen<?HorizontalAlignment> where its lines stand across its room; null is the one it inherits */
     public ByScreen $horizontalAlignment;
 
+    /** @var ByScreen<?Color> its colour, on every screen and from each screen written; null is the one of its place */
+    public ByScreen $color;
+
+    /** @var ByScreen<?Weight> its weight, on every screen and from each screen written; null is the one of its place */
+    public ByScreen $weight;
+
+    /** @var ByScreen<?int> the lines it is shown in at most, on every screen and from each screen written; null for no limit */
+    public ByScreen $lines;
+
     public function __construct(
         public ?string $text,
-        ?Size $size = null,
-        public ?Color $color = null,
-        public ?Weight $weight = null,
-        public ?int $lines = null,
         public ?Label $label = null,
     ) {
         /** @var ByScreen<?HorizontalAlignment> $across */
         $across = new ByScreen(null);
+        /** @var ByScreen<?Size> $size */
+        $size = new ByScreen(null);
+        /** @var ByScreen<?Color> $color */
+        $color = new ByScreen(null);
+        /** @var ByScreen<?Weight> $weight */
+        $weight = new ByScreen(null);
+        /** @var ByScreen<?int> $lines */
+        $lines = new ByScreen(null);
         $this->horizontalAlignment = $across;
-        $this->size = new ByScreen($size);
-
-        if ($lines !== null && $lines < 1) {
-            throw new LogicException("A text is shown in at least 1 line, and was given {$lines}.");
-        }
+        $this->size = $size;
+        $this->color = $color;
+        $this->weight = $weight;
+        $this->lines = $lines;
     }
 
     /** Whether the text is missing: null or empty. */
@@ -75,7 +86,10 @@ final readonly class TextPiece implements Labelled
      */
     public function withoutColor(): self
     {
-        return clone ($this, ['color' => null]);
+        /** @var ByScreen<?Color> $none */
+        $none = new ByScreen(null);
+
+        return clone ($this, ['color' => $none]);
     }
 
     /**
@@ -95,10 +109,11 @@ final readonly class TextPiece implements Labelled
         $classes = $this->labelledClasses();
 
         // In so many lines at most, the text is one box with its classes: a new line after it is not one more line.
-        if ($this->lines !== null && ! $this->isMissing()) {
+        if ($this->lines->written() !== [] && ! $this->isMissing()) {
+            [$clamp, $style] = StyleClasses::lineClamp($this->lines);
             $text = e((string) $this->text);
 
-            return '<span class="'.trim('trama-line-clamp '.$classes).'" style="--trama-line-clamp: '.$this->lines.'" title="'.$text.'">'.$text.'</span>';
+            return '<span class="'.trim($clamp.' '.$classes).'" style="'.$style.'" title="'.$text.'">'.$text.'</span>';
         }
 
         $content = $this->labelledContent();
@@ -115,17 +130,27 @@ final readonly class TextPiece implements Labelled
 
         $text = e((string) $this->text);
 
-        return $this->lines === null ? $text : '<span class="trama-line-clamp" style="--trama-line-clamp: '.$this->lines.'" title="'.$text.'">'.$text.'</span>';
+        if ($this->lines->written() === []) {
+            return $text;
+        }
+
+        [$clamp, $style] = StyleClasses::lineClamp($this->lines);
+
+        return '<span class="'.$clamp.'" style="'.$style.'" title="'.$text.'">'.$text.'</span>';
     }
 
     /** @internal */
     public function labelledClasses(): string
     {
         // A missing text is muted, whatever its colour: the dash says nothing.
-        return $this->classes($this->isMissing() ? Color::Muted : $this->color);
+        /** @var ByScreen<?Color> $muted */
+        $muted = new ByScreen(Color::Muted);
+
+        return $this->classes($this->isMissing() ? $muted : $this->color);
     }
 
-    private function classes(?Color $color): string
+    /** @param  ByScreen<?Color>  $color */
+    private function classes(ByScreen $color): string
     {
         return implode(' ', array_filter([
             StyleClasses::size($this->size),

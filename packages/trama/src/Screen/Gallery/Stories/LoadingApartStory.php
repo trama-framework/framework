@@ -9,6 +9,7 @@ use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Gallery\GalleryCity;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
+use Trama\Screen\Screen;
 use Trama\Screen\Size;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Weight;
@@ -54,7 +55,7 @@ final class LoadingApartStory extends Story
                     $this->block->section([
                         $this->display->text($city?->id)->size(Size::Small)->label('Id'),
                     ])->title('Record'),
-                ]),
+                ])->columns(2, from: Screen::Medium),
             ]),
         ];
     }

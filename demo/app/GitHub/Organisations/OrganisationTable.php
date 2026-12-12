@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GitHub\Organisations;
 
+use Trama\Screen\Part\TitleStyle;
 use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Size;
 use Trama\Screen\Table\CellFactory;
@@ -48,8 +49,6 @@ final class OrganisationTable extends Table
     public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState
     {
         return $emptyState
-            ->title('Organisations that have not granted access to this app are not listed.')
-            ->description('A member can ask an owner of the organisation to approve this app.')
-            ->icon(Icon::BuildingOffice2);
+            ->title('Organisations that have not granted access to this app are not listed.', fn (TitleStyle $title) => $title->icon(Icon::BuildingOffice2)->description('A member can ask an owner of the organisation to approve this app.'));
     }
 }

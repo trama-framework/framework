@@ -53,14 +53,14 @@ it('draws the text of each row of a badge column in the colour its function give
         [['id' => '1', 'state' => 'Open'], ['id' => '2', 'state' => 'Closed']],
     );
 
-    expect($html)->toContain('<span class="trama-badge trama-badge-success">Open</span>', '<span class="trama-badge trama-badge-danger">Closed</span>');
+    expect($html)->toContain('<span class="trama-badge trama-badge-success trama-piece-badge" title="Open">Open</span>', '<span class="trama-badge trama-badge-danger trama-piece-badge" title="Closed">Closed</span>');
 });
 
 it('takes one colour for every row of a badge column, Default when none is said', function (): void {
     $column = new ColumnFactory;
 
     expect(aTableOf([$column->badge('plan', Color::Primary), $column->badge('seat')], [['id' => '1', 'plan' => 'Team', 'seat' => 'Ten']]))
-        ->toContain('<span class="trama-badge trama-badge-primary">Team</span>', '<span class="trama-badge trama-badge-default">Ten</span>');
+        ->toContain('<span class="trama-badge trama-badge-primary trama-piece-badge" title="Team">Team</span>', '<span class="trama-badge trama-badge-default trama-piece-badge" title="Ten">Ten</span>');
 });
 
 it('draws no badge for a missing value of a badge column, and a short dash with words for a screen reader, asking its function nothing', function (): void {
@@ -77,7 +77,7 @@ it('draws no badge for a missing value of a badge column, and a short dash with 
     );
 
     expect($html)->not->toContain('trama-badge trama-badge-')
-        ->and(substr_count($html, '<span class="trama-badge-missing" aria-hidden="true">-</span><span class="fi-sr-only">None</span>'))->toBe(2)
+        ->and(substr_count($html, '<span class="trama-display-color-muted"><span aria-hidden="true">-</span><span class="fi-sr-only">None</span></span>'))->toBe(2)
         ->and($asked)->toBe(0);
 });
 

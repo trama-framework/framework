@@ -16,6 +16,6 @@ final readonly class RawCellViewData
 {
     public function __construct(
         public ?Htmlable $pieces,
-        public bool $wraps = false,
+        public string $wrap = '',
     ) {}
 }

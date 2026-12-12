@@ -8,13 +8,17 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Screen\ByScreen;
+use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Screen;
-use Trama\Screen\Service\AlignsAcross;
 use Trama\Screen\Service\AlignsInHeight;
+use Trama\Screen\Service\HasGap;
+use Trama\Screen\Service\StylesText;
+use Trama\Screen\Size;
 use Trama\Screen\VerticalAlignment;
+use Trama\Screen\Weight;
 
 /**
  * Items laid out in a grid: blocks of a page, values and pieces of a
@@ -27,8 +31,9 @@ use Trama\Screen\VerticalAlignment;
  */
 final readonly class GridBlock extends Block implements Piece
 {
-    use AlignsAcross;
     use AlignsInHeight;
+    use HasGap;
+    use StylesText;
 
     /** @var ByScreen<VerticalAlignment> where each item stands in the height of its row, when it does not stretch */
     public ByScreen $verticalAlignment;
@@ -39,17 +44,27 @@ final readonly class GridBlock extends Block implements Piece
     /** @var ByScreen<?HorizontalAlignment> the alignment of the text of its items, which they inherit */
     public ByScreen $horizontalAlignment;
 
+    /** @var ByScreen<?Size> the space between what it holds; null is its own */
+    public ByScreen $gap;
+
+    /** @var ByScreen<?Size> the size of the text of what it holds, which inherits it; null is the one of its place */
+    public ByScreen $size;
+
+    /** @var ByScreen<?Color> the colour of the text of what it holds, which inherits it; null is the one of its place */
+    public ByScreen $color;
+
+    /** @var ByScreen<?Weight> the weight of the text of what it holds, which inherits it; null is the one of its place */
+    public ByScreen $weight;
+
     /**
      * @internal A project builds a grid with the factory of its place: $block->grid(), $display->grid() or $cell->grid().
      *
      * @param  list<mixed>  $items  blocks on a page, values and pieces inside a display, pieces in a cell
      * @param  bool  $comesWithPage  whether everything inside is ready with the page
-     * @param  bool  $stretches  whether each item takes the height of the tallest of its row
      */
     public function __construct(
         public array $items,
         public bool $comesWithPage = false,
-        public bool $stretches = false,
     ) {
         /** @var ByScreen<VerticalAlignment> $alignment */
         $alignment = new ByScreen(VerticalAlignment::Top);
@@ -60,27 +75,29 @@ final readonly class GridBlock extends Block implements Piece
         $this->verticalAlignment = $alignment;
         $this->columns = $columns;
         $this->horizontalAlignment = $across;
+        /** @var ByScreen<?Size> $gap */
+        $gap = new ByScreen(null);
+        $this->gap = $gap;
+        /** @var ByScreen<?Size> $textSize */
+        $textSize = new ByScreen(null);
+        /** @var ByScreen<?Color> $textColor */
+        $textColor = new ByScreen(null);
+        /** @var ByScreen<?Weight> $textWeight */
+        $textWeight = new ByScreen(null);
+        $this->size = $textSize;
+        $this->color = $textColor;
+        $this->weight = $textWeight;
     }
 
     /**
      * How many columns the grid has on every screen with no screen
      * (grid-cols-n), or from that screen up (md:grid-cols-n). Written several
-     * times, the widest screen that applies wins. Without it, a grid has as
-     * many equal columns as items, from Screen::Medium, and one under it.
+     * times, the widest screen that applies wins. Without it, a grid has one
+     * column, as a grid of CSS with no template.
      */
     public function columns(int $columns, ?Screen $from = null): self
     {
         return clone ($this, ['columns' => $this->columns->at($columns, $from)]);
-    }
-
-    /**
-     * Each item takes the height of the tallest of its row. What grows is
-     * what has a frame, a section, a table, a display or a stack; a value
-     * looks the same. By default each item has the height of what it holds.
-     */
-    public function stretch(): self
-    {
-        return clone ($this, ['stretches' => true]);
     }
 
     public function withPage(): static
@@ -89,24 +106,15 @@ final readonly class GridBlock extends Block implements Piece
     }
 
     /**
-     * The columns of the grid as written, or, with none written, as many as
-     * items from Screen::Medium.
-     *
-     * @internal
-     *
-     * @return ByScreen<?int>
-     */
-    public function resolvedColumns(): ByScreen
-    {
-        return $this->columns->written() === [] ? $this->columns->at(max(1, count($this->items)), Screen::Medium) : $this->columns;
-    }
-
-    /**
      * The grid in a cell, where it holds pieces only, drawn as a page draws
      * a grid.
      */
     public function draw(): string
     {
+        $layout = new PageLayout;
+        // Refused here as on a page: columns under 1, an item wider than the grid ever is.
+        $layout->checkGrid($this, 'A cell', 'piece');
+
         $contents = [];
 
         foreach ($this->items as $position => $item) {
@@ -126,6 +134,6 @@ final readonly class GridBlock extends Block implements Piece
         /** @var view-string $view */
         $view = 'trama::page.blocks';
 
-        return view($view, ['blocks' => [(new PageLayout)->drawnGrid($this, $contents)]])->render();
+        return view($view, ['blocks' => [$layout->drawnGrid($this, $contents)]])->render();
     }
 }

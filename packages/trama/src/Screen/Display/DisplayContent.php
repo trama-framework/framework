@@ -78,7 +78,7 @@ final readonly class DisplayContent
     private function checked(mixed $item, string $pageClass): Piece
     {
         if ($item instanceof GridBlock) {
-            $this->layout->checkGrid($item, $pageClass, 'piece');
+            $this->layout->checkGrid($item, "The page [{$pageClass}]", 'piece');
             $this->of($item->items, $pageClass);
 
             return $item;

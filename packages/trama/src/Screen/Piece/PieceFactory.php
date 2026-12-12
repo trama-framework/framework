@@ -99,8 +99,8 @@ abstract readonly class PieceFactory
     /**
      * A grid: its items in columns, in the order written, as a grid of CSS.
      * ->columns(3) has three columns on every screen, ->columns(3, from:
-     * Screen::Medium) from that screen up; without columns(), as many equal
-     * columns as items from Screen::Medium, and one column under it. Each
+     * Screen::Medium) from that screen up; without columns(), one column,
+     * as a grid of CSS with no template. Each
      * item says how many columns it takes with ->span() and where it begins
      * with ->start(), on every screen or from a screen. It holds blocks on a
      * page, pieces in a display and in a cell.
@@ -141,7 +141,7 @@ abstract readonly class PieceFactory
     /**
      * Items one under the other, with no box around them: pieces, grids,
      * other containers, and on a page its blocks. In a grid that
-     * stretch()es, the stack is as tall as the tallest of its row, and each
+     * stretches, verticalAlignment(VerticalAlignment::Stretch), the stack is as tall as the tallest of its row, and each
      * block in it shares that height. horizontalAlignment() places the
      * items and aligns their text; gap() is the space between them.
      *

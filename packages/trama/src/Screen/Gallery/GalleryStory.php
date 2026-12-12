@@ -36,7 +36,6 @@ use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Form\TextField;
-use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\PageLayout;
@@ -45,6 +44,7 @@ use Trama\Screen\Page\SectionViewData;
 use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Service\StyleClasses;
+use Trama\Screen\Size;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyState;
@@ -262,11 +262,7 @@ final class GalleryStory extends Component
             } elseif ($built instanceof EmptyState) {
                 /** @var view-string $view */
                 $view = 'trama::block.empty';
-                $component = view($view, ['data' => new EmptyStateViewData(
-                    title: $built->title,
-                    description: $built->description,
-                    icon: $built->icon === null ? null : new HtmlString($built->icon->html(IconSize::Large)),
-                )]);
+                $component = view($view, ['data' => EmptyStateViewData::of($built)]);
             } elseif ($built instanceof ApiException) {
                 // The code of a request, as a block shows it: always the same here, so the picture of the story stays the same.
                 $component = $this->failures->render($built, self::CODE);
@@ -356,13 +352,12 @@ final class GalleryStory extends Component
     {
         return match (true) {
             $block instanceof GridBlock => $this->layout->drawnGrid($block, array_map($this->placed(...), $block->items)),
-            $block instanceof ContainerPiece && $block->labelPart() !== null => new HtmlString($block->draw()),
             $block instanceof ContainerPiece => new ContainerViewData($block->classes(), array_map($this->placed(...), $block->items)),
             $block instanceof SectionBlock => $block->viewData(array_map($this->placed(...), $block->items)),
             $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
             $block instanceof TableBlock => new HtmlString($this->drawnTable($block)->render()),
             // A display of a reference shows its record, read once for every display of it in the case.
-            $block instanceof DisplayBlock => new HtmlString($this->displays->render($this->displayContent->of(($block->values)(new DisplayFactory, $block->reference === null ? null : $this->recordOf($block->reference)), self::class), alignment: $block->verticalAlignment)->render()),
+            $block instanceof DisplayBlock => new HtmlString($this->displays->render($this->displayContent->of(($block->values)(new DisplayFactory, $block->reference === null ? null : $this->recordOf($block->reference)), self::class), block: $block)->render()),
             default => throw new LogicException('A layout of the gallery holds tables, displays, grids, stacks and sections: the gallery draws them itself.'),
         };
     }

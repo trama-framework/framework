@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Trama\Screen\Screen;
 use Trama\Tests\Fixtures\Layout\LayoutPanel;
 use Trama\Tests\Fixtures\Pages\CustomerTable;
 use Trama\Tests\Fixtures\Pages\EventTable;
@@ -42,7 +43,7 @@ it('draws the title of a table in the head of its frame, in its skeleton and onc
 
 it('keeps the title of a table that comes with its page, and of one in columns', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->grid([$block->table(CustomerTable::class)->title('Customers')->withPage()]),
+        $block->grid([$block->table(CustomerTable::class)->title('Customers')->withPage()])->columns(1, from: Screen::Medium),
     ]);
 
     expect((string) $this->get('/layout/any')->assertOk()->getContent())->toContain('<h2 class="fi-ta-header-heading">Customers</h2>');

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Trama\Data\DataContext;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Icon\Icon;
+use Trama\Screen\Part\TitleStyle;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
@@ -34,7 +35,7 @@ it('shows the empty state its page wrote when the source does not find the recor
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])
             ->record(CustomerSource::class, '999')
-            ->emptyState(fn (EmptyStateFactory $emptyState, DataContext $context): object => $emptyState->title('No customer here')->description('It may have been removed.')->icon(Icon::User))
+            ->emptyState(fn (EmptyStateFactory $emptyState, DataContext $context): object => $emptyState->title('No customer here', fn (TitleStyle $title) => $title->icon(Icon::User)->description('It may have been removed.')))
             ->withPage(),
     ]);
 

@@ -81,9 +81,9 @@ final class DisplayStory extends Story
             ]),
             StoryCase::display('A long name in a row with its avatar: the name breaks beside the avatar, never under it, and the row places the avatar at the top, in the middle or at the bottom', fn () => [
                 $this->display->grid([
-                    $this->display->row([$this->display->avatar(null, 'Ada Lovelace')->size(Size::Large), $this->display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)])->gap(Size::Small)->label('At the top'),
-                    $this->display->row([$this->display->avatar(null, 'Ada Lovelace')->size(Size::Large), $this->display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Center)->label('In the middle'),
-                    $this->display->row([$this->display->avatar(null, 'Ada Lovelace')->size(Size::Large), $this->display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Bottom)->label('At the bottom'),
+                    $this->display->row([$this->display->avatar(null, 'Ada Lovelace')->size(Size::Large), $this->display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)->label('At the top')])->gap(Size::Small),
+                    $this->display->row([$this->display->avatar(null, 'Ada Lovelace')->size(Size::Large), $this->display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)->label('In the middle')])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Center),
+                    $this->display->row([$this->display->avatar(null, 'Ada Lovelace')->size(Size::Large), $this->display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)->label('At the bottom')])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Bottom),
                 ])->columns(3, from: Screen::Medium),
             ]),
             StoryCase::display('At the left, the default, in the center and at the right: a stack places its texts, and their labels align with them', fn () => [
@@ -112,7 +112,7 @@ final class DisplayStory extends Story
                     $this->display->text('2')->size(Size::ExtraLarge)->color(Color::Warning)->label('Reviews asked of me', fn (LabelStyle $label) => $label->below()),
                     $this->display->text('17')->size(Size::ExtraLarge)->label('Commits in 7 days', fn (LabelStyle $label) => $label->below()),
                     $this->display->text(null)->size(Size::ExtraLarge)->label('Public repositories', fn (LabelStyle $label) => $label->below()),
-                ])->horizontalAlignment(HorizontalAlignment::Center),
+                ])->columns(4, from: Screen::Medium)->horizontalAlignment(HorizontalAlignment::Center),
             ]),
             StoryCase::display('A line across the texts: with no space of its own, and with spacing(Size::Medium)', fn () => [
                 $this->display->text('Ada Lovelace')->weight(Weight::Bold)->label('Name'),
@@ -125,7 +125,7 @@ final class DisplayStory extends Story
                 $this->display->grid([
                     $this->display->text(null)->size(Size::ExtraLarge)->label('Open pull requests', fn (LabelStyle $label) => $label->below()),
                     $this->display->text(null)->size(Size::ExtraLarge)->label('Reviews asked of me', fn (LabelStyle $label) => $label->below()),
-                ]),
+                ])->columns(2, from: Screen::Medium),
             ]),
         ];
     }

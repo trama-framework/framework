@@ -78,6 +78,16 @@ final class RowAndStackStory extends Story
                     ])->gap(Size::Small),
                 ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Medium),
             ]),
+            StoryCase::display('A stack gives its text a colour, a size and a weight, which its texts inherit, and one that says its own keeps it; a row of badges goes on a new line where they do not fit', fn () => [
+                $this->display->stack([
+                    $this->display->text('Acme Loom')->label('Inherits'),
+                    $this->display->text('Overdue')->color(Color::Danger)->label('Says its own'),
+                ])->color(Color::Muted)->size(Size::Large)->weight(Weight::Bold),
+                $this->display->row([
+                    $this->display->badge('Weaving'), $this->display->badge('Dyeing', Color::Info), $this->display->badge('Spinning', Color::Success),
+                    $this->display->badge('Shipping', Color::Warning), $this->display->badge('Billing', Color::Danger), $this->display->badge('Mending'),
+                ])->gap(Size::Small)->wrap(),
+            ]),
             StoryCase::table(
                 'In a cell: an avatar beside a name, in the middle of each other',
                 fn () => [

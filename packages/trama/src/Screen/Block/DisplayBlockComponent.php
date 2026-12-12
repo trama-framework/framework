@@ -6,7 +6,6 @@ namespace Trama\Screen\Block;
 
 use Closure;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 use LogicException;
 use ReflectionFunction;
@@ -14,7 +13,6 @@ use Trama\Data\Api\NotFoundException;
 use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
-use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Panel\Panel;
@@ -80,7 +78,7 @@ final class DisplayBlockComponent extends BlockComponent
 
         $block = $this->block();
 
-        return $this->displays->skeleton($this->content->of(($block->values)(new DisplayFactory, null), $this->pageClass), $loading, $block->verticalAlignment);
+        return $this->displays->skeleton($this->content->of(($block->values)(new DisplayFactory, null), $this->pageClass), $loading, $block);
     }
 
     protected function skeletonParams(): array
@@ -131,7 +129,7 @@ final class DisplayBlockComponent extends BlockComponent
             return $this->empty($block->emptyState);
         }
 
-        return $this->displays->render($this->content->of(($block->values)(new DisplayFactory, $record), $this->pageClass), alignment: $block->verticalAlignment);
+        return $this->displays->render($this->content->of(($block->values)(new DisplayFactory, $record), $this->pageClass), block: $block);
     }
 
     /**
@@ -149,11 +147,7 @@ final class DisplayBlockComponent extends BlockComponent
         /** @var view-string $view */
         $view = 'trama::block.empty';
 
-        return view($view, ['data' => new EmptyStateViewData(
-            title: $written->title,
-            description: $written->description,
-            icon: $written->icon === null ? null : new HtmlString($written->icon->html(IconSize::Large)),
-        )]);
+        return view($view, ['data' => EmptyStateViewData::of($written)]);
     }
 
     /** The page of a display that says no record. Until a page has a record of its own, it has none to show. */

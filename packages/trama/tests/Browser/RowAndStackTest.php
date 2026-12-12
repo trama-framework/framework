@@ -52,8 +52,8 @@ it('places a row and a stack, their text and their gap, on a phone and on a wide
 
     $containers = containersOf($page);
 
-    // Six cases: a row, a stack, a row from Screen::Medium, three rows of gaps, a row holding a stack, a row in each of two cells.
-    expect($containers)->toHaveCount(10);
+    // The cases: a row, a stack, a row from Screen::Medium, three rows of gaps, a row holding a stack, a stack of texts and a row that wraps, a row in each of two cells.
+    expect($containers)->toHaveCount(12);
 
     // An avatar beside a name: in the middle of each other, the pair in the center of its room.
     [$avatar, $name] = $containers[0]['items'];
@@ -97,7 +97,7 @@ it('places a row and a stack, their text and their gap, on a phone and on a wide
         ->and($containers[7]['items'][1]['top'])->toBeGreaterThanOrEqual($containers[7]['items'][0]['bottom']);
 
     // In a cell: an avatar beside a name, in the middle of each other, small apart.
-    foreach ([8, 9] as $position) {
+    foreach ([10, 11] as $position) {
         [$avatar, $name] = $containers[$position]['items'];
         expect(abs($avatar['middle'] - $name['middle']))->toBeLessThan(1.5)
             ->and(round($name['left'] - $avatar['right']))->toEqual(8);
@@ -105,3 +105,23 @@ it('places a row and a stack, their text and their gap, on a phone and on a wide
 
     $page->assertNoJavaScriptErrors();
 })->with(['a phone' => [390], 'a wide screen' => [1280]]);
+
+it('gives the texts of a stack its colour and its size, as CSS inherits them, and a text that says its colour keeps it', function (): void {
+    $page = visit('/admin/_trama/gallery/row-and-stack')->resize(1280, 900);
+
+    $drawn = $page->script(<<<'JS'
+        (() => {
+            const text = (label) => [...document.querySelectorAll('.trama-display-label')].find((dt) => dt.textContent === label).nextElementSibling
+            const stack = text('Inherits').closest('.trama-container')
+            const style = (element) => { const computed = getComputedStyle(element); return [computed.color, computed.fontSize, computed.fontWeight] }
+
+            return { stack: style(stack), inherits: style(text('Inherits')), own: style(text('Says its own')) }
+        })()
+    JS);
+
+    expect($drawn['inherits'])->toBe($drawn['stack'])
+        ->and($drawn['own'][0])->not->toBe($drawn['stack'][0])
+        ->and($drawn['own'][1])->toBe($drawn['stack'][1]);
+
+    $page->assertNoJavaScriptErrors();
+});

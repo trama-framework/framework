@@ -6,16 +6,19 @@ namespace Trama\Screen\Table;
 
 use Closure;
 use Trama\Screen\Color;
+use Trama\Screen\Part\HasIcon;
 
 /**
  * A column that shows the text of each row in a badge: in a small rounded
  * label, on a background of its colour, so a state reads at a glance. A
- * missing value draws no badge, and a short dash takes its place. It has
- * what a text column has: format(), color() of its text, wrap(),
- * verticalAlignment().
+ * missing value draws no badge, and a short dash takes its place. Its badge
+ * is the badge piece, with icon() before its text. It has what a text
+ * column has: format(), wrap(), horizontalAlignment(), verticalAlignment().
  */
 final class BadgeColumn extends TextColumn
 {
+    use HasIcon;
+
     /**
      * A badge column of this name, in this colour.
      *

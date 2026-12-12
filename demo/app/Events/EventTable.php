@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Events;
 
+use Trama\Screen\Part\TitleStyle;
 use Trama\Data\DataContext;
 use Trama\Screen\Icon\Icon;
 use Trama\Screen\Table\ColumnFactory;
@@ -38,8 +39,6 @@ final class EventTable extends Table
     public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState
     {
         return $emptyState
-            ->title('Nothing happened yet')
-            ->description('What happens to customers will show up here.')
-            ->icon(Icon::Clock);
+            ->title('Nothing happened yet', fn (TitleStyle $title) => $title->icon(Icon::Clock)->description('What happens to customers will show up here.'));
     }
 }

@@ -93,7 +93,7 @@ final class DashboardPage extends Page
                         ])->columns(3, from: Screen::Small)->horizontalAlignment(HorizontalAlignment::Center),
                     ])->record($account)->verticalAlignment(VerticalAlignment::Center),
                 ])->span(2, from: Screen::Medium),
-            ])->columns(3, from: Screen::Medium)->stretch(),
+            ])->columns(3, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch),
             $block->grid([
                 $block->section([$block->table(RecentRepositoryTable::class)])->title('Repositories in sight')->flush()->span(3, from: Screen::Medium),
                 $block->section([$block->table(OrganisationTable::class)])->title('Organisations')->flush()->span(2, from: Screen::Medium),
@@ -101,7 +101,7 @@ final class DashboardPage extends Page
             $block->grid([
                 $block->section([$block->table(CommitTable::class)])->title('Commits')->flush(),
                 $block->section([$block->table(PullRequestTable::class)])->title('Pull requests')->flush(),
-            ]),
+            ])->columns(2, from: Screen::Medium),
         ];
     }
 }

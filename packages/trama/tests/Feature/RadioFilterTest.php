@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Trama\Screen\Form\AffixPosition;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldRenderer;
+use Trama\Screen\Part\AffixStyle;
 use Trama\Screen\Table\ServerCall;
 use Trama\Screen\Table\TableFilters;
 
@@ -59,6 +61,6 @@ it('refuses a radio filter that comes with an option it does not have, naming th
 });
 
 it('refuses a prefix on a radio, which it does not draw', function (): void {
-    expect(fn () => app(FieldRenderer::class)->render((new FieldFactory)->radio('state')->options(['open' => 'Open'])->prefix('x'), null, [], 'formData.state'))
+    expect(fn () => app(FieldRenderer::class)->render((new FieldFactory)->radio('state')->options(['open' => 'Open'])->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->text('x')), null, [], 'formData.state'))
         ->toThrow(LogicException::class, 'which a radio does not draw');
 });

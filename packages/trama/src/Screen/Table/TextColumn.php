@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Trama\Screen\Table;
 
 use Closure;
+use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Data\Ref;
-use Trama\Screen\Badge;
 use Trama\Screen\Color;
+use Trama\Screen\Part\IconPart;
+use Trama\Screen\Piece\BadgePiece;
+use Trama\Screen\Piece\Missing;
+use Trama\Screen\Service\HasColor;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Service\Wraps;
-use Trama\Screen\Tint;
 
 /**
  * A column that shows a value as text, in the colour color() says, as
@@ -23,28 +27,16 @@ use Trama\Screen\Tint;
 class TextColumn extends Column
 {
     use AlignsItsCells;
+    use HasColor;
     use Wraps;
 
     /** The colour of the badge each text is drawn in, or null for a text drawn plain: a badge column says it. */
     protected Color|Closure|null $badge = null;
 
-    private bool $wraps = false;
+    /** The icon of the badge each text is drawn in, or null for none: a badge column says it. */
+    protected ?IconPart $icon = null;
 
     private ?Closure $format = null;
-
-    private Color|Closure|null $color = null;
-
-    /**
-     * What the colour of the text of each row means; the theme gives the
-     * shade. It holds for every row, unless it is a function, which receives
-     * the row and answers its colour. By default the colour of the table.
-     *
-     * @param  Color|Closure(never): Color  $color  a function receives the row, of the type the source answers
-     */
-    public function color(Color|Closure $color): static
-    {
-        return clone ($this, ['color' => $color]);
-    }
 
     /**
      * What the cell shows, written by the project from the row: a cut, a
@@ -73,26 +65,15 @@ class TextColumn extends Column
         // A text the project formatted to nothing is missing: a short dash takes its place.
         $missing = $this->format !== null && ($text === null || $text === '');
         $text ??= '';
-        $badge = $this->badgeOf($row, $text);
-        $color = $this->colorOf($row);
+        $classes = trim(StyleClasses::wrap($this->wraps).' '.StyleClasses::color($this->color));
+        // In a badge, a missing text draws the short dash of a missing badge; plain, it is missing when formatted to nothing.
+        $content = match (true) {
+            $this->badge !== null => new HtmlString($this->badgeOf($row, $text)->draw()),
+            $missing => new HtmlString(Missing::muted()),
+            default => null,
+        };
 
-        return $badge === null && ! $this->wraps && $this->format === null && $color === null ? $cell : new TextCellViewData($text, $badge, $this->wraps, $missing && $badge === null, $color);
-    }
-
-    /** The class of the colour of one row, or null for the colour of the table. */
-    private function colorOf(mixed $row): ?string
-    {
-        if ($this->color === null) {
-            return null;
-        }
-
-        $color = $this->color instanceof Closure ? ($this->color)($row) : $this->color;
-
-        if (! $color instanceof Color) {
-            throw new LogicException("The column [{$this->name}] has a colour whose function answered something that is not a Color: a ".get_debug_type($color).'.');
-        }
-
-        return Tint::classOf($color);
+        return $content === null && $classes === '' && $this->format === null ? $cell : new TextCellViewData($text, $classes, $content);
     }
 
     /** The text the function of format() answered for a row: a text, or null for a missing one. */
@@ -113,14 +94,11 @@ class TextColumn extends Column
      * The classes of the badge of one row, or null when the column has no
      * badge. A missing value has the badge of a missing value: its short dash.
      */
-    private function badgeOf(mixed $row, string $text): ?string
+    private function badgeOf(mixed $row, string $text): BadgePiece
     {
-        if ($this->badge === null) {
-            return null;
-        }
-
+        // A missing value asks its function nothing: it draws no badge, its short dash.
         if ($text === '') {
-            return TextCellViewData::MISSING;
+            return new BadgePiece(null);
         }
 
         $color = $this->badge instanceof Closure ? ($this->badge)($row) : $this->badge;
@@ -129,7 +107,7 @@ class TextColumn extends Column
             throw new LogicException("The column [{$this->name}] has a badge whose function answered something that is not a Color: a ".get_debug_type($color).'.');
         }
 
-        return Badge::classOf($color);
+        return new BadgePiece($text, $color, $this->icon);
     }
 
     public function view(): string

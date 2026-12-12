@@ -84,7 +84,7 @@ it('places a grid of blocks in a box it measures, its columns and the span of ea
 
 it('gives a grid with no columns() as many equal columns as items, from Screen::Medium', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->grid([$block->table(CustomerTable::class), $block->table(EventTable::class), $block->table(CustomerTable::class)]),
+        $block->grid([$block->table(CustomerTable::class), $block->table(EventTable::class), $block->table(CustomerTable::class)])->columns(3, from: Screen::Medium),
     ]);
 
     expect((string) $this->get('/layout/any')->assertOk()->getContent())
@@ -96,12 +96,12 @@ it('gives a grid its columns at each width written, and each item its span and i
         $block->grid([
             $block->table(CustomerTable::class)->span(2, from: Screen::Large)->spanFull(),
             $block->table(EventTable::class)->start(2)->span(3, from: Screen::ExtraLarge),
-        ])->columns(2, from: Screen::Small)->columns(4, from: Screen::ExtraLarge)->stretch()->verticalAlignment(VerticalAlignment::Center),
+        ])->columns(2, from: Screen::Small)->columns(4, from: Screen::ExtraLarge)->verticalAlignment(VerticalAlignment::Center),
     ]);
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect($html)->toContain('<div class="trama-grid trama-grid-small trama-grid-extra-large trama-grid-stretch trama-vertical-align-center" style="--trama-grid-small: 2; --trama-grid-extra-large: 4">')
+    expect($html)->toContain('<div class="trama-grid trama-grid-small trama-grid-extra-large trama-vertical-align-center" style="--trama-grid-small: 2; --trama-grid-extra-large: 4">')
         ->toContain('<div class="trama-grid-item trama-span-large trama-grid-full" style="--trama-span-large: 2">')
         // A start with no screen holds on every screen, as col-start-2 of CSS.
         ->toContain('<div class="trama-grid-item trama-span-extra-large trama-start-base" style="--trama-span-extra-large: 3; --trama-start-base: 2">');
@@ -139,10 +139,10 @@ it('writes a grid and its items as CSS writes them: with no screen on every scre
         'trama-grid trama-grid-base trama-grid-medium', '--trama-grid-base: 2; --trama-grid-medium: 4',
         'trama-grid-item trama-span-base trama-span-large trama-start-base trama-start-extra-large', '--trama-span-base: 2; --trama-span-large: 1; --trama-start-base: 2; --trama-start-extra-large: 3',
     ],
-    // With no columns(): as many as items from Screen::Medium.
+    // With no columns(): one column, as a grid of CSS with no template.
     'no columns' => [
-        static fn ($block) => $block->grid([$block->table(CustomerTable::class)->span(2, from: Screen::Medium), $block->table(EventTable::class)]),
-        'trama-grid trama-grid-medium', '--trama-grid-medium: 2', 'trama-grid-item trama-span-medium', '--trama-span-medium: 2',
+        static fn ($block) => $block->grid([$block->table(CustomerTable::class), $block->table(EventTable::class)]),
+        'trama-grid', '', 'trama-grid-item', '',
     ],
 ]);
 
@@ -216,7 +216,7 @@ it('refuses a grid that makes no sense, naming the page', function (Closure $blo
     'no block' => [static fn ($block): array => [$block->grid([])], 'The page [{page}] has a grid with no block. A grid places at least one block.'],
     'no column' => [static fn ($block): array => [$block->grid([$block->table(CustomerTable::class)])->columns(0, from: Screen::Small)], 'The page [{page}] has a grid of 0 columns. A grid has at least one column: ->columns(3, from: Screen::Medium).'],
     'a span wider than the grid ever is' => [static fn ($block): array => [$block->grid([$block->table(CustomerTable::class)->span(4, from: Screen::Large), $block->table(EventTable::class)])->columns(2, from: Screen::Small)->columns(3, from: Screen::Large)], 'The page [{page}] has a block of a grid that takes 4 columns, and the grid has at most 3. A block takes from 1 column to the most the grid has: write ->span(3) or fewer, or give the grid more columns.'],
-    'a span of no column' => [static fn ($block): array => [$block->grid([$block->table(CustomerTable::class)->span(0)])], 'The page [{page}] has a block of a grid that takes 0 columns, and the grid has at most 1. A block takes from 1 column to the most the grid has: write ->span(1) or fewer, or give the grid more columns.'],
+    'a span of no column' => [static fn ($block): array => [$block->grid([$block->table(CustomerTable::class)->span(0)])->columns(1, from: Screen::Medium)], 'The page [{page}] has a block of a grid that takes 0 columns, and the grid has at most 1. A block takes from 1 column to the most the grid has: write ->span(1) or fewer, or give the grid more columns.'],
     'a start past the grid' => [static fn ($block): array => [$block->grid([$block->table(CustomerTable::class)->start(5)])->columns(4, from: Screen::Medium)], 'The page [{page}] has a block of a grid that begins at the column 5, and the grid has at most 4. A block begins at a column from 1 to the most the grid has.'],
 ]);
 

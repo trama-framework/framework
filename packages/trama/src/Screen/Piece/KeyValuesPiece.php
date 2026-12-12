@@ -7,14 +7,15 @@ namespace Trama\Screen\Piece;
 use LogicException;
 use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
-use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Part\DrawsItsLabel;
 use Trama\Screen\Part\Label;
 use Trama\Screen\Part\Labelled;
 use Trama\Screen\Service\Aligned;
 use Trama\Screen\Service\AlignsAcross;
+use Trama\Screen\Service\HasSize;
 use Trama\Screen\Service\StyleClasses;
+use Trama\Screen\Size;
 
 /**
  * Keys and values: a map, such as the headers or the metadata of a record,
@@ -28,10 +29,14 @@ final readonly class KeyValuesPiece implements Labelled
 {
     use AlignsAcross;
     use DrawsItsLabel;
+    use HasSize;
     use PlacedInAGrid;
 
     /** @var ByScreen<?HorizontalAlignment> where its lines stand across its room; null is the one it inherits */
     public ByScreen $horizontalAlignment;
+
+    /** @var ByScreen<?Size> the size of its letters, on every screen and from each screen written; null is the small letters of a map */
+    public ByScreen $size;
 
     /**
      * @param  ?array<array-key, scalar|null>  $entries
@@ -45,6 +50,9 @@ final readonly class KeyValuesPiece implements Labelled
         /** @var ByScreen<?HorizontalAlignment> $across */
         $across = new ByScreen(null);
         $this->horizontalAlignment = $across;
+        /** @var ByScreen<?Size> $size */
+        $size = new ByScreen(null);
+        $this->size = $size;
         if ($shown < 1) {
             throw new LogicException("Keys and values show at least 1 line, and were given {$shown}.");
         }
@@ -56,9 +64,9 @@ final readonly class KeyValuesPiece implements Labelled
             return '<span class="'.$this->labelledClasses().'">'.Missing::html().'</span>';
         }
 
-        $aligned = Aligned::classes($this->horizontalAlignment);
+        $classes = $this->ownClasses();
 
-        return $aligned === '' ? $this->entriesHtml() : '<div class="'.$aligned.'">'.$this->entriesHtml().'</div>';
+        return $classes === '' ? $this->entriesHtml() : '<div class="'.$classes.'">'.$this->entriesHtml().'</div>';
     }
 
     /** The lines of the map, and how many more it has. */
@@ -94,7 +102,15 @@ final readonly class KeyValuesPiece implements Labelled
     public function labelledClasses(): string
     {
         // A missing map is muted: the dash says nothing.
-        return trim(($this->isMissing() ? StyleClasses::color(Color::Muted) : '').' '.Aligned::classes($this->horizontalAlignment));
+        return trim(($this->isMissing() ? Missing::mutedClasses() : '').' '.$this->ownClasses());
+    }
+
+    /** Its alignment and its size: a size makes the letters of the map the ones of that size. */
+    private function ownClasses(): string
+    {
+        $size = StyleClasses::size($this->size);
+
+        return trim(Aligned::classes($this->horizontalAlignment).($size === '' ? '' : ' trama-sized '.$size));
     }
 
     private function isMissing(): bool

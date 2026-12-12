@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Form;
 
-use Trama\Screen\Icon\Icon;
+use Closure;
+use Trama\Screen\Part\AffixStyle;
 use Trama\Screen\Part\HasLabel;
+use Trama\Screen\Part\HintStyle;
 use Trama\Screen\Part\Label;
+use Trama\Screen\Part\Styled;
 
 /**
  * One field of a form.
@@ -27,15 +30,15 @@ abstract class Field
 
     private ?string $hint = null;
 
-    private ?string $prefix = null;
+    private HintStyle $hintStyle;
 
-    private ?string $suffix = null;
+    /** @var array<string, AffixStyle> what stands inside the box, by the name of its position */
+    private array $affixes = [];
 
-    private ?Icon $prefixIcon = null;
-
-    private ?Icon $suffixIcon = null;
-
-    final public function __construct(public readonly string $name) {}
+    final public function __construct(public readonly string $name)
+    {
+        $this->hintStyle = new HintStyle;
+    }
 
     /**
      * The Blade view that draws the field. It receives one variable, $data.
@@ -62,35 +65,30 @@ abstract class Field
     /**
      * A short text that explains the field: an (i) next to its label, with
      * the text in a tooltip. What Trama has to say of the field goes in the
-     * same tooltip, under it.
+     * same tooltip, under it. When written, a function receives the style of
+     * the hint and answers it changed: an option of the field is chained, an
+     * option of a part is reached through the function of that part.
+     *
+     * @param  ?Closure(HintStyle): HintStyle  $style
      */
-    public function hint(string $text): static
+    public function hint(string $text, ?Closure $style = null): static
     {
-        return clone ($this, ['hint' => $text]);
+        return clone ($this, ['hint' => $text, 'hintStyle' => Styled::by($style, new HintStyle, 'hint()')]);
     }
 
-    /** A short text inside the box, before the value. It is only read: nothing happens on a click. */
-    public function prefix(string $text): static
+    /**
+     * What stands inside the box, before the value or after it: a short
+     * text, an icon, or both, as the function says, which receives the style
+     * of the affix and answers it changed:
+     * fn (AffixStyle $affix) => $affix->text('R$') or ->icon(Icon::Envelope).
+     * Two affixes are two calls. It is only seen: nothing happens on a click.
+     * A field with no box of a text, or none they fit in, refuses it.
+     *
+     * @param  Closure(AffixStyle): AffixStyle  $style
+     */
+    public function affix(AffixPosition $position, Closure $style): static
     {
-        return clone ($this, ['prefix' => $text]);
-    }
-
-    /** A short text inside the box, after the value. It is only read: nothing happens on a click. */
-    public function suffix(string $text): static
-    {
-        return clone ($this, ['suffix' => $text]);
-    }
-
-    /** An icon inside the box, before the value. It is only seen: nothing happens on a click. */
-    public function prefixIcon(Icon $icon): static
-    {
-        return clone ($this, ['prefixIcon' => $icon]);
-    }
-
-    /** An icon inside the box, after the value. It is only seen: nothing happens on a click. */
-    public function suffixIcon(Icon $icon): static
-    {
-        return clone ($this, ['suffixIcon' => $icon]);
+        return clone ($this, ['affixes' => [...$this->affixes, $position->name => Styled::by($style, new AffixStyle, 'affix()')]]);
     }
 
     /**
@@ -104,27 +102,23 @@ abstract class Field
     }
 
     /**
-     * What stands inside the box before the value: a text, an icon, or nothing.
+     * The classes of the text of the hint, on each screen.
      *
      * @internal
-     *
-     * @return array{text: ?string, icon: ?Icon}
      */
-    final public function resolvedPrefix(): array
+    final public function hintClasses(): string
     {
-        return ['text' => $this->prefix, 'icon' => $this->prefixIcon];
+        return $this->hintStyle->textClasses();
     }
 
     /**
-     * What stands inside the box after the value: a text, an icon, or nothing.
+     * What stands inside the box at that position, or null for nothing.
      *
      * @internal
-     *
-     * @return array{text: ?string, icon: ?Icon}
      */
-    final public function resolvedSuffix(): array
+    final public function affixAt(AffixPosition $position): ?AffixStyle
     {
-        return ['text' => $this->suffix, 'icon' => $this->suffixIcon];
+        return $this->affixes[$position->name] ?? null;
     }
 
     /**

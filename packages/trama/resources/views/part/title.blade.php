@@ -8,12 +8,12 @@
 --}}
 <{{ $tag }} class="{{ $class }}">
     @if ($title->icon === '' && $title->description === null)
-        <h2 class="{{ $class }}-heading">{{ $title->text }}</h2>
+        <h2 class="{{ $class }}-heading{{ $title->classes === '' ? '' : ' '.$title->classes }}">{{ $title->text }}</h2>
     @else
         <div class="trama-title">
             {!! $title->icon !!}
             <div class="trama-title-text">
-                <h2 class="{{ $class }}-heading">{{ $title->text }}</h2>
+                <h2 class="{{ $class }}-heading{{ $title->classes === '' ? '' : ' '.$title->classes }}">{{ $title->text }}</h2>
                 @if ($title->description !== null)
                     <p class="trama-title-description">{{ $title->description }}</p>
                 @endif

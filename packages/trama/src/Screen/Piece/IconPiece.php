@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace Trama\Screen\Piece;
 
 use Trama\Screen\Block\PlacedInAGrid;
+use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
-use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSet;
-use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Part\DrawsItsLabel;
+use Trama\Screen\Part\IconPart;
+use Trama\Screen\Part\IconStyle;
 use Trama\Screen\Part\Label;
 use Trama\Screen\Part\Labelled;
 use Trama\Screen\Service\HasColor;
-use Trama\Screen\Service\StyleClasses;
+use Trama\Screen\Service\HasSize;
+use Trama\Screen\Size;
 
 /**
  * An icon, at the size of the text. It is decoration, unless it has a label:
@@ -24,19 +26,40 @@ final readonly class IconPiece implements Labelled
 {
     use DrawsItsLabel;
     use HasColor;
+    use HasSize;
     use PlacedInAGrid;
+
+    /** @var ByScreen<?Color> its colour, on every screen and from each screen written; null is the one of what holds it */
+    public ByScreen $color;
+
+    /** @var ByScreen<?Size> its size, on every screen and from each screen written; null is the one of its place */
+    public ByScreen $size;
 
     public function __construct(
         public IconSet $icon,
-        public ?Color $color = null,
         public ?Label $label = null,
-    ) {}
+    ) {
+        /** @var ByScreen<?Color> $color */
+        $color = new ByScreen(null);
+        /** @var ByScreen<?Size> $size */
+        $size = new ByScreen(null);
+        $this->color = $color;
+        $this->size = $size;
+    }
+
+    /**
+     * The icon, at the size of its place unless it says its own, in its
+     * colour or in the one of what holds it.
+     *
+     * @internal
+     */
+    public function drawAt(Size $placeSize, string $class = 'trama-piece-glyph'): string
+    {
+        return new IconPart($this->icon, new IconStyle($this->color, $this->size))->html($placeSize, $class);
+    }
 
     public function drawn(): string
     {
-        $icon = new IconRenderer()->render($this->icon, IconSize::Small, 'trama-piece-glyph')->toHtml();
-
-        // The icon takes the colour of what holds it: of the place, or of the colour given.
-        return $this->color === null ? $icon : '<span class="'.StyleClasses::color($this->color).'">'.$icon.'</span>';
+        return $this->drawAt(Size::Small);
     }
 }

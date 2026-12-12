@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Service;
 
+use Trama\Screen\Badge;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
@@ -31,16 +32,91 @@ final readonly class StyleClasses
         return $size->classes(static fn (?Size $value): string => $value === null ? '' : 'trama-display-size-'.$value->key());
     }
 
-    /** The colour of a text, a value or an icon; none for the colour of the place. */
-    public static function color(?Color $color): string
+    /**
+     * The colour of a text, a label, a column or an icon: none for the colour of its place, and one from each screen written.
+     *
+     * @param  ByScreen<?Color>|ByScreen<Color>  $color
+     */
+    public static function color(ByScreen $color): string
     {
-        return $color === null ? '' : Tint::classOf($color);
+        return $color->classes(static fn (?Color $value): string => $value === null ? '' : Tint::classOf($value));
     }
 
-    /** The weight of a text or a value; none for the weight of the place. */
-    public static function weight(?Weight $weight): string
+    /**
+     * The weight of a text or a label: none for the weight of its place, and one from each screen written.
+     *
+     * @param  ByScreen<?Weight>  $weight
+     */
+    public static function weight(ByScreen $weight): string
     {
-        return $weight === null ? '' : 'trama-display-weight-'.$weight->key();
+        return $weight->classes(static fn (?Weight $value): string => $value === null ? '' : 'trama-display-weight-'.$value->key());
+    }
+
+    /**
+     * The size of an icon: none for the one of its place, and one from each screen written.
+     *
+     * @param  ByScreen<?Size>  $size
+     */
+    public static function iconSize(ByScreen $size): string
+    {
+        return $size->classes(static fn (?Size $value): string => $value === null ? '' : 'trama-icon-size-'.$value->key());
+    }
+
+    /**
+     * The colour of a badge, on every screen and from each screen written.
+     *
+     * @param  ByScreen<Color>  $color
+     */
+    public static function badge(ByScreen $color): string
+    {
+        return 'trama-badge '.$color->classes(static fn (Color $value): string => substr(Badge::classOf($value), strlen('trama-badge ')));
+    }
+
+    /**
+     * Whether a text breaks in lines instead of staying on one: none for one line, and one from each screen written.
+     *
+     * @param  ByScreen<bool>  $wraps
+     */
+    public static function wrap(ByScreen $wraps): string
+    {
+        return $wraps->classes(static fn (bool $value): string => $value ? 'trama-wrap' : '');
+    }
+
+    /**
+     * Whether something is hidden, read by a screen reader alone: none for seen, and one from each screen written.
+     *
+     * @param  ByScreen<bool>  $hidden
+     */
+    public static function hidden(ByScreen $hidden): string
+    {
+        return $hidden->classes(static fn (bool $value, bool $atAScreen): string => $value ? ($atAScreen ? 'trama-hidden' : 'fi-sr-only') : '');
+    }
+
+    /**
+     * Whether a label stands below what it names: none for above, and one from each screen written.
+     *
+     * @param  ByScreen<bool>  $below
+     */
+    public static function below(ByScreen $below): string
+    {
+        return $below->classes(static fn (bool $value): string => $value ? 'trama-label-below' : '');
+    }
+
+    /**
+     * The classes and the style of a text in so many lines at most: on every screen and from each screen written.
+     *
+     * @param  ByScreen<?int>  $lines
+     * @return array{string, string}
+     */
+    public static function lineClamp(ByScreen $lines): array
+    {
+        $style = [];
+
+        foreach ($lines->written() as $key => $count) {
+            $style[] = '--trama-line-clamp'.($key === 'base' ? '' : '-'.$key).': '.$count;
+        }
+
+        return [$lines->classes(static fn (?int $value): string => $value === null ? '' : 'trama-line-clamp'), implode('; ', $style)];
     }
 
     /**
@@ -54,7 +130,7 @@ final readonly class StyleClasses
     }
 
     /**
-     * Where what a component holds stands in its height: none at the top on every screen, and one from each screen written.
+     * Where what a component holds stands in its height, or whether it stretches: none at the top on every screen, and one from each screen written.
      *
      * @param  ByScreen<VerticalAlignment>  $alignment
      */

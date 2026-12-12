@@ -6,7 +6,6 @@ namespace Trama\Screen\Piece;
 
 use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
-use Trama\Screen\Color;
 use Trama\Screen\Display\CodeHighlighter;
 use Trama\Screen\Grammar;
 use Trama\Screen\HorizontalAlignment;
@@ -78,7 +77,7 @@ final readonly class CodePiece implements Labelled
         // Missing code is muted: the dash says nothing.
         return implode(' ', array_filter([
             StyleClasses::size($this->size),
-            Missing::is($this->code) ? StyleClasses::color(Color::Muted) : '',
+            Missing::is($this->code) ? Missing::mutedClasses() : '',
             Aligned::classes($this->horizontalAlignment),
         ], static fn (string $class): bool => $class !== ''));
     }

@@ -34,7 +34,7 @@ final class GridStory extends Story
 
     public function description(): string
     {
-        return 'A grid places the blocks of a page, and the pieces of a display: columns() says how many columns it has from a screen up, and each item how many it takes with span() and where it begins with start(); spanFull() takes the whole row. Without columns(), as many equal columns as items from Screen::Medium. Under the narrowest screen written, everything stacks in the written order. How things look may change with the screen too: size(), spacing() and horizontalAlignment() take from: Screen. A grid that stretch()es gives each item the height of the tallest of its row; stack() puts blocks one under the other as one item. A section groups blocks in a box, with a head when it has a title. They nest.';
+        return 'A grid places the blocks of a page, and the pieces of a display: columns() says how many columns it has from a screen up, and each item how many it takes with span() and where it begins with start(); spanFull() takes the whole row. Without columns(), one column, as a grid of CSS. Under the narrowest screen written, everything stacks in the written order. How things look may change with the screen too: size(), spacing() and horizontalAlignment() take from: Screen. A grid stretched, verticalAlignment(VerticalAlignment::Stretch), gives each item the height of the tallest of its row; stack() puts blocks one under the other as one item. A section groups blocks in a box, with a head when it has a title. They nest.';
     }
 
     public function cases(): array
@@ -44,7 +44,7 @@ final class GridStory extends Story
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('12')->size(Size::ExtraLarge)->label('Open')]),
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('4')->size(Size::ExtraLarge)->color(Color::Info)->label('In review')]),
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('2')->size(Size::ExtraLarge)->color(Color::Danger)->label('Overdue')]),
-            ])),
+            ])->columns(3, from: Screen::Medium)),
             StoryCase::layout('Spans: an item two columns wide in a grid of three', fn () => $this->block->grid([
                 $this->block->display(fn (DisplayFactory $display): array => [
                     $display->text('#1042')->size(Size::Large)->weight(Weight::Bold)->label('Order'),
@@ -91,12 +91,12 @@ final class GridStory extends Story
                     $this->block->display(fn (DisplayFactory $display): array => [$display->text('12')->size(Size::ExtraLarge)->label('Open', fn (LabelStyle $label) => $label->below())]),
                     $this->block->display(fn (DisplayFactory $display): array => [$display->text('2')->size(Size::ExtraLarge)->color(Color::Danger)->label('Overdue', fn (LabelStyle $label) => $label->below())]),
                 ])->span(2, from: Screen::Medium),
-            ])->columns(3, from: Screen::Medium)->stretch()),
+            ])->columns(3, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch)),
             // The same source and the same id are the same reference: the record is read once for both.
             StoryCase::layout('Two displays of one record: a reference, read once for both', fn () => $this->block->grid([
                 $this->block->display(fn (DisplayFactory $display, ?Model $city): array => [$display->text($city instanceof GalleryCity ? $city->name : null)->size(Size::Large)->label('City')])->record($this->block->record(GalleryCitySource::class, 'lisbon')),
                 $this->block->display(fn (DisplayFactory $display, ?Model $city): array => [$display->text($city?->id)->label('In an address')])->record($this->block->record(GalleryCitySource::class, 'lisbon')),
-            ])),
+            ])->columns(2, from: Screen::Medium)),
             StoryCase::layout('A section', fn () => $this->block->section([
                 $this->block->display(fn (DisplayFactory $display): array => [
                     $display->text('Team')->color(Color::Primary)->label('Plan'),
@@ -145,7 +145,7 @@ final class GridStory extends Story
                         $display->text('9 Dec 2026')->label('Arrives'),
                     ]),
                 ])->title('Shipping'),
-            ])->stretch()),
+            ])->columns(2, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch)),
             StoryCase::layout('Where a stretched section places what it holds: at the top, in the middle, at the bottom', fn () => $this->block->grid([
                 $this->block->section([
                     $this->block->display(fn (DisplayFactory $display): array => [$display->text('12')->size(Size::Large)->label('Open')]),
@@ -163,7 +163,7 @@ final class GridStory extends Story
                         $display->text('3')->label('Looms'),
                     ]),
                 ])->title('The tallest'),
-            ])->stretch()),
+            ])->columns(4, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch)),
         ];
     }
 }

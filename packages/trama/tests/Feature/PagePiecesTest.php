@@ -8,6 +8,7 @@ use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Icon\Icon;
 use Trama\Screen\Part\LabelStyle;
+use Trama\Screen\Screen;
 use Trama\Screen\Size;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
@@ -42,7 +43,7 @@ it('draws a text, an icon, an image and a list with the page, escaped, in the or
         $block->grid([
             $block->icon(Icon::Sparkles)->label('New', fn (LabelStyle $label) => $label->hide()),
             $block->image('https://pictures.example.com/acme.png', 'The logo of Acme')->size(Size::Small),
-        ]),
+        ])->columns(2, from: Screen::Medium),
         $block->table(CustomerTable::class),
     ]);
 

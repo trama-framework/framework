@@ -4,33 +4,18 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
-use Trama\Screen\Part\HasIcon;
-use Trama\Screen\Part\IconPart;
+use Trama\Screen\Part\Title;
 
 /**
- * What a table shows when it has no records: a title, and optionally a line
- * of description and an icon.
+ * What a table or a display shows when it has nothing to show: its title,
+ * the Title part of every component, with what its style says: an icon above
+ * it, a description under it, the size, colour, weight and alignment of its
+ * text. An option of a part is reached through the function of that part.
  */
-final class EmptyState
+final readonly class EmptyState
 {
-    use HasIcon;
-
-    /** @internal */
-    public private(set) ?string $description = null;
-
-    /** @internal */
-    public private(set) ?IconPart $icon = null;
-
     /**
-     * @internal A table builds its empty state with the empty state factory.
+     * @internal A table and a display build their empty state with the empty state factory.
      */
-    public function __construct(public readonly string $title) {}
-
-    /**
-     * One supporting line, under the title.
-     */
-    public function description(string $description): static
-    {
-        return clone ($this, ['description' => $description]);
-    }
+    public function __construct(public Title $title) {}
 }

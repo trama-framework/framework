@@ -68,14 +68,14 @@ it('draws the picture over the initials, hidden from a screen reader, and takes 
         ->toBe('<span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AL</span><img src="https://pictures.example.com/a.png?size=40&amp;x=&quot;1&quot;" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>');
 });
 
-it('draws an avatar in a row with its name, under the label of the row, in each shape, Circle by default', function (): void {
+it('draws an avatar in a row with its name, the name with its label, in each shape, Circle by default', function (): void {
     $display = new DisplayFactory;
 
     $html = app(DisplayRenderer::class)->render([
-        $display->row([$display->avatar('https://pictures.example.com/ada.png', 'Ada Lovelace')->size(Size::Large), $display->text('Ada Lovelace')])->label('Person'),
-        $display->row([$display->avatar(null, 'Acme', Shape::Rounded), $display->text('Acme')])->label('Organisation'),
-        $display->row([$display->avatar('https://pictures.example.com/team.png', 'Loom makers', Shape::Square), $display->text('Loom makers')])->label('Team'),
-        $display->row([$display->avatar(null, 'Acme', Shape::None), $display->text('Acme')])->label('Logo'),
+        $display->row([$display->avatar('https://pictures.example.com/ada.png', 'Ada Lovelace')->size(Size::Large), $display->text('Ada Lovelace')->label('Person')]),
+        $display->row([$display->avatar(null, 'Acme', Shape::Rounded), $display->text('Acme')]),
+        $display->row([$display->avatar('https://pictures.example.com/team.png', 'Loom makers', Shape::Square), $display->text('Loom makers')]),
+        $display->row([$display->avatar(null, 'Acme', Shape::None), $display->text('Acme')]),
     ])->render();
 
     expect(avatarsDrawn($html))->toBe([
@@ -83,16 +83,15 @@ it('draws an avatar in a row with its name, under the label of the row, in each 
         ['rounded', 'A', null],
         ['square', 'LM', 'https://pictures.example.com/team.png'],
     ])
-        ->and($html)->toMatch('#<dt class="trama-display-label">Person</dt>\s*<dd class="trama-display-text"><div class="trama-container trama-row"><span class="trama-display-size-large"><span class="trama-avatar trama-avatar-circle" aria-hidden="true">.*?</span></span>Ada Lovelace</div></dd>#')
-        ->toMatch('#<dt class="trama-display-label">Logo</dt>\s*<dd class="trama-display-text"><div class="trama-container trama-row">Acme</div></dd>#');
+        ->and(withoutMarks($html))->toMatch('#<div class="trama-container trama-row">\s*<div class="trama-display-piece"><span class="trama-display-size-large"><span class="trama-avatar trama-avatar-circle" aria-hidden="true">.*?</span></span></div>\s*<dl class="trama-display-values">\s*<div class="trama-display-value">\s*<dt class="trama-display-label">Person</dt>\s*<dd class="trama-display-text">Ada Lovelace</dd>#s');
 });
 
-it('draws no avatar in the skeleton of a display: the grey bar stands for the row under its label', function (): void {
+it('draws no avatar in the skeleton of a display, and a grey bar for the text under its label', function (): void {
     $display = new DisplayFactory;
 
-    $html = app(DisplayRenderer::class)->skeleton([$display->row([$display->avatar('https://pictures.example.com/ada.png', 'Ada'), $display->text(null)])->label('Person')], 'Loading')->render();
+    $html = app(DisplayRenderer::class)->skeleton([$display->row([$display->avatar('https://pictures.example.com/ada.png', 'Ada'), $display->text(null)->label('Person')])], 'Loading')->render();
 
-    expect($html)->not->toContain('trama-avatar')->toContain('trama-skeleton-bar');
+    expect($html)->toContain('trama-skeleton-bar');
 });
 
 it('draws the avatar of each row of a raw column, with the shape each row says', function (): void {

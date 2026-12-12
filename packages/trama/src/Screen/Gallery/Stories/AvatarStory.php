@@ -45,25 +45,25 @@ final class AvatarStory extends Story
     {
         return [
             StoryCase::display('Each shape, in a row with its name', fn () => [
-                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom'), $this->display->text('Acme Loom')])->gap(Size::Small)->label('Circle, the default'),
-                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom', Shape::Rounded), $this->display->text('Acme Loom')])->gap(Size::Small)->label('Rounded'),
-                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom', Shape::Square), $this->display->text('Acme Loom')])->gap(Size::Small)->label('Square'),
-                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom', Shape::None), $this->display->text('Acme Loom')])->gap(Size::Small)->label('None: as it came'),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom'), $this->display->text('Acme Loom')->label('Circle, the default')])->gap(Size::Small),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom', Shape::Rounded), $this->display->text('Acme Loom')->label('Rounded')])->gap(Size::Small),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom', Shape::Square), $this->display->text('Acme Loom')->label('Square')])->gap(Size::Small),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom', Shape::None), $this->display->text('Acme Loom')->label('None: as it came')])->gap(Size::Small),
             ]),
             StoryCase::display('No picture: the initials', fn () => [
-                $this->display->row([$this->display->avatar(null, 'Ada Lovelace'), $this->display->text('Ada Lovelace')])->gap(Size::Small)->label('Circle'),
-                $this->display->row([$this->display->avatar(null, 'Acme', Shape::Rounded), $this->display->text('Acme')])->gap(Size::Small)->label('Rounded'),
-                $this->display->row([$this->display->avatar(null, 'Loom Makers', Shape::Square), $this->display->text('Loom Makers')])->gap(Size::Small)->label('Square'),
-                $this->display->row([$this->display->avatar(null, 'Acme', Shape::None), $this->display->text('Acme')])->gap(Size::Small)->label('None: nothing'),
+                $this->display->row([$this->display->avatar(null, 'Ada Lovelace'), $this->display->text('Ada Lovelace')->label('Circle')])->gap(Size::Small),
+                $this->display->row([$this->display->avatar(null, 'Acme', Shape::Rounded), $this->display->text('Acme')->label('Rounded')])->gap(Size::Small),
+                $this->display->row([$this->display->avatar(null, 'Loom Makers', Shape::Square), $this->display->text('Loom Makers')->label('Square')])->gap(Size::Small),
+                $this->display->row([$this->display->avatar(null, 'Acme', Shape::None), $this->display->text('Acme')->label('None: nothing')])->gap(Size::Small),
             ]),
             StoryCase::display('A picture that does not load', fn () => [
-                $this->display->row([$this->display->avatar(self::BROKEN, 'Grace Hopper'), $this->display->text('Grace Hopper')])->gap(Size::Small)->label('The initials in its place'),
+                $this->display->row([$this->display->avatar(self::BROKEN, 'Grace Hopper'), $this->display->text('Grace Hopper')->label('The initials in its place')])->gap(Size::Small),
             ]),
             StoryCase::display('At the size of the text', fn () => [
-                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom')->size(Size::Small), $this->display->text('Acme Loom')->size(Size::Small)])->gap(Size::Small)->label('Small'),
-                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom'), $this->display->text('Acme Loom')])->gap(Size::Small)->label('Medium'),
-                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom')->size(Size::Large), $this->display->text('Acme Loom')->size(Size::Large)->weight(Weight::Bold)])->gap(Size::Small)->label('Large'),
-                $this->display->row([$this->display->avatar(null, 'Acme Loom')->size(Size::ExtraLarge), $this->display->text('Acme Loom')->size(Size::ExtraLarge)])->gap(Size::Small)->label('Extra large'),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom')->size(Size::Small), $this->display->text('Acme Loom')->size(Size::Small)->label('Small')])->gap(Size::Small),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom'), $this->display->text('Acme Loom')->label('Medium')])->gap(Size::Small),
+                $this->display->row([$this->display->avatar(self::PICTURE, 'Acme Loom')->size(Size::Large), $this->display->text('Acme Loom')->size(Size::Large)->weight(Weight::Bold)->label('Large')])->gap(Size::Small),
+                $this->display->row([$this->display->avatar(null, 'Acme Loom')->size(Size::ExtraLarge), $this->display->text('Acme Loom')->size(Size::ExtraLarge)->label('Extra large')])->gap(Size::Small),
             ]),
             StoryCase::table(
                 'In a raw column, its shape by row',

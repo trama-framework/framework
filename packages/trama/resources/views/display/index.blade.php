@@ -9,7 +9,7 @@
     @if ($data->loading !== null)
         <span class="fi-sr-only" role="status">{{ $data->loading }}</span>
     @endif
-    <div class="trama-display-content">
+    <div class="trama-display-content{{ $data->gap === '' ? '' : ' '.$data->gap }}">
         @include('trama::page.blocks', ['blocks' => $data->content])
     </div>
 </div>

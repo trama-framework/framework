@@ -217,7 +217,7 @@ it('draws the initials where a picture does not load, and keeps a picture that d
 
     expect($page->script(<<<'JS'
         (() => {
-            const broken = [...document.querySelectorAll('.trama-avatar')].filter((avatar) => avatar.parentElement.innerText.includes('Grace Hopper'))
+            const broken = [...document.querySelectorAll('.trama-avatar')].filter((avatar) => avatar.closest('.trama-container')?.innerText.includes('Grace Hopper'))
             const loaded = [...document.querySelectorAll('.trama-avatar img')].filter((picture) => picture.getAttribute('src').startsWith('data:'))
 
             return {
@@ -522,7 +522,7 @@ it('gives the items of a grid that stretches the height of the tallest, frames a
             ])->record(CustomerSource::class, '1')])->title('Tall')->span(3, from: Screen::Medium),
         ])->columns(4, from: Screen::Medium);
 
-        return [($stretch ? $columns->stretch() : $columns)->withPage()];
+        return [($stretch ? $columns->verticalAlignment(VerticalAlignment::Stretch) : $columns)->withPage()];
     });
 
     $page = openTheLayout('/layout/any');
@@ -549,9 +549,9 @@ it('places a long name beside its avatar in a row, never under it, the avatar at
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, Customer $customer): array => [
             $display->grid([
-                $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small)->label('Top'),
-                $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Center)->label('Center'),
-                $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Bottom)->label('Bottom'),
+                $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small),
+                $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Center),
+                $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Bottom),
             ])->columns(3),
         ])->record(CustomerSource::class, '1')->withPage(),
     ]);
@@ -577,11 +577,11 @@ it('places a long name beside its avatar in a row, never under it, the avatar at
     $page->assertNoJavaScriptErrors();
 });
 
-it('places a text and its label in the center of its room by its stack, an avatar with its text by its row, and each line of a text that breaks', function (): void {
+it('places a text and its label in the center of its room by its stack, and each line of a text that breaks', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, Customer $customer): array => [
             $display->grid([
-                $display->stack([$display->row([$display->avatar(null, 'Ada'), $display->text('Ada')])->gap(Size::Small)->horizontalAlignment(HorizontalAlignment::Center)->label('With its avatar')])->horizontalAlignment(HorizontalAlignment::Center),
+                $display->stack([$display->text('Ada')->label('A short text')])->horizontalAlignment(HorizontalAlignment::Center),
                 $display->stack([$display->text('The shuttle jams on a long thread when the loom runs for hours')->label('A text that breaks')])->horizontalAlignment(HorizontalAlignment::Center),
                 $display->stack([$display->text('Acme')->label('At the right')])->horizontalAlignment(HorizontalAlignment::Right),
             ])->columns(3),
@@ -595,7 +595,7 @@ it('places a text and its label in the center of its room by its stack, an avata
 
     $centered = static fn (array $box, array $room): bool => abs(($box[0] - $room[0]) - ($room[1] - $box[1])) < 2;
 
-    // The avatar and its text, as one, in the center; the label too.
+    // A short text in the center; the label too.
     expect($centered([$placed[0]['start'], $placed[0]['end']], $placed[0]['room']))->toBeTrue()
         ->and($centered($placed[0]['label'], $placed[0]['room']))->toBeTrue()
         // A text that breaks: more than one line, each in the center.

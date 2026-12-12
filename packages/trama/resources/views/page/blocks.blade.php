@@ -39,7 +39,7 @@
             @endif
 
             <div class="fi-section-content-ctn">
-                <div class="fi-section-content trama-section-content">
+                <div class="fi-section-content trama-section-content{{ $block->gap === '' ? '' : ' '.$block->gap }}">
                     @include('trama::page.blocks', ['blocks' => $block->blocks])
                 </div>
             </div>

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Gallery\Stories;
 
+use Trama\Screen\Form\AffixPosition;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Gallery\GalleryCitySource;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Icon\Icon;
+use Trama\Screen\Part\AffixStyle;
 
 /**
  * @internal
@@ -56,7 +58,7 @@ final class SelectStory extends Story
                 ])),
             StoryCase::field('With an icon before the value', fn () => $this->field->select('folder')
                 ->options(['inbox' => 'Inbox', 'archive' => 'Archive'])
-                ->prefixIcon(Icon::Folder)),
+                ->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->icon(Icon::Folder))),
         ];
     }
 

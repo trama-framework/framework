@@ -6,6 +6,7 @@ use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Part\LabelStyle;
+use Trama\Screen\Screen;
 use Trama\Screen\Size;
 
 /*
@@ -27,7 +28,7 @@ it('places the label under the piece, keeping it first for a screen reader, the 
 
 it('keeps the short dash of a missing text and the grey bar of a skeleton, the label under them', function (): void {
     $display = new DisplayFactory;
-    $grid = $display->grid([$display->text(null)->size(Size::ExtraLarge)->label('Open pull requests', fn (LabelStyle $label) => $label->below())]);
+    $grid = $display->grid([$display->text(null)->size(Size::ExtraLarge)->label('Open pull requests', fn (LabelStyle $label) => $label->below())])->columns(1, from: Screen::Medium);
 
     expect(app(DisplayRenderer::class)->render([$grid])->render())->toMatch('#trama-label-below">\s*<dt class="trama-display-label">Open pull requests</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-color-muted"><span aria-hidden="true">#')
         ->and(app(DisplayRenderer::class)->skeleton([$grid], 'Loading')->render())->toMatch('#trama-label-below">\s*<dt class="trama-display-label">Open pull requests</dt>\s*<dd[^>]*><span class="trama-skeleton-bar"#');

@@ -4,26 +4,21 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
+use Illuminate\Contracts\Support\Htmlable;
+
 /**
  * What the view of one cell of a text column receives.
  */
 final readonly class TextCellViewData
 {
-    /** What $badge says of a column with a badge whose value is missing: a short dash takes its place. */
-    public const string MISSING = 'missing';
-
     /**
-     * @param  ?string  $badge  the classes of the badge the text is drawn in, MISSING for a missing value of a column with a badge, or null for a text drawn plain
-     * @param  bool  $wraps  whether the text breaks in lines instead of staying on one
-     * @param  bool  $missing  whether the text, formatted by the project, is missing: a short dash takes its place
-     * @param  ?string  $color  the class of the colour of the text, or null for the colour of the table
+     * @param  string  $classes  the classes of the text: whether it breaks in lines, its colour, on each screen
+     * @param  ?Htmlable  $content  what is drawn in the place of the text, drawn already: its badge, or the short dash of a missing one; null for the text
      */
     public function __construct(
         public string $text,
-        public ?string $badge = null,
-        public bool $wraps = false,
-        public bool $missing = false,
-        public ?string $color = null,
+        public string $classes = '',
+        public ?Htmlable $content = null,
     ) {}
 
 }

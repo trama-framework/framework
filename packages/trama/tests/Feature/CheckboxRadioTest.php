@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Trama\Screen\Form\AffixPosition;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Icon\Icon;
+use Trama\Screen\Part\AffixStyle;
 
 /*
  * A checkbox, a yes or no, and a radio, one choice of a short list in sight.
@@ -53,9 +55,9 @@ it('refuses a prefix or a suffix on a field that does not draw them, naming it a
     expect(fn () => app(FieldRenderer::class)->render($field(new FieldFactory), null, [], 'formData.value'))
         ->toThrow(LogicException::class, "The field [value], at [formData.value], has a prefix or a suffix, which a {$kind} does not draw. A prefix and a suffix stand inside the box of a text field or of a select; say it in the label or in hint() instead.");
 })->with([
-    'a checkbox' => [fn (FieldFactory $field) => $field->checkbox('value')->prefix('R$'), 'checkbox'],
-    'a radio' => [fn (FieldFactory $field) => $field->radio('value')->options(['a' => 'A'])->suffix('%'), 'radio'],
-    'a text area' => [fn (FieldFactory $field) => $field->textarea('value')->prefixIcon(Icon::User), 'text area'],
-    'a colour' => [fn (FieldFactory $field) => $field->color('value')->suffixIcon(Icon::User), 'color'],
-    'a slider' => [fn (FieldFactory $field) => $field->slider('value')->suffix('%'), 'slider'],
+    'a checkbox' => [fn (FieldFactory $field) => $field->checkbox('value')->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->text('R$')), 'checkbox'],
+    'a radio' => [fn (FieldFactory $field) => $field->radio('value')->options(['a' => 'A'])->affix(AffixPosition::Suffix, fn (AffixStyle $affix) => $affix->text('%')), 'radio'],
+    'a text area' => [fn (FieldFactory $field) => $field->textarea('value')->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->icon(Icon::User)), 'text area'],
+    'a colour' => [fn (FieldFactory $field) => $field->color('value')->affix(AffixPosition::Suffix, fn (AffixStyle $affix) => $affix->icon(Icon::User)), 'color'],
+    'a slider' => [fn (FieldFactory $field) => $field->slider('value')->affix(AffixPosition::Suffix, fn (AffixStyle $affix) => $affix->text('%')), 'slider'],
 ]);

@@ -94,7 +94,7 @@
                             <div class="fi-ta-empty-state-icon-bg">{{ $data->emptyState->icon }}</div>
                         @endif
 
-                        <h3 class="fi-ta-empty-state-heading">{{ $data->emptyState->title }}</h3>
+                        <h3 class="fi-ta-empty-state-heading{{ $data->emptyState->titleClasses === '' ? '' : ' '.$data->emptyState->titleClasses }}">{{ $data->emptyState->title }}</h3>
 
                         @if ($data->emptyState->description !== null)
                             <p class="fi-ta-empty-state-description">{{ $data->emptyState->description }}</p>

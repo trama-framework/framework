@@ -8,6 +8,8 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Screen\ByScreen;
+use Trama\Screen\Color;
+use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Page\BlockViewData;
 use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
@@ -16,8 +18,12 @@ use Trama\Screen\Part\HasTitle;
 use Trama\Screen\Part\Title;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Service\AlignsInHeight;
+use Trama\Screen\Service\HasGap;
 use Trama\Screen\Service\StyleClasses;
+use Trama\Screen\Service\StylesText;
+use Trama\Screen\Size;
 use Trama\Screen\VerticalAlignment;
+use Trama\Screen\Weight;
 
 /**
  * Items in a box, one under the other: blocks on a page, pieces in a display
@@ -26,10 +32,27 @@ use Trama\Screen\VerticalAlignment;
 final readonly class SectionBlock extends Block implements Piece
 {
     use AlignsInHeight;
+    use HasGap;
     use HasTitle;
+    use StylesText;
 
     /** @var ByScreen<VerticalAlignment> where what it holds stands in the height it has left */
     public ByScreen $verticalAlignment;
+
+    /** @var ByScreen<?Size> the space between what it holds; null is its own */
+    public ByScreen $gap;
+
+    /** @var ByScreen<?Size> the size of the text of what it holds, which inherits it; null is the one of its place */
+    public ByScreen $size;
+
+    /** @var ByScreen<?Color> the colour of the text of what it holds, which inherits it; null is the one of its place */
+    public ByScreen $color;
+
+    /** @var ByScreen<?Weight> the weight of the text of what it holds, which inherits it; null is the one of its place */
+    public ByScreen $weight;
+
+    /** @var ByScreen<?HorizontalAlignment> the alignment of the text of what it holds, which inherits it; null is the one of its place */
+    public ByScreen $horizontalAlignment;
 
     /**
      * @internal A project builds a section with the factory of its place: section().
@@ -48,6 +71,21 @@ final readonly class SectionBlock extends Block implements Piece
         /** @var ByScreen<VerticalAlignment> $alignment */
         $alignment = new ByScreen(VerticalAlignment::Top);
         $this->verticalAlignment = $alignment;
+        /** @var ByScreen<?Size> $gap */
+        $gap = new ByScreen(null);
+        $this->gap = $gap;
+        /** @var ByScreen<?Size> $textSize */
+        $textSize = new ByScreen(null);
+        /** @var ByScreen<?Color> $textColor */
+        $textColor = new ByScreen(null);
+        /** @var ByScreen<?Weight> $textWeight */
+        $textWeight = new ByScreen(null);
+        $this->size = $textSize;
+        $this->color = $textColor;
+        $this->weight = $textWeight;
+        /** @var ByScreen<?HorizontalAlignment> $across */
+        $across = new ByScreen(null);
+        $this->horizontalAlignment = $across;
     }
 
     /**
@@ -77,7 +115,7 @@ final readonly class SectionBlock extends Block implements Piece
     public function viewData(array $drawn): SectionViewData
     {
         /** @var list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable> $drawn */
-        return new SectionViewData($this->title?->viewData(), $drawn, $this->isFlush, StyleClasses::verticalAlignment($this->verticalAlignment));
+        return new SectionViewData($this->title?->viewData(), $drawn, $this->isFlush, StyleClasses::verticalAlignment($this->verticalAlignment), trim(StyleClasses::gap($this->gap).' '.$this->textClasses()));
     }
 
     /**

@@ -6,9 +6,9 @@ namespace Trama\Screen\Form;
 
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
-use Trama\Screen\Icon\Icon;
-use Trama\Screen\Icon\IconRenderer;
-use Trama\Screen\Icon\IconSize;
+use Trama\Screen\Part\AffixStyle;
+use Trama\Screen\Service\StyleClasses;
+use Trama\Screen\Size;
 
 /**
  * Draws what stands inside the box of a field before and after its value: a
@@ -18,26 +18,26 @@ use Trama\Screen\Icon\IconSize;
  */
 final readonly class FieldAffixes
 {
-    public function __construct(private IconRenderer $icons) {}
-
     /**
      * @param  Field<object>  $field
      * @return array{?Htmlable, ?Htmlable} before the value, and after it
      */
     public function of(Field $field): array
     {
-        return [$this->drawn($field->resolvedPrefix()), $this->drawn($field->resolvedSuffix())];
+        return [$this->drawn($field->affixAt(AffixPosition::Prefix)), $this->drawn($field->affixAt(AffixPosition::Suffix))];
     }
 
-    /**
-     * @param  array{text: ?string, icon: ?Icon}  $affix
-     */
-    private function drawn(array $affix): ?Htmlable
+    /** An affix: its icon, then its text, in its colour and its size. */
+    private function drawn(?AffixStyle $affix): ?Htmlable
     {
-        if ($affix['icon'] !== null) {
-            return new HtmlString('<span class="trama-affix-icon" aria-hidden="true">'.$this->icons->render($affix['icon'], IconSize::Small)->toHtml().'</span>');
+        if ($affix === null || ($affix->icon === null && $affix->text === null)) {
+            return null;
         }
 
-        return $affix['text'] === null ? null : new HtmlString(e($affix['text']));
+        $icon = $affix->icon === null ? '' : '<span class="trama-affix-icon" aria-hidden="true">'.$affix->icon->html(Size::Small).'</span>';
+        $drawn = $icon.($affix->text === null ? '' : e($affix->text));
+        $classes = trim(StyleClasses::color($affix->color).' '.StyleClasses::size($affix->size));
+
+        return new HtmlString($classes === '' ? $drawn : '<span class="'.$classes.'">'.$drawn.'</span>');
     }
 }

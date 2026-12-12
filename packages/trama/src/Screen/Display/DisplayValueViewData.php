@@ -16,14 +16,14 @@ final readonly class DisplayValueViewData
     /**
      * @param  Htmlable  $label  its label, its icon and its text, escaped
      * @param  string  $labelClasses  the classes of the label: its size, colour, weight, alignment, and whether it is seen
-     * @param  bool  $below  whether the label stands under the piece, and not above it
+     * @param  string  $below  the classes of whether the label stands under the piece, on each screen; empty for above it
      * @param  string  $classes  the classes of what the piece draws: its size, colour and weight
      * @param  Htmlable  $content  what the piece draws, drawn already
      */
     public function __construct(
         public Htmlable $label,
         public string $labelClasses,
-        public bool $below,
+        public string $below,
         public string $classes,
         public Htmlable $content,
     ) {}

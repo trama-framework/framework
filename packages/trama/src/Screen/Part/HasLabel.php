@@ -9,6 +9,8 @@ use Closure;
 /**
  * The label of a component: of a piece, of a column (its header), of a
  * field. The component keeps it in its property $label, null for none.
+ * An option of the component in hand is chained on it; an option of a part
+ * is reached through the function of that part.
  */
 trait HasLabel
 {

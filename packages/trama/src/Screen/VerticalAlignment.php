@@ -17,4 +17,11 @@ enum VerticalAlignment
     case Center;
 
     case Bottom;
+
+    /**
+     * As tall as the height it has: each item of a grid or of a row the height
+     * of the tallest of its row, what a section or a display holds the whole
+     * height left. What grows is what has a frame.
+     */
+    case Stretch;
 }

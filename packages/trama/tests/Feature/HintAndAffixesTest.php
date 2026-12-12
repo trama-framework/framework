@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use Trama\Data\SortDirection;
+use Trama\Screen\Form\AffixPosition;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Icon\Icon;
+use Trama\Screen\Part\AffixStyle;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Table\ServerCall;
@@ -44,8 +46,8 @@ it('puts what Trama says of a select under the hint of the project, in one toolt
 it('draws a prefix and a suffix inside the box of a text and of a select, a text or an icon', function (): void {
     $field = new FieldFactory;
 
-    $text = app(FieldRenderer::class)->render($field->text('price')->prefix('R$')->suffix('/mês'), '', [], 'formData.price')->render();
-    $select = app(FieldRenderer::class)->render($field->select('folder')->options(['a' => 'A'])->prefixIcon(Icon::Folder), 'a', [], 'formData.folder')->render();
+    $text = app(FieldRenderer::class)->render($field->text('price')->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->text('R$'))->affix(AffixPosition::Suffix, fn (AffixStyle $affix) => $affix->text('/mês')), '', [], 'formData.price')->render();
+    $select = app(FieldRenderer::class)->render($field->select('folder')->options(['a' => 'A'])->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->icon(Icon::Folder)), 'a', [], 'formData.folder')->render();
 
     expect($text)->toMatch('#<div[^>]*class="fi-input-wrp-prefix[^"]*"[^>]*>.*?R\$#s')
         ->toMatch('#class="fi-input-wrp-suffix[^"]*".*?/mês#s')

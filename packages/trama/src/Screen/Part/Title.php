@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Part;
 
 use Closure;
-use Trama\Screen\Icon\IconSize;
+use Trama\Screen\Size;
 
 /**
  * The title of a component: a text in its head, with its style.
@@ -37,6 +37,6 @@ final readonly class Title
      */
     public function viewData(): TitleViewData
     {
-        return new TitleViewData($this->text, $this->style->icon?->html(IconSize::Medium, 'trama-title-icon') ?? '', $this->style->description);
+        return new TitleViewData($this->text, $this->style->icon?->html(Size::Medium, 'trama-title-icon') ?? '', $this->style->description, $this->style->textClasses());
     }
 }

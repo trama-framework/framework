@@ -118,7 +118,7 @@ it('refuses a function that answers something that is not an array', function ()
 it('draws the short dash for a cell with no piece', function (): void {
     $html = drawnWithPieces([(new ColumnFactory)->raw('labels', fn (CellFactory $cell): array => [])], [['id' => 1]]);
 
-    expect($html)->toContain('<span class="trama-badge-missing" aria-hidden="true">')
+    expect($html)->toContain('<span class="trama-display-color-muted"><span aria-hidden="true">-</span><span class="fi-sr-only">None</span></span>')
         ->not->toContain('trama-raw');
 });
 

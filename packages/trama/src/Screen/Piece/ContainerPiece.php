@@ -8,17 +8,17 @@ use Illuminate\Contracts\Support\Htmlable;
 use LogicException;
 use Trama\Screen\Block\Block;
 use Trama\Screen\ByScreen;
+use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
-use Trama\Screen\Part\DrawsItsLabel;
-use Trama\Screen\Part\Label;
-use Trama\Screen\Part\Labelled;
 use Trama\Screen\Screen;
-use Trama\Screen\Service\AlignsAcross;
 use Trama\Screen\Service\AlignsInHeight;
 use Trama\Screen\Service\HasGap;
 use Trama\Screen\Service\StyleClasses;
+use Trama\Screen\Service\StylesText;
+use Trama\Screen\Service\Wraps;
 use Trama\Screen\Size;
 use Trama\Screen\VerticalAlignment;
+use Trama\Screen\Weight;
 
 /**
  * Items side by side, a row, or one under the other, a stack, with no box
@@ -33,15 +33,15 @@ use Trama\Screen\VerticalAlignment;
  * items with one another, in a stack it places them in the height left.
  * gap() is the space between the items.
  *
- * In a grid that stretch()es, a stack is as tall as the tallest of its row,
+ * In a grid that stretches, a stack is as tall as the tallest of its row,
  * and each block in it shares that height.
  */
-final readonly class ContainerPiece extends Block implements Labelled
+final readonly class ContainerPiece extends Block implements Piece
 {
-    use AlignsAcross;
     use AlignsInHeight;
-    use DrawsItsLabel;
     use HasGap;
+    use StylesText;
+    use Wraps;
 
     /** @var ByScreen<?HorizontalAlignment> where the group stands across its room, and the alignment of its text */
     public ByScreen $horizontalAlignment;
@@ -51,6 +51,18 @@ final readonly class ContainerPiece extends Block implements Labelled
 
     /** @var ByScreen<?Size> the space between the items; null is the one of its place */
     public ByScreen $gap;
+
+    /** @var ByScreen<?Size> the size of the text of what it holds, which inherits it; null is the one of its place */
+    public ByScreen $size;
+
+    /** @var ByScreen<?Color> the colour of the text of what it holds, which inherits it; null is the one of its place */
+    public ByScreen $color;
+
+    /** @var ByScreen<?Weight> the weight of the text of what it holds, which inherits it; null is the one of its place */
+    public ByScreen $weight;
+
+    /** @var ByScreen<bool> whether a row puts on a new line the items that do not fit, as flex-wrap; by default none */
+    public ByScreen $wraps;
 
     /**
      * @internal A project builds a container with the factory of its place: row() or stack().
@@ -65,7 +77,6 @@ final readonly class ContainerPiece extends Block implements Labelled
         public bool $isRow = false,
         public ?Screen $from = null,
         public bool $comesWithPage = false,
-        public ?Label $label = null,
     ) {
         /** @var ByScreen<?HorizontalAlignment> $across */
         $across = new ByScreen(null);
@@ -76,6 +87,18 @@ final readonly class ContainerPiece extends Block implements Labelled
         $this->horizontalAlignment = $across;
         $this->verticalAlignment = $inHeight;
         $this->gap = $gap;
+        /** @var ByScreen<?Size> $textSize */
+        $textSize = new ByScreen(null);
+        /** @var ByScreen<?Color> $textColor */
+        $textColor = new ByScreen(null);
+        /** @var ByScreen<?Weight> $textWeight */
+        $textWeight = new ByScreen(null);
+        $this->size = $textSize;
+        $this->color = $textColor;
+        $this->weight = $textWeight;
+        /** @var ByScreen<bool> $wraps */
+        $wraps = new ByScreen(false);
+        $this->wraps = $wraps;
     }
 
     public function withPage(): static
@@ -100,19 +123,17 @@ final readonly class ContainerPiece extends Block implements Labelled
         return implode(' ', array_filter([
             'trama-container',
             $direction,
-            StyleClasses::horizontalAlignment($this->horizontalAlignment),
+            $this->textClasses(),
             StyleClasses::verticalAlignment($this->verticalAlignment),
             StyleClasses::gap($this->gap),
+            StyleClasses::wrap($this->wraps),
         ], static fn (string $class): bool => $class !== ''));
     }
 
     /**
-     * The container where it holds pieces only: in a cell, or under its
-     * label.
-     *
-     * @internal
+     * The container where it holds pieces only: in a cell.
      */
-    public function drawn(): string
+    public function draw(): string
     {
         if ($this->items === []) {
             throw new LogicException("A {$this->name()} of a cell holds nothing. A {$this->name()} holds at least one piece: \$cell->{$this->name()}([\$cell->text(...)]).");

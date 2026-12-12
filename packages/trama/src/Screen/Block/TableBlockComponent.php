@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Trama\Screen\Block;
 
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 use LogicException;
 use Trama\Data\Api\ApiConfigs;
@@ -23,10 +22,10 @@ use Trama\Data\Source;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Form\TextField;
-use Trama\Screen\Icon\IconSize;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Part\TitleViewData;
+use Trama\Screen\Size;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateFactory;
@@ -108,7 +107,7 @@ final class TableBlockComponent extends BlockComponent
      * The title in the head of the frame of the table, as its block says, or
      * null for none: its text, its icon drawn and its description.
      *
-     * @var ?array{text: string, icon: string, description: ?string}
+     * @var ?array{text: string, icon: string, description: ?string, classes: string}
      */
     #[Locked]
     public ?array $title = null;
@@ -589,11 +588,7 @@ final class TableBlockComponent extends BlockComponent
     {
         $emptyState = $table->emptyState(new EmptyStateFactory, $this->context());
 
-        return new EmptyStateViewData(
-            title: $emptyState->title,
-            description: $emptyState->description,
-            icon: $emptyState->icon === null ? null : new HtmlString($emptyState->icon->html(IconSize::Large)),
-        );
+        return EmptyStateViewData::of($emptyState);
     }
 
     /** Other filters are another list: it starts at its first page. The sort stays. */

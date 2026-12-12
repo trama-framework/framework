@@ -68,7 +68,7 @@ it('answers a copy from every option of a piece and of its style: what was writt
     $style->below();
 
     expect($text->labelPart())->toBeNull()
-        ->and($style->isBelow)->toBeFalse();
+        ->and($style->isBelow())->toBeFalse();
 });
 
 it('draws the label of the head of a column with its style: hidden, with an icon, aligned; and refuses below() there', function (): void {

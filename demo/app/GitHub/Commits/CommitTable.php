@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GitHub\Commits;
 
+use Trama\Screen\Part\TitleStyle;
 use App\GitHub\Repositories\PushedRepositorySource;
 use Trama\Data\DataContext;
 use Trama\Screen\Color;
@@ -58,8 +59,6 @@ final class CommitTable extends Table
     public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState
     {
         return $emptyState
-            ->title('No commits')
-            ->description('The commits of this account, in every repository, will show up here.')
-            ->icon(Icon::CodeBracket);
+            ->title('No commits', fn (TitleStyle $title) => $title->icon(Icon::CodeBracket)->description('The commits of this account, in every repository, will show up here.'));
     }
 }

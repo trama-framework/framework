@@ -19,6 +19,7 @@ final readonly class FieldViewData
      * @param  bool  $labelInside  whether the label stands inside the box, in place of an empty value, and not above it
      * @param  ?Htmlable  $labelContent  the label drawn, its icon and its text, hidden when its style says; null for the label as it is written
      * @param  string  $labelClasses  the classes of the label: its size, colour, weight and alignment
+     * @param  string  $hintClasses  the classes of the text of the hint in its tooltip: its size, colour, weight and alignment
      */
     public function __construct(
         public string $name,
@@ -34,5 +35,6 @@ final readonly class FieldViewData
         public bool $labelInside = false,
         public ?Htmlable $labelContent = null,
         public string $labelClasses = '',
+        public string $hintClasses = '',
     ) {}
 }

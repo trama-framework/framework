@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GitHub\Issues;
 
+use Trama\Screen\Part\TitleStyle;
 use App\GitHub\Repositories\RepositorySource;
 use Trama\Data\DataContext;
 use Trama\Screen\Form\FieldFactory;
@@ -62,8 +63,6 @@ final class IssueTable extends Table
     public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState
     {
         return $emptyState
-            ->title('No issues yet')
-            ->description('The issues of the repositories this account sees will show up here.')
-            ->icon(Icon::ChatBubbleLeftRight);
+            ->title('No issues yet', fn (TitleStyle $title) => $title->icon(Icon::ChatBubbleLeftRight)->description('The issues of the repositories this account sees will show up here.'));
     }
 }

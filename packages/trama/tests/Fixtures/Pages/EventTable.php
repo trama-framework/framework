@@ -6,6 +6,7 @@ namespace Trama\Tests\Fixtures\Pages;
 
 use Trama\Data\DataContext;
 use Trama\Screen\Icon\Icon;
+use Trama\Screen\Part\TitleStyle;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateFactory;
@@ -39,8 +40,6 @@ final class EventTable extends Table
     public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState
     {
         return $emptyState
-            ->title("Nothing happened yet, {$context->session?->user->name}")
-            ->description('What happens to customers will show up here.')
-            ->icon(Icon::Clock);
+            ->title("Nothing happened yet, {$context->session?->user->name}", fn (TitleStyle $title) => $title->icon(Icon::Clock)->description('What happens to customers will show up here.'));
     }
 }

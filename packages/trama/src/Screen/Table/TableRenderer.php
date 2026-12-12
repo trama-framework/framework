@@ -89,7 +89,7 @@ final readonly class TableRenderer
                     $column instanceof RawColumn => $column->cellOf($row),
                     default => $column->viewData(data_get($row, $column->name)),
                 });
-                $alignments[] = $column instanceof TextColumn || $column instanceof RawColumn ? $column->cellClassesOf($row) : '';
+                $alignments[] = $column instanceof TextColumn || $column instanceof RawColumn ? $column->cellClasses() : '';
             }
 
             $id = $row instanceof Model ? $row->id : ($row['id'] ?? $position);

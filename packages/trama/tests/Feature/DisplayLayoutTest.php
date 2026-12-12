@@ -113,9 +113,9 @@ it('draws a frame around a display of values, or of a grid of values, and none a
         ->and($html)->toContain('class="trama-display');
 })->with([
     'values' => [fn ($block, $display): array => [$display->text('Ada')->label('Name')], true],
-    'a grid of values' => [fn ($block, $display): array => [$display->grid([$display->text('Ada')->label('Name'), $display->text('1')->label('Id')])], true],
+    'a grid of values' => [fn ($block, $display): array => [$display->grid([$display->text('Ada')->label('Name'), $display->text('1')->label('Id')])->columns(2, from: Screen::Medium)], true],
     'a section' => [fn ($block, $display): array => [$block->section([$display->text('Ada')->label('Name')])->title('Customer')], false],
-    'a section inside a grid' => [fn ($block, $display): array => [$display->grid([$display->text('Ada')->label('Name'), $block->section([$display->text('ada@example.com')->label('Email')])->title('Contact')])], false],
+    'a section inside a grid' => [fn ($block, $display): array => [$display->grid([$display->text('Ada')->label('Name'), $block->section([$display->text('ada@example.com')->label('Email')])->title('Contact')])->columns(2, from: Screen::Medium)], false],
 ]);
 
 it('refuses a block inside the function of a display, at any depth, naming the page, before it asks anything', function (Closure $inside, string $kind, bool $withPage): void {
@@ -133,7 +133,7 @@ it('refuses a block inside the function of a display, at any depth, naming the p
         ->and($paths->getArrayCopy())->toBe($withPage ? ['/customers/1'] : []);
 })->with([
     'a table among the values' => [fn ($block, $display): array => [$display->text('Ada')->label('Name'), $block->table(CustomerTable::class)], 'table'],
-    'a table in a section in columns' => [fn ($block, $display): array => [$block->grid([$block->section([$block->table(CustomerTable::class)])->title('Deep'), $display->text('Ada')->label('Name')])], 'table'],
+    'a table in a section in columns' => [fn ($block, $display): array => [$block->grid([$block->section([$block->table(CustomerTable::class)])->title('Deep'), $display->text('Ada')->label('Name')])->columns(2, from: Screen::Medium)], 'table'],
     'a display in a section' => [fn ($block, $display): array => [$block->section([$block->display(fn (DisplayFactory $inner): array => [])])->title('Nested')], 'display'],
 ])->with(['loads apart' => [false], 'comes with its page' => [true]]);
 

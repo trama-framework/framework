@@ -62,14 +62,10 @@ final readonly class PageLayout
      */
     public function drawnGrid(GridBlock $grid, array $contents): GridViewData
     {
-        [$classes, $style] = self::byScreen('grid', $grid->resolvedColumns());
+        [$classes, $style] = self::byScreen('grid', $grid->columns);
         $classes = ['trama-grid', ...$classes];
 
-        if ($grid->stretches) {
-            $classes[] = 'trama-grid-stretch';
-        }
-
-        foreach ([StyleClasses::horizontalAlignment($grid->horizontalAlignment), StyleClasses::verticalAlignment($grid->verticalAlignment)] as $alignment) {
+        foreach ([$grid->textClasses(), StyleClasses::verticalAlignment($grid->verticalAlignment), StyleClasses::gap($grid->gap)] as $alignment) {
             if ($alignment !== '') {
                 $classes[] = $alignment;
             }
@@ -134,7 +130,7 @@ final readonly class PageLayout
             }
 
             if ($block instanceof GridBlock) {
-                $this->checkGrid($block, $pageClass);
+                $this->checkGrid($block, "The page [{$pageClass}]");
                 $this->collect($block->items, $pageClass, $withPage || $block->comesWithPage, $leaves);
 
                 continue;
@@ -148,11 +144,6 @@ final readonly class PageLayout
                 foreach ($block->items as $item) {
                     if ($item instanceof NewLinePiece) {
                         throw ContainerPiece::holdsANewLine();
-                    }
-
-                    // A label names pieces: a block has a title of its own, or a section around it.
-                    if ($block->labelPart() !== null && ! $item instanceof Piece) {
-                        throw new LogicException("The page [{$pageClass}] has a {$block->name()} with a label that holds a block. A label names pieces: give the {$block->name()} no label, or put the blocks in a section with a title, \$block->section([...])->title('...').");
                     }
                 }
 
@@ -201,20 +192,22 @@ final readonly class PageLayout
     /**
      * Refuses a grid with nothing in it, columns under 1, and an item that
      * takes more columns, or begins further, than the grid ever has. A grid
-     * holds blocks on a page and values inside a display: $what names them
-     * in the message.
+     * holds blocks on a page and pieces in a display and in a cell: $what
+     * names them, and $where says the place, in the message.
+     *
+     * @param  string  $where  the place of the grid, as a message names it: "The page [...]" or "A cell of the column [...]"
      */
-    public function checkGrid(GridBlock $grid, string $pageClass, string $what = 'block'): void
+    public function checkGrid(GridBlock $grid, string $where, string $what = 'block'): void
     {
         if ($grid->items === []) {
-            throw new LogicException("The page [{$pageClass}] has a grid with no {$what}. A grid places at least one {$what}.");
+            throw new LogicException("{$where} has a grid with no {$what}. A grid places at least one {$what}.");
         }
 
-        $columns = array_values($grid->resolvedColumns()->written());
+        $columns = array_values($grid->columns->written());
 
         foreach ($columns as $count) {
             if ($count < 1) {
-                throw new LogicException("The page [{$pageClass}] has a grid of {$count} columns. A grid has at least one column: ->columns(3, from: Screen::Medium).");
+                throw new LogicException("{$where} has a grid of {$count} columns. A grid has at least one column: ->columns(3, from: Screen::Medium).");
             }
         }
 
@@ -225,13 +218,13 @@ final readonly class PageLayout
 
             foreach ($placement->spans->written() as $span) {
                 if ($span < 1 || $span > $most) {
-                    throw new LogicException("The page [{$pageClass}] has a {$what} of a grid that takes {$span} columns, and the grid has at most {$most}. A {$what} takes from 1 column to the most the grid has: write ->span({$most}) or fewer, or give the grid more columns.");
+                    throw new LogicException("{$where} has a {$what} of a grid that takes {$span} columns, and the grid has at most {$most}. A {$what} takes from 1 column to the most the grid has: write ->span({$most}) or fewer, or give the grid more columns.");
                 }
             }
 
             foreach ($placement->starts->written() as $start) {
                 if ($start < 1 || $start > $most) {
-                    throw new LogicException("The page [{$pageClass}] has a {$what} of a grid that begins at the column {$start}, and the grid has at most {$most}. A {$what} begins at a column from 1 to the most the grid has.");
+                    throw new LogicException("{$where} has a {$what} of a grid that begins at the column {$start}, and the grid has at most {$most}. A {$what} begins at a column from 1 to the most the grid has.");
                 }
             }
         }

@@ -338,6 +338,7 @@ final readonly class TableFilters
             errors: [],
             binding: new FieldBinding($filter->name, onThePage: true),
             hint: $filter->resolvedHint(),
+            hintClasses: $filter->hintClasses(),
             prefix: $prefix,
             suffix: $suffix,
             labelInside: $labelInside,

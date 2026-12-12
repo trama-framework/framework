@@ -7,15 +7,19 @@ namespace Trama\Screen\Piece;
 use LogicException;
 use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\ByScreen;
+use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Part\DrawsItsLabel;
 use Trama\Screen\Part\Label;
 use Trama\Screen\Part\Labelled;
 use Trama\Screen\Service\Aligned;
 use Trama\Screen\Service\AlignsAcross;
+use Trama\Screen\Service\HasColor;
 use Trama\Screen\Service\HasSize;
+use Trama\Screen\Service\HasWeight;
 use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Size;
+use Trama\Screen\Weight;
 
 /**
  * Keys and values: a map, such as the headers or the metadata of a record,
@@ -29,7 +33,9 @@ final readonly class KeyValuesPiece implements Labelled
 {
     use AlignsAcross;
     use DrawsItsLabel;
+    use HasColor;
     use HasSize;
+    use HasWeight;
     use PlacedInAGrid;
 
     /** @var ByScreen<?HorizontalAlignment> where its lines stand across its room; null is the one it inherits */
@@ -37,6 +43,12 @@ final readonly class KeyValuesPiece implements Labelled
 
     /** @var ByScreen<?Size> the size of its letters, on every screen and from each screen written; null is the small letters of a map */
     public ByScreen $size;
+
+    /** @var ByScreen<?Color> the colour of its letters, on every screen and from each screen written; null is the one of its place */
+    public ByScreen $color;
+
+    /** @var ByScreen<?Weight> the weight of its letters, on every screen and from each screen written; null is the one of its place */
+    public ByScreen $weight;
 
     /**
      * @param  ?array<array-key, scalar|null>  $entries
@@ -53,6 +65,12 @@ final readonly class KeyValuesPiece implements Labelled
         /** @var ByScreen<?Size> $size */
         $size = new ByScreen(null);
         $this->size = $size;
+        /** @var ByScreen<?Color> $color */
+        $color = new ByScreen(null);
+        /** @var ByScreen<?Weight> $weight */
+        $weight = new ByScreen(null);
+        $this->color = $color;
+        $this->weight = $weight;
         if ($shown < 1) {
             throw new LogicException("Keys and values show at least 1 line, and were given {$shown}.");
         }
@@ -105,12 +123,17 @@ final readonly class KeyValuesPiece implements Labelled
         return trim(($this->isMissing() ? Missing::mutedClasses() : '').' '.$this->ownClasses());
     }
 
-    /** Its alignment and its size: a size makes the letters of the map the ones of that size. */
+    /** Its alignment, its size, its colour and its weight: a size makes the letters of the map the ones of that size. */
     private function ownClasses(): string
     {
         $size = StyleClasses::size($this->size);
 
-        return trim(Aligned::classes($this->horizontalAlignment).($size === '' ? '' : ' trama-sized '.$size));
+        return implode(' ', array_filter([
+            Aligned::classes($this->horizontalAlignment),
+            $size === '' ? '' : 'trama-sized '.$size,
+            $this->isMissing() ? '' : StyleClasses::color($this->color),
+            StyleClasses::weight($this->weight),
+        ], static fn (string $class): bool => $class !== ''));
     }
 
     private function isMissing(): bool

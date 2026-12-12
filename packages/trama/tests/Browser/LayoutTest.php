@@ -652,7 +652,7 @@ it('lays a grid out by the screen: spans and starts from the screen they say, an
             const caseOf = (title) => [...document.querySelectorAll('.trama-gallery-case')].find((element) => element.innerText.includes(title))
             const started = caseOf('start(): an item begins at the third column').querySelector('.trama-grid')
             const spanned = caseOf('Screens over screens').querySelector('.trama-grid')
-            const equal = caseOf('Equal items').querySelector('.trama-grid')
+            const equal = caseOf('Three equal items in a grid of three').querySelector('.trama-grid')
             const [open, overdue] = [...started.children].map((item) => item.getBoundingClientRect())
             const box = started.getBoundingClientRect()
             const [wide, second] = [...spanned.children].map((item) => item.getBoundingClientRect())

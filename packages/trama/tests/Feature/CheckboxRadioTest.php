@@ -53,7 +53,7 @@ it('draws the hint of a checkbox and of a radio beside their label, the (i) out 
 
 it('refuses a prefix or a suffix on a field that does not draw them, naming it and what to write instead', function (Closure $field, string $kind): void {
     expect(fn () => app(FieldRenderer::class)->render($field(new FieldFactory), null, [], 'formData.value'))
-        ->toThrow(LogicException::class, "The field [value], at [formData.value], has a prefix or a suffix, which a {$kind} does not draw. A prefix and a suffix stand inside the box of a text field or of a select; say it in the label or in hint() instead.");
+        ->toThrow(LogicException::class, "The field [value], at [formData.value], has affix(), which a {$kind} does not draw. An affix stands inside the box of a text field or of a select; say it in the label or in hint() instead.");
 })->with([
     'a checkbox' => [fn (FieldFactory $field) => $field->checkbox('value')->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->text('R$')), 'checkbox'],
     'a radio' => [fn (FieldFactory $field) => $field->radio('value')->options(['a' => 'A'])->affix(AffixPosition::Suffix, fn (AffixStyle $affix) => $affix->text('%')), 'radio'],

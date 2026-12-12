@@ -94,7 +94,7 @@ it('draws the affixes of a field as one part each, text or icon, with their colo
     expect($html)->toContain('<span class="trama-display-color-muted">R$</span>')
         ->toMatch('#<span class="trama-medium-display-size-small"><span class="trama-affix-icon" aria-hidden="true"><svg#')
         ->and(fn () => app(FieldRenderer::class)->render((new FieldFactory)->checkbox('terms')->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->text('x')), null, [], 'formData.terms'))
-        ->toThrow(LogicException::class, 'has a prefix or a suffix, which a checkbox does not draw');
+        ->toThrow(LogicException::class, 'has affix(), which a checkbox does not draw');
 });
 
 it('draws the hint of a field with the classes its style gives its text, for the tooltip', function (): void {

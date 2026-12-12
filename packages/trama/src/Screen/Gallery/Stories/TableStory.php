@@ -152,7 +152,7 @@ final class TableStory extends Story
                     $this->column->text('name'),
                     $this->column->text('orders')->horizontalAlignment(HorizontalAlignment::Right)
                         ->label('Orders placed', fn (LabelStyle $label) => $label->horizontalAlignment(HorizontalAlignment::Right)),
-                    $this->column->badge('state', Color::Success)->horizontalAlignment(HorizontalAlignment::Center),
+                    $this->column->badge('state')->color(Color::Success)->horizontalAlignment(HorizontalAlignment::Center),
                 ],
                 rows: [
                     ['id' => 1, 'name' => 'Ada Lovelace', 'orders' => 12, 'state' => 'Active'],

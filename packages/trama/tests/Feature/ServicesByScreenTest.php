@@ -102,7 +102,7 @@ it('wraps and colours the cells of a column from a screen, and draws a badge col
 
     $html = aTableOf([
         $column->text('note')->wrap(from: Screen::Medium)->color(Color::Muted),
-        $column->badge('state', Color::Success)->icon(Icon::Check),
+        $column->badge('state')->color(Color::Success)->icon(Icon::Check),
     ], [['id' => '1', 'note' => 'A long note', 'state' => 'Open']]);
 
     expect($html)->toContain('<div class="fi-ta-text fi-ta-text-item fi-size-sm trama-medium-wrap trama-display-color-muted">A long note</div>')

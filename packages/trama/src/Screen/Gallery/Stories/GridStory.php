@@ -40,7 +40,7 @@ final class GridStory extends Story
     public function cases(): array
     {
         return [
-            StoryCase::layout('Equal items: as many columns as items, from Screen::Medium', fn () => $this->block->grid([
+            StoryCase::layout('Three equal items in a grid of three from Screen::Medium, one column under it', fn () => $this->block->grid([
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('12')->size(Size::ExtraLarge)->label('Open')]),
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('4')->size(Size::ExtraLarge)->color(Color::Info)->label('In review')]),
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('2')->size(Size::ExtraLarge)->color(Color::Danger)->label('Overdue')]),

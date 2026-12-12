@@ -12,6 +12,7 @@ use Trama\Screen\Color;
 use Trama\Screen\Part\IconPart;
 use Trama\Screen\Piece\BadgePiece;
 use Trama\Screen\Piece\Missing;
+use Trama\Screen\Screen;
 use Trama\Screen\Service\HasColor;
 use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Service\Wraps;
@@ -30,8 +31,11 @@ class TextColumn extends Column
     use HasColor;
     use Wraps;
 
-    /** The colour of the badge each text is drawn in, or null for a text drawn plain: a badge column says it. */
-    protected Color|Closure|null $badge = null;
+    /** Whether each text is drawn in a badge: a badge column says it. */
+    protected bool $inABadge = false;
+
+    /** The function that answers the colour of the badge of each row, or null for the colour of color(): a badge column says it. */
+    protected ?Closure $badgeColor = null;
 
     /** The icon of the badge each text is drawn in, or null for none: a badge column says it. */
     protected ?IconPart $icon = null;
@@ -65,10 +69,11 @@ class TextColumn extends Column
         // A text the project formatted to nothing is missing: a short dash takes its place.
         $missing = $this->format !== null && ($text === null || $text === '');
         $text ??= '';
-        $classes = trim(StyleClasses::wrap($this->wraps).' '.StyleClasses::color($this->color));
+        // In a badge, the colour is the one of the badge.
+        $classes = trim(StyleClasses::wrap($this->wraps).' '.($this->inABadge ? '' : StyleClasses::color($this->color)));
         // In a badge, a missing text draws the short dash of a missing badge; plain, it is missing when formatted to nothing.
         $content = match (true) {
-            $this->badge !== null => new HtmlString($this->badgeOf($row, $text)->draw()),
+            $this->inABadge => new HtmlString($this->badgeOf($row, $text)->draw()),
             $missing => new HtmlString(Missing::muted()),
             default => null,
         };
@@ -91,8 +96,9 @@ class TextColumn extends Column
     }
 
     /**
-     * The classes of the badge of one row, or null when the column has no
-     * badge. A missing value has the badge of a missing value: its short dash.
+     * The badge of one row: in the colour its function answers for the row,
+     * or in the one of color(), on every screen and from each screen written.
+     * A missing value has the badge of a missing value: its short dash.
      */
     private function badgeOf(mixed $row, string $text): BadgePiece
     {
@@ -101,13 +107,24 @@ class TextColumn extends Column
             return new BadgePiece(null);
         }
 
-        $color = $this->badge instanceof Closure ? ($this->badge)($row) : $this->badge;
+        if ($this->badgeColor !== null) {
+            $color = ($this->badgeColor)($row);
 
-        if (! $color instanceof Color) {
-            throw new LogicException("The column [{$this->name}] has a badge whose function answered something that is not a Color: a ".get_debug_type($color).'.');
+            if (! $color instanceof Color) {
+                throw new LogicException("The column [{$this->name}] has a badge whose function answered something that is not a Color: a ".get_debug_type($color).'.');
+            }
+
+            return new BadgePiece($text, $color, $this->icon);
         }
 
-        return new BadgePiece($text, $color, $this->icon);
+        $badge = new BadgePiece($text, $this->color->base ?? Color::Default, $this->icon);
+
+        foreach (Screen::cases() as $screen) {
+            $color = $this->color->screens[$screen->key()] ?? null;
+            $badge = $color === null ? $badge : $badge->color($color, $screen);
+        }
+
+        return $badge;
     }
 
     public function view(): string

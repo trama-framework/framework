@@ -19,12 +19,14 @@ final readonly class ColumnFactory
     }
 
     /**
-     * A column that shows the text of each row in a badge of this colour. A
-     * function receives the row and answers its colour.
+     * A column that shows the text of each row in a badge. The colour is data
+     * of the row: the function receives the row and answers its colour. With
+     * none, every row has the colour of color() of the column, Default
+     * unless it says one: ->color(Color::Info).
      *
-     * @param  Color|Closure(never): Color  $color  a function receives the row, of the type the source answers
+     * @param  ?Closure(never): Color  $color  receives the row, of the type the source answers
      */
-    public function badge(string $name, Color|Closure $color = Color::Default): BadgeColumn
+    public function badge(string $name, ?Closure $color = null): BadgeColumn
     {
         return BadgeColumn::of($name, $color);
     }

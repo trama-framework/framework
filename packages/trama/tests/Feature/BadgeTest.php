@@ -7,6 +7,7 @@ use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Icon\Icon;
 use Trama\Screen\Part\IconStyle;
+use Trama\Screen\Screen;
 use Trama\Screen\Table\ColumnFactory;
 
 /*
@@ -56,10 +57,10 @@ it('draws the text of each row of a badge column in the colour its function give
     expect($html)->toContain('<span class="trama-badge trama-badge-success trama-piece-badge" title="Open">Open</span>', '<span class="trama-badge trama-badge-danger trama-piece-badge" title="Closed">Closed</span>');
 });
 
-it('takes one colour for every row of a badge column, Default when none is said', function (): void {
+it('takes one colour for every row of a badge column from color(), on every screen and from a screen, Default when none is said', function (): void {
     $column = new ColumnFactory;
 
-    expect(aTableOf([$column->badge('plan', Color::Primary), $column->badge('seat')], [['id' => '1', 'plan' => 'Team', 'seat' => 'Ten']]))
+    expect(aTableOf([$column->badge('plan')->color(Color::Primary), $column->badge('seat')], [['id' => '1', 'plan' => 'Team', 'seat' => 'Ten']]))
         ->toContain('<span class="trama-badge trama-badge-primary trama-piece-badge" title="Team">Team</span>', '<span class="trama-badge trama-badge-default trama-piece-badge" title="Ten">Ten</span>');
 });
 
@@ -86,4 +87,11 @@ it('refuses a function of the colour that answers something that is not a colour
 
     expect(fn () => aTableOf([$column->badge('state', fn (array $row): string => 'green')], [['id' => '1', 'state' => 'Open']]))
         ->toThrow(LogicException::class, 'The column [state] has a badge whose function answered something that is not a Color: a string.');
+});
+
+it('draws the badges of a column in the colour color() says from a screen', function (): void {
+    $column = new ColumnFactory;
+
+    expect(aTableOf([$column->badge('plan')->color(Color::Info)->color(Color::Danger, from: Screen::Medium)], [['id' => '1', 'plan' => 'Team']]))
+        ->toContain('<span class="trama-badge trama-badge-info trama-medium-badge-danger trama-piece-badge" title="Team">Team</span>');
 });

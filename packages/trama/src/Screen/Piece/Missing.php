@@ -16,9 +16,16 @@ use Trama\Screen\Service\StyleClasses;
  */
 final readonly class Missing
 {
+    /** The short dash, hidden from a screen reader, which hears the word that says there is none. */
     public static function html(): string
     {
-        return '<span aria-hidden="true">'.e(self::text('missing')).'</span><span class="fi-sr-only">'.e(self::text('missing_label')).'</span>';
+        return '<span aria-hidden="true">'.e(self::dash()).'</span><span class="fi-sr-only">'.e(self::text('missing_label')).'</span>';
+    }
+
+    /** The short dash alone, where only a text is drawn: the label of an option of a select. */
+    public static function dash(): string
+    {
+        return self::text('missing');
     }
 
     /** The short dash, muted, where it stands among other things: in a cell, in the place of a badge. */
@@ -42,7 +49,7 @@ final readonly class Missing
         return $text === null || $text === '';
     }
 
-    public static function text(string $key): string
+    private static function text(string $key): string
     {
         $text = __("trama::display.{$key}");
 

@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Service;
 
-use Trama\Screen\Badge;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Size;
-use Trama\Screen\Tint;
 use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Weight;
 
@@ -39,7 +37,7 @@ final readonly class StyleClasses
      */
     public static function color(ByScreen $color): string
     {
-        return $color->classes(static fn (?Color $value): string => $value === null ? '' : Tint::classOf($value));
+        return $color->classes(static fn (?Color $value): string => $value === null ? '' : 'trama-display-color-'.$value->key());
     }
 
     /**
@@ -69,7 +67,7 @@ final readonly class StyleClasses
      */
     public static function badge(ByScreen $color): string
     {
-        return 'trama-badge '.$color->classes(static fn (Color $value): string => substr(Badge::classOf($value), strlen('trama-badge ')));
+        return 'trama-badge '.$color->classes(static fn (Color $value): string => 'trama-badge-'.$value->key());
     }
 
     /**
@@ -126,7 +124,7 @@ final readonly class StyleClasses
      */
     public static function horizontalAlignment(ByScreen $alignment): string
     {
-        return $alignment->classes(static fn (?HorizontalAlignment $value): string => $value === null ? '' : 'trama-align-'.strtolower($value->name));
+        return $alignment->classes(static fn (?HorizontalAlignment $value): string => $value === null ? '' : 'trama-align-'.$value->key());
     }
 
     /**
@@ -136,7 +134,7 @@ final readonly class StyleClasses
      */
     public static function verticalAlignment(ByScreen $alignment): string
     {
-        return $alignment->classes(static fn (VerticalAlignment $value, bool $atAScreen): string => $value === VerticalAlignment::Top && ! $atAScreen ? '' : 'trama-vertical-align-'.strtolower($value->name));
+        return $alignment->classes(static fn (VerticalAlignment $value, bool $atAScreen): string => $value === VerticalAlignment::Top && ! $atAScreen ? '' : 'trama-vertical-align-'.$value->key());
     }
 
     /**

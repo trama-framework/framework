@@ -9,6 +9,7 @@
 import * as esbuild from 'esbuild'
 import { execFileSync } from 'node:child_process'
 import * as fs from 'node:fs'
+import { withScreens } from './screens.js'
 
 const isDev = process.argv.includes('--dev')
 
@@ -54,17 +55,22 @@ if (!fs.existsSync('./dist/support.css')) {
     fs.writeFileSync('./dist/support.css', '')
 }
 
-execFileSync(
-    './node_modules/.bin/tailwindcss',
-    [
-        '-i',
-        './resources/css/panel.css',
-        '-o',
-        './dist/panel.css',
-        ...(isDev ? [] : ['--minify']),
-    ],
-    { stdio: 'inherit' },
-)
+// The options that hold from a screen up are written once, as base rules, and copied here for each screen. The
+// copy stands beside the stylesheet, so its imports and its sources are found from the same place.
+const source = './resources/css/panel.css'
+const withEachScreen = './resources/css/panel.screens.css'
+
+fs.writeFileSync(withEachScreen, withScreens(fs.readFileSync(source, 'utf8')))
+
+try {
+    execFileSync(
+        './node_modules/.bin/tailwindcss',
+        ['-i', withEachScreen, '-o', './dist/panel.css', ...(isDev ? [] : ['--minify'])],
+        { stdio: 'inherit' },
+    )
+} finally {
+    fs.rmSync(withEachScreen, { force: true })
+}
 
 for (const [name, source] of Object.entries(fonts)) {
     fs.copyFileSync(source, `./dist/fonts/${name}`)

@@ -11,6 +11,8 @@ namespace Trama\Screen;
  */
 enum Color
 {
+    use KeyFromName;
+
     /** The colour of the text of the panel. The default. */
     case Default;
 

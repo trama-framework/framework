@@ -10,6 +10,8 @@ namespace Trama\Screen;
  */
 enum Screen
 {
+    use KeyFromName;
+
     /** From 40rem (640px). */
     case Small;
 
@@ -21,19 +23,4 @@ enum Screen
 
     /** From 80rem (1280px). */
     case ExtraLarge;
-
-    /**
-     * The name the stylesheet of the panel gives the screen, in its classes.
-     *
-     * @internal
-     */
-    public function key(): string
-    {
-        return match ($this) {
-            self::Small => 'small',
-            self::Medium => 'medium',
-            self::Large => 'large',
-            self::ExtraLarge => 'extra-large',
-        };
-    }
 }

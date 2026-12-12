@@ -11,6 +11,8 @@ namespace Trama\Screen;
  */
 enum VerticalAlignment
 {
+    use KeyFromName;
+
     /** The default. */
     case Top;
 

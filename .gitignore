@@ -4,3 +4,4 @@ node_modules/
 vendor/
 packages/trama/dist/
 packages/trama/tests/Browser/Screenshots/
+packages/trama/resources/css/panel.screens.css

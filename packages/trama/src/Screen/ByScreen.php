@@ -53,6 +53,11 @@ final readonly class ByScreen
     {
         $classes = [$classOf($this->base, false)];
 
+        // Most options say nothing of a screen: their class is the one of every screen.
+        if ($this->screens === []) {
+            return $classes[0];
+        }
+
         foreach (Screen::cases() as $screen) {
             if (array_key_exists($screen->key(), $this->screens)) {
                 $class = $classOf($this->screens[$screen->key()], true);

@@ -105,7 +105,7 @@ final readonly class KeyValuesPiece implements Labelled
         }
 
         $more = max(0, count($entries) - $this->shown);
-        $rest = $more === 0 ? '' : '<p class="trama-key-values-more">'.e(str_replace(':count', (string) $more, Missing::text('more'))).'</p>';
+        $rest = $more === 0 ? '' : '<p class="trama-key-values-more">'.e((string) __('trama::display.more', ['count' => (string) $more])).'</p>';
 
         return '<dl class="trama-key-values">'.$lines.'</dl>'.$rest;
     }

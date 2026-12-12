@@ -16,6 +16,7 @@ use Trama\Data\ModelCollection;
 use Trama\Data\Pagination;
 use Trama\Data\Ref;
 use Trama\Data\Source;
+use Trama\Screen\Piece\Missing;
 
 /**
  * Reads the options of a select from its source: one call, for the first
@@ -135,15 +136,7 @@ final readonly class SourceOptions
             throw new LogicException("The select [{$select->name}] has a format whose function answered something that is not a text or null: a ".get_debug_type($label).'.');
         }
 
-        return $label === null || $label === '' ? $this->missing() : $label;
-    }
-
-    /** The short dash of a missing value. */
-    private function missing(): string
-    {
-        $text = $this->translator->get('trama::display.missing');
-
-        return is_string($text) ? $text : '-';
+        return $label === null || $label === '' ? Missing::dash() : $label;
     }
 
     private function text(string $key): string

@@ -10,6 +10,8 @@ namespace Trama\Screen;
  */
 enum HorizontalAlignment
 {
+    use KeyFromName;
+
     /** The default. */
     case Left;
 

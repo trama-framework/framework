@@ -19,7 +19,7 @@ use Trama\Screen\Size;
  * alternative is read by a screen reader, and seen where the picture does
  * not load. With no address, nothing is drawn.
  */
-final readonly class ImagePiece implements Labelled
+final readonly class ImagePiece implements DrawnInAPlace, Labelled
 {
     use DrawsItsLabel;
     use HasSize;
@@ -53,5 +53,11 @@ final readonly class ImagePiece implements Labelled
     public function drawn(): string
     {
         return $this->drawAt(Size::Small);
+    }
+
+    /** On a page, an image is large unless a size is said. */
+    public function drawIn(Place $place): ?string
+    {
+        return $place === Place::Page ? '<div class="trama-piece-image">'.$this->drawAt(Size::Large).'</div>' : null;
     }
 }

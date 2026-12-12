@@ -16,7 +16,7 @@ use Trama\Screen\Size;
  * it. It has no space of its own around it, in a cell, a display or a page:
  * spacing() gives it the space above and under, as each place wants.
  */
-final readonly class SeparatorPiece implements Piece
+final readonly class SeparatorPiece implements DrawnInAPlace, Piece
 {
     use HasSpacing;
     use PlacedInAGrid;
@@ -34,5 +34,11 @@ final readonly class SeparatorPiece implements Piece
         $spacing = StyleClasses::spacing($this->spacing);
 
         return '<hr class="trama-piece-separator'.($spacing === '' ? '' : ' '.$spacing).'">';
+    }
+
+    /** A line across stands in no box: in every place it is the width of its place. */
+    public function drawIn(Place $place): string
+    {
+        return $this->draw();
     }
 }

@@ -15,6 +15,7 @@ use Trama\Screen\Part\Label;
 use Trama\Screen\Part\Labelled;
 use Trama\Screen\Service\HasColor;
 use Trama\Screen\Service\HasSize;
+use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Size;
 
 /**
@@ -22,7 +23,7 @@ use Trama\Screen\Size;
  * a label that is hidden, label('Done', fn (LabelStyle $label) => $label->hide()),
  * is what a screen reader reads in its place.
  */
-final readonly class IconPiece implements Labelled
+final readonly class IconPiece implements DrawnInAPlace, Labelled
 {
     use DrawsItsLabel;
     use HasColor;
@@ -61,5 +62,11 @@ final readonly class IconPiece implements Labelled
     public function drawn(): string
     {
         return $this->drawAt(Size::Small);
+    }
+
+    /** On a page, an icon is large, and grey unless a colour is said. */
+    public function drawIn(Place $place): ?string
+    {
+        return $place === Place::Page ? '<div class="trama-piece-icon '.StyleClasses::color($this->color->orElse(Color::Muted)).'">'.new IconPart($this->icon, new IconStyle(size: $this->size))->html(Size::Large).'</div>' : null;
     }
 }

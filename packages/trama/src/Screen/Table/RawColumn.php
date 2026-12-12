@@ -9,6 +9,8 @@ use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Answered;
 use Trama\Screen\Piece\Piece;
+use Trama\Screen\Piece\Place;
+use Trama\Screen\Piece\Places;
 use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Service\Wraps;
 
@@ -65,7 +67,7 @@ final class RawColumn extends Column
                 throw new LogicException("The column [{$this->name}] has, at position {$position} of its cell, ".Answered::describe($piece).', which is not a piece. A cell holds pieces only, and never HTML: write $cell->text(...) for a text.');
             }
 
-            $html .= $piece->draw();
+            $html .= Places::draw($piece, Place::Cell);
         }
 
         return new RawCellViewData($pieces === [] ? null : new HtmlString($html), StyleClasses::wrap($this->wraps));

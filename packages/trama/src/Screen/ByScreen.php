@@ -29,6 +29,17 @@ final readonly class ByScreen
     ) {}
 
     /**
+     * The same, with this value on every screen where none is said.
+     *
+     * @param  T  $value
+     * @return self<T>
+     */
+    public function orElse(mixed $value): self
+    {
+        return $this->base === null ? $this->at($value, null) : $this;
+    }
+
+    /**
      * The option with this value from that screen up, or on every screen
      * with no screen.
      *

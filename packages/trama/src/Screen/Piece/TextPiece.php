@@ -26,7 +26,7 @@ use Trama\Screen\Weight;
  * empty is missing: a short dash, muted, takes its place, and a screen
  * reader says there is none.
  */
-final readonly class TextPiece implements Labelled
+final readonly class TextPiece implements DrawnInAPlace, Labelled
 {
     use AlignsAcross;
     use ClampsLines;
@@ -158,5 +158,11 @@ final readonly class TextPiece implements Labelled
             StyleClasses::weight($this->weight),
             Aligned::classes($this->horizontalAlignment),
         ], static fn (string $class): bool => $class !== ''));
+    }
+
+    /** On a page, a text is a paragraph, in the colour of the text unless a colour is said. */
+    public function drawIn(Place $place): ?string
+    {
+        return $place === Place::Page ? '<p class="trama-piece-text '.StyleClasses::color($this->color->orElse(Color::Default)).'">'.$this->withoutColor()->drawn().'</p>' : null;
     }
 }

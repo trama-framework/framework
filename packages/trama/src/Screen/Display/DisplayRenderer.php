@@ -17,8 +17,8 @@ use Trama\Screen\Page\SectionViewData;
 use Trama\Screen\Part\Labelled;
 use Trama\Screen\Part\LabelledView;
 use Trama\Screen\Piece\Piece;
-use Trama\Screen\Piece\SeparatorPiece;
-use Trama\Screen\Piece\TextPiece;
+use Trama\Screen\Piece\Place;
+use Trama\Screen\Piece\Places;
 use Trama\Screen\Service\StyleClasses;
 
 /**
@@ -119,13 +119,7 @@ final readonly class DisplayRenderer
             $placed[] = $this->layout->organiser($item, function (array $inside, bool $oneAPlace) use ($skeleton): array {
                 /** @var list<Piece> $inside checked already */
                 return $this->placed($inside, $oneAPlace, $skeleton);
-            }) ?? match (true) {
-                // A piece stands among the others, the width of its place; a separator is a line across.
-                $item instanceof SeparatorPiece => new HtmlString($item->draw()),
-                // While the display loads, a text has a grey bar of its size.
-                $skeleton && $item instanceof TextPiece => new HtmlString('<div class="trama-display-piece">'.$item->drawWaiting().'</div>'),
-                default => new HtmlString('<div class="trama-display-piece">'.$item->draw().'</div>'),
-            };
+            }) ?? new HtmlString(Places::draw($item, Place::Display, waiting: $skeleton));
         }
 
         if ($labelled !== []) {

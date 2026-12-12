@@ -77,15 +77,7 @@ final class IssueSource extends ApiSource
             }
         }
 
-        return parent::list(new Criteria(
-            filters: $filters,
-            orderBy: $criteria->orderBy,
-            orderDir: $criteria->orderDir,
-            page: $criteria->page,
-            pageSize: $criteria->pageSize,
-            parentModel: $criteria->parentModel,
-            cursor: $criteria->cursor,
-        ));
+        return parent::list($criteria->withFilters($filters));
     }
 
     protected function toModel(Payload $payload): Issue

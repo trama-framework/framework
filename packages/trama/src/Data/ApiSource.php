@@ -108,6 +108,7 @@ abstract class ApiSource extends Source
      */
     final public static function configOf(string $sourceClass, ApiConfig $contract): ApiConfig
     {
+        ApiConfigs::refuseMovedOfASource($sourceClass);
         $source = new ReflectionClass($sourceClass)->newInstanceWithoutConstructor();
 
         return (new ApiConfigs)->ofSource($contract, $source->config(...), $sourceClass);

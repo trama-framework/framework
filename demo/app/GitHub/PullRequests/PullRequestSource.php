@@ -71,19 +71,13 @@ final class PullRequestSource extends ApiSource
         $state = $criteria->filter('state');
         $role = $criteria->filter('role');
 
-        return parent::list(new Criteria(
-            filters: [
-                'type' => 'pr',
-                // No state chosen: the pull requests in every state.
-                ...(is_string($state) ? self::STATES[$state] ?? [] : []),
-                // No role chosen: the ones the person opened.
-                (is_string($role) ? self::ROLES[$role] ?? 'author' : 'author') => $this->login(),
-            ],
-            orderBy: $criteria->orderBy,
-            orderDir: $criteria->orderDir,
-            pageSize: $criteria->pageSize,
-            cursor: $criteria->cursor,
-        ));
+        return parent::list($criteria->withFilters([
+            'type' => 'pr',
+            // No state chosen: the pull requests in every state.
+            ...(is_string($state) ? self::STATES[$state] ?? [] : []),
+            // No role chosen: the ones the person opened.
+            (is_string($role) ? self::ROLES[$role] ?? 'author' : 'author') => $this->login(),
+        ]));
     }
 
     /** A pull request found is an issue with "pull_request"; its repository is said by its address. */

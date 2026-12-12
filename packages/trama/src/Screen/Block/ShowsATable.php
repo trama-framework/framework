@@ -97,6 +97,14 @@ trait ShowsATable
 
     private ?Table $table = null;
 
+    /**
+     * The order the list starts in, once read in this request: null for
+     * none, false until it is read.
+     *
+     * @var array{string, bool}|false|null
+     */
+    private array|false|null $startingOrder = false;
+
     /** Whether the person changed the page or the sort here, in this request: then the address follows. */
     private bool $changedHere = false;
 
@@ -156,9 +164,13 @@ trait ShowsATable
      */
     private function startingOrder(): ?array
     {
+        if ($this->startingOrder !== false) {
+            return $this->startingOrder;
+        }
+
         $order = $this->config()->request->resolvedSortBy() ?? $this->orderOfTheSource();
 
-        return $order === null ? null : [$order[0], $order[1] === SortDirection::Descending];
+        return $this->startingOrder = $order === null ? null : [$order[0], $order[1] === SortDirection::Descending];
     }
 
     /**
@@ -431,10 +443,10 @@ trait ShowsATable
      */
     private function records(Table $table): ModelCollection
     {
-        // Until the person sorts by a column, the order the table starts in, or none: then the one of its source.
-        [$orderBy, $orderDir] = $this->sortedBy !== null
-            ? [$this->sortedBy, $this->sortedDescending ? SortDirection::Descending : SortDirection::Ascending]
-            : ($this->config()->request->resolvedSortBy() ?? [null, SortDirection::Ascending]);
+        // Until the person sorts by a column, the order the list starts in: the one of the table, or of its source.
+        // The same order draws the arrow of the header.
+        [$orderBy, $descending] = $this->sortedBy !== null ? [$this->sortedBy, $this->sortedDescending] : ($this->startingOrder() ?? [null, false]);
+        $orderDir = $descending ? SortDirection::Descending : SortDirection::Ascending;
 
         $criteria = new Criteria(
             // The record the rows are of, read once in this request for every block of its reference.

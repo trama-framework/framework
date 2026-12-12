@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Auth;
 
-use Trama\ConfigException;
+use Trama\ConfigCheck;
 
 /**
  * The choices about the form of a login made on the panel, in the
@@ -26,9 +26,7 @@ final class AuthenticatorFormConfig
     public function requiredFields(string ...$names): static
     {
         foreach ($names as $name) {
-            if (trim($name) === '') {
-                throw new ConfigException('A field of the login has a name of at least one character, and it was given an empty one.');
-            }
+            ConfigCheck::named($name, 'A field of the login has a name of');
         }
 
         $this->requiredFields = array_values(array_unique($names));

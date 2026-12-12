@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Trama\Data\Api;
 
 use Closure;
-use LogicException;
-use Trama\ConfigException;
+use Trama\ConfigReader;
 
 /**
  * Reads the configuration of an API contract, once, where the contract is
@@ -19,25 +18,33 @@ use Trama\ConfigException;
 final readonly class ApiConfigs
 {
     /** The methods a contract had for its choices, and where each is written now. */
-    private const array MOVED = [
+    private const array MOVED_OF_A_CONTRACT = [
         'timeoutInSeconds' => '$config->request->timeout(...)',
         'readRetries' => '$config->request->readRetries(...)',
         'hiddenQueryNames' => '$config->request->url->hideKeys(...)',
     ];
 
+    /** The methods a source had for its choices, and where each is written now. */
+    private const array MOVED_OF_A_SOURCE = [
+        'autoConvertToSnakeCase' => '$config->model->withoutSnakeCase(), when the API uses the names of the model',
+    ];
+
     public function of(ApiContract $contract): ApiConfig
     {
-        foreach (self::MOVED as $method => $now) {
-            if (method_exists($contract, $method)) {
-                throw new LogicException('The API contract ['.$contract::class."] has {$method}(), which Trama no longer calls. Write the choice in config(ApiConfig \$config): {$now}.");
-            }
-        }
+        ConfigReader::refuseMoved($contract, 'API contract', self::MOVED_OF_A_CONTRACT, 'ApiConfig');
 
-        try {
-            return $contract->config(new ApiConfig);
-        } catch (ConfigException $refused) {
-            throw new LogicException('The API contract ['.$contract::class.'] wrote a choice that makes no sense in config(): '.$refused->getMessage(), previous: $refused);
-        }
+        return ConfigReader::read($contract, 'API contract', static fn (): ApiConfig => $contract->config(new ApiConfig));
+    }
+
+    /**
+     * Refuses a source that still writes a choice as a method of its own,
+     * which Trama would never call.
+     *
+     * @param  class-string  $source
+     */
+    public static function refuseMovedOfASource(string $source): void
+    {
+        ConfigReader::refuseMoved($source, 'source', self::MOVED_OF_A_SOURCE, 'ApiConfig');
     }
 
     /**
@@ -49,10 +56,6 @@ final readonly class ApiConfigs
      */
     public function ofSource(ApiConfig $contract, Closure $configure, string $source): ApiConfig
     {
-        try {
-            return $configure(clone $contract);
-        } catch (ConfigException $refused) {
-            throw new LogicException("The source [{$source}] wrote a choice that makes no sense in config(): ".$refused->getMessage(), previous: $refused);
-        }
+        return ConfigReader::read($source, 'source', static fn (): ApiConfig => $configure(clone $contract));
     }
 }

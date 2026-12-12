@@ -7,6 +7,7 @@ namespace Trama\Data;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
 use LogicException;
+use Trama\Data\Api\ApiConfigs;
 use Trama\Data\Api\Apis;
 use Trama\Instantiator;
 use Trama\Record\Recording;
@@ -38,8 +39,8 @@ final readonly class Sources
         }
 
         // A choice a source still writes as a method of its own is never left to silence: Trama would not call it.
-        if (is_subclass_of($class, ApiSource::class) && method_exists($class, 'autoConvertToSnakeCase')) {
-            throw new LogicException("The source [{$class}] has autoConvertToSnakeCase(), which Trama no longer calls. Write the choice in config(ApiConfig \$config): \$config->model->withoutSnakeCase(), when the API uses the names of the model.");
+        if (is_subclass_of($class, ApiSource::class)) {
+            ApiConfigs::refuseMovedOfASource($class);
         }
 
         return $this->instantiator->makeFor(

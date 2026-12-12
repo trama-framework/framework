@@ -62,16 +62,10 @@ final class CommitSource extends ApiSource
     /** The filters of the table, as qualifiers of the search: the author is whoever is signed in. */
     public function list(Criteria $criteria): ModelCollection
     {
-        return parent::list(new Criteria(
-            filters: [
-                'author' => $this->login(),
-                'repo' => $criteria->filter('repository'),
-            ],
-            orderBy: $criteria->orderBy,
-            orderDir: $criteria->orderDir,
-            pageSize: $criteria->pageSize,
-            cursor: $criteria->cursor,
-        ));
+        return parent::list($criteria->withFilters([
+            'author' => $this->login(),
+            'repo' => $criteria->filter('repository'),
+        ]));
     }
 
     protected function toModel(Payload $payload): Commit

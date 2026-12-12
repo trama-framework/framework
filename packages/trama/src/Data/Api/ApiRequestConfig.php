@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Data\Api;
 
+use Trama\ConfigCheck;
 use Trama\ConfigException;
 use Trama\Data\SortDirection;
 
@@ -39,11 +40,7 @@ final class ApiRequestConfig
     /** How many seconds a call waits for an answer before it fails. The default is 10. */
     public function timeout(int $seconds): static
     {
-        if ($seconds < 1) {
-            throw new ConfigException("A call to an API waits at least 1 second, and it was given {$seconds}.");
-        }
-
-        $this->timeout = $seconds;
+        $this->timeout = ConfigCheck::atLeast($seconds, 1, 'A call to an API waits', 'second');
 
         return $this;
     }
@@ -73,11 +70,7 @@ final class ApiRequestConfig
      */
     public function pageSize(int $records): static
     {
-        if ($records < 1) {
-            throw new ConfigException("A page asked of an API has at least 1 record, and it was given {$records}.");
-        }
-
-        $this->pageSize = $records;
+        $this->pageSize = ConfigCheck::atLeast($records, 1, 'A page asked of an API has', 'record');
 
         return $this;
     }
@@ -89,11 +82,7 @@ final class ApiRequestConfig
      */
     public function sortBy(string $field, SortDirection $direction = SortDirection::Ascending): static
     {
-        if (trim($field) === '') {
-            throw new ConfigException('The field a list is sorted by has at least one character, and it was given an empty one.');
-        }
-
-        $this->sortBy = [$field, $direction];
+        $this->sortBy = [ConfigCheck::named($field, 'The field a list is sorted by has'), $direction];
 
         return $this;
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Data\Api;
 
-use Trama\ConfigException;
+use Trama\ConfigCheck;
 
 /**
  * The choices about the address of a call to an API.
@@ -27,9 +27,7 @@ final class ApiUrlConfig
     public function hideKeys(string ...$keys): static
     {
         foreach ($keys as $key) {
-            if (trim($key) === '') {
-                throw new ConfigException('A key of a query to hide has at least one character, and it was given an empty one.');
-            }
+            ConfigCheck::named($key, 'A key of a query to hide has');
 
             if (! in_array($key, $this->hiddenKeys, true)) {
                 $this->hiddenKeys[] = $key;
@@ -49,9 +47,7 @@ final class ApiUrlConfig
     public function filtersInPath(string ...$names): static
     {
         foreach ($names as $name) {
-            if (trim($name) === '') {
-                throw new ConfigException('A filter that goes in the address has a name of at least one character, and it was given an empty one.');
-            }
+            ConfigCheck::named($name, 'A filter that goes in the address has a name of');
 
             if (! in_array($name, $this->filtersInPath, true)) {
                 $this->filtersInPath[] = $name;

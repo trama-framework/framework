@@ -37,4 +37,16 @@ final readonly class Criteria
 
         return $value === '' ? null : $value;
     }
+
+    /**
+     * The same criteria with other filters: the order, the page, the cursor,
+     * the size and the parent as they were. For a source that turns the
+     * filters of a table into the ones its API reads.
+     *
+     * @param  array<string, scalar|null>  $filters
+     */
+    public function withFilters(array $filters): self
+    {
+        return clone ($this, ['filters' => $filters]);
+    }
 }

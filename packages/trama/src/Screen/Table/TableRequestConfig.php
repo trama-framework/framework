@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
-use Trama\ConfigException;
+use Trama\ConfigCheck;
 use Trama\Data\SortDirection;
 
 /**
@@ -21,11 +21,7 @@ final class TableRequestConfig
     /** How many records a page has. The source is asked for pages of this size. The default is 25. */
     public function pageSize(int $records): static
     {
-        if ($records < 1) {
-            throw new ConfigException("A page of a table has at least 1 record, and it was given {$records}.");
-        }
-
-        $this->pageSize = $records;
+        $this->pageSize = ConfigCheck::atLeast($records, 1, 'A page of a table has', 'record');
 
         return $this;
     }
@@ -38,11 +34,7 @@ final class TableRequestConfig
      */
     public function sortBy(string $field, SortDirection $direction = SortDirection::Ascending): static
     {
-        if (trim($field) === '') {
-            throw new ConfigException('The field a table is sorted by has at least one character, and it was given an empty one.');
-        }
-
-        $this->sortBy = [$field, $direction];
+        $this->sortBy = [ConfigCheck::named($field, 'The field a table is sorted by has'), $direction];
 
         return $this;
     }

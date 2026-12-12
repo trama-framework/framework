@@ -9,7 +9,7 @@ use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
 use LogicException;
-use Trama\ConfigException;
+use Trama\ConfigReader;
 use Trama\Data\Environment;
 use Trama\Data\Session;
 use Trama\Record\NotedCall;
@@ -63,11 +63,7 @@ abstract class Authenticator
             return $this->resolvedConfig;
         }
 
-        try {
-            $config = $this->config(new AuthenticatorConfig($this->environment->nullableInt('TRAMA_REFRESH_WHEN_SECONDS_LEFT') ?? 300));
-        } catch (ConfigException $refused) {
-            throw new LogicException('The authenticator ['.static::class.'] wrote a choice that makes no sense in config(): '.$refused->getMessage(), previous: $refused);
-        }
+        $config = ConfigReader::read($this, 'authenticator', fn (): AuthenticatorConfig => $this->config(new AuthenticatorConfig($this->environment->nullableInt('TRAMA_REFRESH_WHEN_SECONDS_LEFT') ?? 300)));
 
         // A login made somewhere else has no form: what it would say of one would be read by nobody.
         if ($config->form->isWritten() && ! $this instanceof FormAuthenticator) {

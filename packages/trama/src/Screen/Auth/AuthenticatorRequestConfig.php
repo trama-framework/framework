@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Auth;
 
-use Trama\ConfigException;
+use Trama\ConfigCheck;
 
 /**
  * The choices about what goes in a call an authenticator makes to the API of the login,
@@ -17,11 +17,7 @@ final class AuthenticatorRequestConfig
     /** How many seconds a call to the API of the login waits for an answer before it fails. The default is 10. */
     public function timeout(int $seconds): static
     {
-        if ($seconds < 1) {
-            throw new ConfigException("A call to the API of the login waits at least 1 second, and it was given {$seconds}.");
-        }
-
-        $this->timeout = $seconds;
+        $this->timeout = ConfigCheck::atLeast($seconds, 1, 'A call to the API of the login waits', 'second');
 
         return $this;
     }

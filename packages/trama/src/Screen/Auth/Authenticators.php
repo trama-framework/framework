@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Auth;
 
-use LogicException;
+use Trama\ConfigReader;
 use Trama\Instantiator;
 use Trama\Record\Recording;
 use Trama\Screen\Panel\Panel;
@@ -38,11 +38,7 @@ final readonly class Authenticators
         $authenticator = $this->instantiator->make($class);
 
         // A choice still written as a method of its own would never be called: it is refused, with where it is written now.
-        foreach (self::MOVED as $method => $now) {
-            if (method_exists($authenticator, $method)) {
-                throw new LogicException("The authenticator [{$class}] has {$method}(), which Trama no longer calls. Write the choice in config(AuthenticatorConfig \$config): {$now}.");
-            }
-        }
+        ConfigReader::refuseMoved($authenticator, 'authenticator', self::MOVED, 'AuthenticatorConfig');
 
         $authenticator->resolvedConfig();
         $authenticator->recordIn($recording);

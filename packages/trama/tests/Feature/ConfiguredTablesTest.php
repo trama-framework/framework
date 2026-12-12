@@ -173,7 +173,7 @@ it('refuses a table that still says the size of its page in pageSize(), where a 
 
     $this->withoutExceptionHandling();
 
-    expect(fn () => $this->get('/configured/any'))->toThrow(LogicException::class, 'The table ['.OldSizeTable::class.'] has pageSize(). The size of a page is written in config(): $config->request->pageSize(...).')
+    expect(fn () => $this->get('/configured/any'))->toThrow(LogicException::class, 'The table ['.OldSizeTable::class.'] has pageSize(), which Trama no longer calls. Write the choice in config(TableConfig $config): $config->request->pageSize(...).')
         ->and($calls->getArrayCopy())->toBe([]);
 });
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Table;
 
 use LogicException;
-use Trama\ConfigException;
+use Trama\ConfigReader;
 
 /**
  * Reads the configuration of a table. A choice given a value that makes no
@@ -19,15 +19,9 @@ final readonly class TableConfigs
 {
     public function of(Table $table): TableConfig
     {
-        if (method_exists($table, 'pageSize')) {
-            throw new LogicException('The table ['.$table::class.'] has pageSize(). The size of a page is written in config(): $config->request->pageSize(...).');
-        }
+        ConfigReader::refuseMoved($table, 'table', ['pageSize' => '$config->request->pageSize(...)'], 'TableConfig');
 
-        try {
-            $config = $table->config(new TableConfig);
-        } catch (ConfigException $refused) {
-            throw new LogicException('The table ['.$table::class.'] wrote a choice that makes no sense in config(): '.$refused->getMessage(), previous: $refused);
-        }
+        $config = ConfigReader::read($table, 'table', static fn (): TableConfig => $table->config(new TableConfig));
 
         $this->checkTheSizes($table, $config);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Piece;
 
+use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Color;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Screen;
@@ -73,6 +74,22 @@ abstract readonly class PieceFactory
     public function separator(): SeparatorPiece
     {
         return new SeparatorPiece;
+    }
+
+    /**
+     * A grid: its items in columns, in the order written, as a grid of CSS.
+     * ->columns(3) has three columns on every screen, ->columns(3, from:
+     * Screen::Medium) from that screen up; without columns(), as many equal
+     * columns as items from Screen::Medium, and one column under it. Each
+     * item says how many columns it takes with ->span() and where it begins
+     * with ->start(), on every screen or from a screen. It holds blocks on a
+     * page, values and pieces in a display, pieces in a cell.
+     *
+     * @param  list<mixed>  $items
+     */
+    public function grid(array $items): GridBlock
+    {
+        return new GridBlock($items);
     }
 
     /**

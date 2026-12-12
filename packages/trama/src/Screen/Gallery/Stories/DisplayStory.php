@@ -60,7 +60,7 @@ final class DisplayStory extends Story
             ]),
             StoryCase::display('Values in a grid: a name with twice the room of the login', fn () => [
                 $this->display->grid([
-                    $this->display->value('Signed in as', 'Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)->span(2),
+                    $this->display->value('Signed in as', 'Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)->span(2, from: Screen::Medium),
                     $this->display->value('Login', 'ada')->color(Color::Muted),
                 ])->columns(3, from: Screen::Medium),
                 $this->display->value('Followers', '1,204')->size(Size::ExtraLarge),
@@ -69,15 +69,15 @@ final class DisplayStory extends Story
                 $this->display->grid([
                     $this->block->section('Account', [
                         $this->display->grid([
-                            $this->display->value('Signed in as', 'Ada Lovelace')->size(Size::Large)->weight(Weight::Bold)->span(2),
+                            $this->display->value('Signed in as', 'Ada Lovelace')->size(Size::Large)->weight(Weight::Bold)->span(2, from: Screen::Small),
                             $this->display->value('Login', 'ada')->color(Color::Muted),
                         ])->columns(3, from: Screen::Small),
-                    ])->span(2),
+                    ])->span(2, from: Screen::Medium),
                     $this->block->section('Numbers', [
                         $this->display->value('Public repositories', '12')->size(Size::ExtraLarge),
                         $this->display->value('Followers', '1,204')->size(Size::ExtraLarge),
                         $this->display->value('Following', '38')->size(Size::ExtraLarge),
-                    ])->span(3),
+                    ])->span(3, from: Screen::Medium),
                 ])->columns(5, from: Screen::Medium),
             ]),
             StoryCase::display('A long name with its avatar: the name breaks beside the avatar, never under it, and the avatar follows its section', fn () => [

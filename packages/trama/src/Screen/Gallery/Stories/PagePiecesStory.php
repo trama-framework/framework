@@ -41,8 +41,8 @@ final class PagePiecesStory extends Story
             ])),
             StoryCase::layout('An icon alone, a text and an image, side by side', fn () => $this->block->grid([
                 $this->block->icon(Icon::Sparkles)->color(Color::Primary)->label('New'),
-                $this->block->text('The north workshop opened this month, with three looms and a shuttle of its own.')->span(4),
-                $this->block->image(GalleryPictures::LOGO, 'The logo of Acme')->size(Size::Medium)->span(2),
+                $this->block->text('The north workshop opened this month, with three looms and a shuttle of its own.')->span(4, from: Screen::Medium),
+                $this->block->image(GalleryPictures::LOGO, 'The logo of Acme')->size(Size::Medium)->span(2, from: Screen::Medium),
             ])->columns(7, from: Screen::Medium)),
         ];
     }

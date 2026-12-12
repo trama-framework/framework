@@ -125,6 +125,23 @@ it('draws a row in a cell, its pieces in it', function (): void {
     expect($html)->toMatch('#<div class="trama-container trama-row trama-vertical-align-center trama-gap-small"><span class="trama-avatar[^"]*"[^>]*><span class="trama-avatar-initials">AL</span></span>Ada Lovelace</div>#');
 });
 
+it('draws a grid in a cell as a page draws it, its pieces in its items', function (): void {
+    $column = new ColumnFactory;
+
+    $html = withoutMarks(aTableOf([$column->raw('name', fn (CellFactory $cell, array $row): array => [
+        $cell->grid([$cell->text($row['name'])->span(2, from: Screen::Medium), $cell->badge('Customer')])->columns(3, from: Screen::Medium),
+    ])], [['id' => '1', 'name' => 'Ada Lovelace']]));
+
+    expect($html)->toMatch('#<div class="trama-grid-box">\s*<div class="trama-grid trama-grid-medium" style="--trama-grid-medium: 3">\s*<div class="trama-grid-item trama-span-medium" style="--trama-span-medium: 2">\s*Ada Lovelace\s*</div>\s*<div class="trama-grid-item" style="">\s*<span class="[^"]*trama-piece-badge"[^>]*>Customer</span>\s*</div>#');
+});
+
+it('refuses in a grid of a cell what is not a piece', function (): void {
+    $column = new ColumnFactory;
+
+    expect(fn () => aTableOf([$column->raw('name', fn (CellFactory $cell): array => [$cell->grid(['Ada'])])], [['id' => '1', 'name' => 'Ada Lovelace']]))
+        ->toThrow('A grid of a cell has, at position 0, a string, which is not a piece.');
+});
+
 it('refuses in a cell a row or a stack with nothing in it, with what is not a piece, or with a new line', function (Closure $pieces, string $message): void {
     $column = new ColumnFactory;
 

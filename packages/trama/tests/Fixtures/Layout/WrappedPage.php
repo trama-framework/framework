@@ -28,7 +28,7 @@ final class WrappedPage extends Page
             $block->grid([
                 $block->section('Customers', [
                     $block->table(CustomerTable::class)->withPage(),
-                ])->span(2),
+                ])->span(2, from: Screen::Medium),
                 $block->section('The third customer', [
                     $block->display(fn (DisplayFactory $display, Customer $customer): array => [
                         $display->value('Name', $customer->name),

@@ -85,11 +85,11 @@ final class DashboardPage extends Page
                             $display->value('Following', $account === null ? null : (string) $account->following)->size(Size::ExtraLarge)->horizontalAlignment(HorizontalAlignment::Center)->labelBelow(),
                         ])->columns(3, from: Screen::Small),
                     ])->record($account)->verticalAlignment(VerticalAlignment::Center),
-                ])->span(2),
+                ])->span(2, from: Screen::Medium),
             ])->columns(3, from: Screen::Medium)->stretch(),
             $block->grid([
-                $block->section('Repositories in sight', [$block->table(RecentRepositoryTable::class)])->flush()->span(3),
-                $block->section('Organisations', [$block->table(OrganisationTable::class)])->flush()->span(2),
+                $block->section('Repositories in sight', [$block->table(RecentRepositoryTable::class)])->flush()->span(3, from: Screen::Medium),
+                $block->section('Organisations', [$block->table(OrganisationTable::class)])->flush()->span(2, from: Screen::Medium),
             ])->columns(5, from: Screen::Medium),
             $block->grid([
                 $block->section('Commits', [$block->table(CommitTable::class)])->flush(),

@@ -103,9 +103,48 @@ it('gives a grid its columns at each width written, and each item its span and i
 
     expect($html)->toContain('<div class="trama-grid trama-grid-small trama-grid-extra-large trama-grid-stretch trama-vertical-align-center" style="--trama-grid-small: 2; --trama-grid-extra-large: 4">')
         ->toContain('<div class="trama-grid-item trama-span-large trama-grid-full" style="--trama-span-large: 2">')
-        // A start with no width applies where the grid first has columns: from Screen::Small.
-        ->toContain('<div class="trama-grid-item trama-span-extra-large trama-start-small" style="--trama-span-extra-large: 3; --trama-start-small: 2">');
+        // A start with no screen holds on every screen, as col-start-2 of CSS.
+        ->toContain('<div class="trama-grid-item trama-span-extra-large trama-start-base" style="--trama-span-extra-large: 3; --trama-start-base: 2">');
 });
+
+it('writes a grid and its items as CSS writes them: with no screen on every screen, with a screen from it up', function (Closure $grid, string $gridClasses, string $gridStyle, string $itemClasses, string $itemStyle): void {
+    config()->set('layout-blocks', static fn ($block): array => [$grid($block)]);
+
+    $html = (string) $this->get('/layout/any')->assertOk()->getContent();
+
+    expect($html)->toContain('<div class="'.$gridClasses.'" style="'.$gridStyle.'">')
+        ->toContain('<div class="'.$itemClasses.'" style="'.$itemStyle.'">');
+})->with([
+    // grid-cols-3, and a span of col-span-2.
+    'columns and a span on every screen' => [
+        static fn ($block) => $block->grid([$block->table(CustomerTable::class)->span(2), $block->table(EventTable::class)])->columns(3),
+        'trama-grid trama-grid-base', '--trama-grid-base: 3', 'trama-grid-item trama-span-base', '--trama-span-base: 2',
+    ],
+    // md:grid-cols-3, and md:col-span-2: one column under Screen::Medium, the span with it.
+    'columns and a span from a screen' => [
+        static fn ($block) => $block->grid([$block->table(CustomerTable::class)->span(2, from: Screen::Medium), $block->table(EventTable::class)])->columns(3, from: Screen::Medium),
+        'trama-grid trama-grid-medium', '--trama-grid-medium: 3', 'trama-grid-item trama-span-medium', '--trama-span-medium: 2',
+    ],
+    // md:grid-cols-3 and col-span-2: the span holds on every screen, also where the grid is one column, as in CSS.
+    'columns from a screen and a span on every screen' => [
+        static fn ($block) => $block->grid([$block->table(CustomerTable::class)->span(2), $block->table(EventTable::class)])->columns(3, from: Screen::Medium),
+        'trama-grid trama-grid-medium', '--trama-grid-medium: 3', 'trama-grid-item trama-span-base', '--trama-span-base: 2',
+    ],
+    // grid-cols-2 md:grid-cols-4, col-span-2 lg:col-span-1 and col-start-2 xl:col-start-3.
+    'each on every screen and from screens' => [
+        static fn ($block) => $block->grid([
+            $block->table(CustomerTable::class)->span(2)->span(1, from: Screen::Large)->start(2)->start(3, from: Screen::ExtraLarge),
+            $block->table(EventTable::class),
+        ])->columns(2)->columns(4, from: Screen::Medium),
+        'trama-grid trama-grid-base trama-grid-medium', '--trama-grid-base: 2; --trama-grid-medium: 4',
+        'trama-grid-item trama-span-base trama-span-large trama-start-base trama-start-extra-large', '--trama-span-base: 2; --trama-span-large: 1; --trama-start-base: 2; --trama-start-extra-large: 3',
+    ],
+    // With no columns(): as many as items from Screen::Medium.
+    'no columns' => [
+        static fn ($block) => $block->grid([$block->table(CustomerTable::class)->span(2, from: Screen::Medium), $block->table(EventTable::class)]),
+        'trama-grid trama-grid-medium', '--trama-grid-medium: 2', 'trama-grid-item trama-span-medium', '--trama-span-medium: 2',
+    ],
+]);
 
 it('draws a section as a box with its title, its blocks one under the other', function (): void {
     $html = (string) $this->get('/layout/wrapped')->assertOk()->getContent();
@@ -119,7 +158,7 @@ it('nests organisers in one another: a section in a grid, a grid in a section', 
         $block->section('Outside', [
             $block->grid([
                 $block->section('Left', [$block->table(CustomerTable::class)]),
-                $block->table(EventTable::class)->span(3),
+                $block->table(EventTable::class)->span(3, from: Screen::Medium),
             ])->columns(4, from: Screen::Medium),
         ]),
     ]);

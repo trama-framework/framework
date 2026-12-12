@@ -520,7 +520,7 @@ it('gives the items of a grid that stretches the height of the tallest, frames a
                 $display->value('Email', $customer->email),
                 $display->value('Id', $customer->id),
                 $display->value('Again', $customer->name),
-            ])->record(CustomerSource::class, '1')])->span(3),
+            ])->record(CustomerSource::class, '1')])->span(3, from: Screen::Medium),
         ])->columns(4, from: Screen::Medium);
 
         return [($stretch ? $columns->stretch() : $columns)->withPage()];

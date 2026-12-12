@@ -121,6 +121,15 @@ final readonly class DisplayRenderer
                 continue;
             }
 
+            // A grid: each item in a cell of its own.
+            if ($item instanceof GridBlock) {
+                /** @var list<Value|GridBlock|SectionBlock|Piece> $inside checked already */
+                $inside = $item->items;
+                $placed[] = $this->layout->drawnGrid($item, $this->placed($inside, true, $skeleton));
+
+                continue;
+            }
+
             // A piece stands among the values, the width of its place; a separator is a line across.
             if ($item instanceof Piece) {
                 $placed[] = new HtmlString(match (true) {
@@ -134,12 +143,10 @@ final readonly class DisplayRenderer
             }
 
             /** @var list<Value|GridBlock|SectionBlock|Piece> $inside checked already */
-            $inside = $item instanceof GridBlock ? $item->items : $item->blocks;
+            $inside = $item->blocks;
 
-            // Each item of a grid in a cell of its own; a section, with its values together.
-            $placed[] = $item instanceof GridBlock
-                ? $this->layout->drawnGrid($item, $this->placed($inside, true, $skeleton))
-                : new SectionViewData($item->title, $this->placed($inside, false, $skeleton), verticalAlignment: StyleClasses::verticalAlignment($item->verticalAlignment));
+            // A section, with its values together.
+            $placed[] = new SectionViewData($item->title, $this->placed($inside, false, $skeleton), verticalAlignment: StyleClasses::verticalAlignment($item->verticalAlignment));
         }
 
         if ($values !== []) {

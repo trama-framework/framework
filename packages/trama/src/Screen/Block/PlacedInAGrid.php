@@ -16,9 +16,11 @@ trait PlacedInAGrid
     public readonly Placement $placement;
 
     /**
-     * How many columns the item takes in its grid, from that screen up, or on
-     * every screen with no screen. Written several times, the widest that
-     * applies wins. Without it, an item takes one column.
+     * How many columns the item takes in its grid, on every screen with no
+     * screen (col-span-n), or from that screen up (md:col-span-n). Written
+     * several times, the widest screen that applies wins. Without it, an item
+     * takes one column. Wider than its grid on a screen, the grid gains a
+     * column there, as in CSS.
      */
     public function span(int $columns, ?Screen $from = null): static
     {
@@ -32,8 +34,9 @@ trait PlacedInAGrid
     }
 
     /**
-     * The column the item begins at, from that screen up, or on every
-     * screen with no screen: the room before it is left empty.
+     * The column the item begins at, on every screen with no screen
+     * (col-start-n), or from that screen up (md:col-start-n): the room before
+     * it is left empty.
      */
     public function start(int $column, ?Screen $from = null): static
     {

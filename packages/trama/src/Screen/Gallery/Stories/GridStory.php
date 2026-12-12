@@ -49,7 +49,7 @@ final class GridStory extends Story
                     $display->value('Order', '#1042')->size(Size::Large)->weight(Weight::Bold),
                     $display->value('Placed on', '3 Dec 2026'),
                     $display->value('Status', 'Paid')->color(Color::Success),
-                ])->span(2),
+                ])->span(2, from: Screen::Medium),
                 $this->block->display(fn (DisplayFactory $display): array => [
                     $display->value('Customer', 'Acme Ltd'),
                     $display->value('City', 'Lisbon'),
@@ -62,7 +62,7 @@ final class GridStory extends Story
             ])->columns(4, from: Screen::Medium)),
             StoryCase::layout('start(): an item begins at the third column, the room before it left empty', fn () => $this->block->grid([
                 $this->block->display(fn (DisplayFactory $display): array => [$display->value('Open', '12')->size(Size::ExtraLarge)]),
-                $this->block->display(fn (DisplayFactory $display): array => [$display->value('Overdue', '2')->size(Size::ExtraLarge)->color(Color::Danger)])->start(3),
+                $this->block->display(fn (DisplayFactory $display): array => [$display->value('Overdue', '2')->size(Size::ExtraLarge)->color(Color::Danger)])->start(3, from: Screen::Medium),
             ])->columns(3, from: Screen::Medium)),
             StoryCase::layout('spanFull(): an item takes the whole row, the others share the next', fn () => $this->block->grid([
                 $this->block->display(fn (DisplayFactory $display): array => [$display->value('Customer', 'Acme Ltd')->size(Size::Large)->weight(Weight::Bold)])->spanFull(),
@@ -89,7 +89,7 @@ final class GridStory extends Story
                 $this->block->stack([
                     $this->block->display(fn (DisplayFactory $display): array => [$display->value('Open', '12')->size(Size::ExtraLarge)->labelBelow()]),
                     $this->block->display(fn (DisplayFactory $display): array => [$display->value('Overdue', '2')->size(Size::ExtraLarge)->labelBelow()->color(Color::Danger)]),
-                ])->span(2),
+                ])->span(2, from: Screen::Medium),
             ])->columns(3, from: Screen::Medium)->stretch()),
             // The same source and the same id are the same reference: the record is read once for both.
             StoryCase::layout('Two displays of one record: a reference, read once for both', fn () => $this->block->grid([
@@ -124,7 +124,7 @@ final class GridStory extends Story
                         $display->value('Number', '#1042')->weight(Weight::Bold),
                         $display->value('Total', '€ 1,204.00')->size(Size::Large),
                     ]),
-                ])->span(2),
+                ])->span(2, from: Screen::Medium),
                 $this->block->section('Customer', [
                     $this->block->display(fn (DisplayFactory $display): array => [
                         $display->value('Name', 'Acme Ltd'),

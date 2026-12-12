@@ -59,19 +59,6 @@ final readonly class BlockFactory extends PieceFactory
     }
 
     /**
-     * A grid: the blocks in columns, in the order written. ->columns(3, from:
-     * Screen::Medium) says how many columns it has from a screen up; without it, as many equal columns as blocks from
-     * Screen::Medium, and under it everything stacks. Each block says how many
-     * columns it takes with ->span(), and where it begins with ->start().
-     *
-     * @param  list<Block|Value|Piece>  $blocks  blocks of a page
-     */
-    public function grid(array $blocks): GridBlock
-    {
-        return new GridBlock($blocks);
-    }
-
-    /**
      * A section: the blocks one under the other, in a box with a title. A
      * section has at least one block. Inside the function of a display it
      * groups values in a box the same way, and the display draws no frame

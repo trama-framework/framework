@@ -43,13 +43,13 @@ function cardsOfACustomer(bool $withPage = true): Closure
             $display->grid([
                 $block->section('Customer', [
                     $display->grid([
-                        $display->value('Name', $customer?->name)->size(Size::Large)->span(2),
+                        $display->value('Name', $customer?->name)->size(Size::Large)->span(2, from: Screen::Small),
                         $display->value('Id', $customer?->id),
                     ])->columns(3, from: Screen::Small),
-                ])->span(2),
+                ])->span(2, from: Screen::Medium),
                 $block->section('Contact', [
                     $display->value('Email', $customer?->email),
-                ])->span(3),
+                ])->span(3, from: Screen::Medium),
             ])->columns(5, from: Screen::Medium),
         ])->record(CustomerSource::class, '1');
 

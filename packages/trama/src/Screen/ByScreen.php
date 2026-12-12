@@ -62,4 +62,25 @@ final readonly class ByScreen
 
         return implode(' ', array_filter($classes, static fn (string $class): bool => $class !== ''));
     }
+
+    /**
+     * What is written, in the order of the screens: under "base" what holds
+     * on every screen, unless it is null, then under the key of each screen
+     * what holds from it up. For an option drawn with a value of its own,
+     * such as the columns of a grid, beside its class.
+     *
+     * @return array<string, T>
+     */
+    public function written(): array
+    {
+        $written = $this->base === null ? [] : ['base' => $this->base];
+
+        foreach (Screen::cases() as $screen) {
+            if (array_key_exists($screen->key(), $this->screens)) {
+                $written[$screen->key()] = $this->screens[$screen->key()];
+            }
+        }
+
+        return $written;
+    }
 }

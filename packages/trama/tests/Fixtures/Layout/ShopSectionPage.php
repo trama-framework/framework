@@ -30,7 +30,7 @@ final class ShopSectionPage extends Page
                         $display->value('Name', $customer->name)->size(Size::Large),
                         $display->value('Email', $customer->email),
                         $display->value('City', $customer->billingAddress->city),
-                    ])->record(CustomerSource::class, '1')->withPage()->span(2),
+                    ])->record(CustomerSource::class, '1')->withPage()->span(2, from: Screen::Medium),
                     $block->display(fn (DisplayFactory $display, Customer $customer): array => [
                         $display->value('Group', $customer->group?->label),
                         $display->value('Customer since', $customer->createdAt->format('M Y')),

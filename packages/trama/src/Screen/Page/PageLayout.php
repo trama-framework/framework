@@ -14,6 +14,7 @@ use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\Placement;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
+use Trama\Screen\ByScreen;
 use Trama\Screen\Display\DisplayValue;
 use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\NewLinePiece;
@@ -53,26 +54,17 @@ final readonly class PageLayout
     }
 
     /**
-     * A grid as the view of the blocks draws it: its columns from each screen,
-     * and each item in its cell, with how many columns it takes and where it
-     * begins on each screen. A span or a start written with no screen applies
-     * where the grid first has columns.
+     * A grid as the view of the blocks draws it, as CSS draws a grid: its
+     * columns on every screen and from each screen written, and each item in
+     * its cell, with how many columns it takes and where it begins on every
+     * screen and from each screen written.
      *
      * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $contents  what each item draws, in the order of the items
      */
     public function drawnGrid(GridBlock $grid, array $contents): GridViewData
     {
-        $columns = $grid->resolvedColumns();
-        $first = array_key_exists('', $columns) ? '' : self::narrowest(array_keys($columns));
-
-        $classes = ['trama-grid'];
-        $style = [];
-
-        foreach ($columns as $screen => $count) {
-            $key = $screen === '' ? 'base' : $screen;
-            $classes[] = 'trama-grid-'.$key;
-            $style[] = "--trama-grid-{$key}: {$count}";
-        }
+        [$classes, $style] = self::byScreen('grid', $grid->resolvedColumns());
+        $classes = ['trama-grid', ...$classes];
 
         if ($grid->stretches) {
             $classes[] = 'trama-grid-stretch';
@@ -88,25 +80,37 @@ final readonly class PageLayout
 
         foreach ($grid->items as $position => $item) {
             $placement = self::placementOf($item);
-            [$itemClasses, $itemStyle] = [['trama-grid-item'], []];
-
-            foreach (['span' => $placement->spans, 'start' => $placement->starts] as $kind => $byScreen) {
-                foreach ($byScreen as $screen => $value) {
-                    $at = $screen === '' ? $first : $screen;
-                    $key = $at === '' ? 'base' : $at;
-                    $itemClasses[] = "trama-{$kind}-{$key}";
-                    $itemStyle[] = "--trama-{$kind}-{$key}: {$value}";
-                }
-            }
+            [$spanClasses, $spanStyle] = self::byScreen('span', $placement->spans);
+            [$startClasses, $startStyle] = self::byScreen('start', $placement->starts);
+            $itemClasses = ['trama-grid-item', ...$spanClasses, ...$startClasses];
 
             if ($placement->full) {
                 $itemClasses[] = 'trama-grid-full';
             }
 
-            $items[] = new GridItemViewData(implode(' ', $itemClasses), implode('; ', $itemStyle), $contents[$position] ?? throw new LogicException('A grid drew fewer items than it holds.'));
+            $items[] = new GridItemViewData(implode(' ', $itemClasses), implode('; ', [...$spanStyle, ...$startStyle]), $contents[$position] ?? throw new LogicException('A grid drew fewer items than it holds.'));
         }
 
         return new GridViewData(implode(' ', $classes), implode('; ', $style), $items);
+    }
+
+    /**
+     * The classes and the style of a number by screen: "trama-{kind}-{screen}"
+     * and "--trama-{kind}-{screen}: n", "base" for every screen.
+     *
+     * @param  ByScreen<?int>  $byScreen
+     * @return array{list<string>, list<string>}
+     */
+    private static function byScreen(string $kind, ByScreen $byScreen): array
+    {
+        [$classes, $style] = [[], []];
+
+        foreach ($byScreen->written() as $key => $value) {
+            $classes[] = "trama-{$kind}-{$key}";
+            $style[] = "--trama-{$kind}-{$key}: {$value}";
+        }
+
+        return [$classes, $style];
     }
 
     /** Where an item stands in its grid: what it wrote, or one column where it falls, for an item of a project that says nothing. */
@@ -115,20 +119,6 @@ final readonly class PageLayout
         $placement = is_object($item) && method_exists($item, 'placement') ? $item->placement() : null;
 
         return $placement instanceof Placement ? $placement : new Placement;
-    }
-
-    /**
-     * The narrowest of the screens a grid has columns from.
-     *
-     * @param  list<string>  $keys
-     */
-    private static function narrowest(array $keys): string
-    {
-        $order = array_map(static fn (Screen $screen): string => $screen->key(), Screen::cases());
-
-        usort($keys, static fn (string $a, string $b): int => array_search($a, $order, true) <=> array_search($b, $order, true));
-
-        return $keys[0] ?? Screen::Medium->key();
     }
 
     /**
@@ -220,24 +210,26 @@ final readonly class PageLayout
             throw new LogicException("The page [{$pageClass}] has a grid with no {$what}. A grid places at least one {$what}.");
         }
 
-        foreach ($grid->columns as $count) {
+        $columns = array_values($grid->resolvedColumns()->written());
+
+        foreach ($columns as $count) {
             if ($count < 1) {
                 throw new LogicException("The page [{$pageClass}] has a grid of {$count} columns. A grid has at least one column: ->columns(3, from: Screen::Medium).");
             }
         }
 
-        $most = max([1, ...array_values($grid->resolvedColumns())]);
+        $most = max([1, ...$columns]);
 
         foreach ($grid->items as $item) {
             $placement = self::placementOf($item);
 
-            foreach ($placement->spans as $span) {
+            foreach ($placement->spans->written() as $span) {
                 if ($span < 1 || $span > $most) {
                     throw new LogicException("The page [{$pageClass}] has a {$what} of a grid that takes {$span} columns, and the grid has at most {$most}. A {$what} takes from 1 column to the most the grid has: write ->span({$most}) or fewer, or give the grid more columns.");
                 }
             }
 
-            foreach ($placement->starts as $start) {
+            foreach ($placement->starts->written() as $start) {
                 if ($start < 1 || $start > $most) {
                     throw new LogicException("The page [{$pageClass}] has a {$what} of a grid that begins at the column {$start}, and the grid has at most {$most}. A {$what} begins at a column from 1 to the most the grid has.");
                 }

@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
+use LogicException;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Display\Value;
+use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Screen;
 use Trama\Screen\Service\AlignsInHeight;
@@ -13,46 +17,52 @@ use Trama\Screen\VerticalAlignment;
 
 /**
  * Items laid out in a grid: blocks of a page, values and pieces of a
- * display. The grid says how many columns it has from each screen
- * up; each item says how many it takes, and where it begins. Under the
- * smallest screen written, everything stacks, in the written order.
+ * display, pieces of a cell. It behaves as a grid of CSS does: columns(n) on
+ * every screen, as grid-cols-n, and columns(n, from: Screen::Medium) from
+ * that screen up, as md:grid-cols-n; each item says how many columns it
+ * takes and where it begins the same way. Under the smallest screen written,
+ * a grid with no columns on every screen is one column, its items in the
+ * written order.
  */
-final readonly class GridBlock extends Block
+final readonly class GridBlock extends Block implements Piece
 {
     use AlignsInHeight;
 
     /** @var ByScreen<VerticalAlignment> where each item stands in the height of its row, when it does not stretch */
     public ByScreen $verticalAlignment;
 
+    /** @var ByScreen<?int> the columns on every screen and from each screen written; null on every screen is one */
+    public ByScreen $columns;
+
     /**
-     * @internal A project builds a grid with the factory of its place: $block->grid() or $display->grid().
+     * @internal A project builds a grid with the factory of its place: $block->grid(), $display->grid() or $cell->grid().
      *
-     * @param  list<Block|Value|Piece>  $items  blocks on a page, values and pieces inside a display
-     * @param  array<string, int>  $columns  the columns, by the key of the screen they apply from ('' for every screen)
+     * @param  list<mixed>  $items  blocks on a page, values and pieces inside a display, pieces in a cell
      * @param  bool  $comesWithPage  whether everything inside is ready with the page
      * @param  bool  $stretches  whether each item takes the height of the tallest of its row
      */
     public function __construct(
         public array $items,
-        public array $columns = [],
         public bool $comesWithPage = false,
         public bool $stretches = false,
     ) {
         /** @var ByScreen<VerticalAlignment> $alignment */
         $alignment = new ByScreen(VerticalAlignment::Top);
+        /** @var ByScreen<?int> $columns */
+        $columns = new ByScreen(null);
         $this->verticalAlignment = $alignment;
+        $this->columns = $columns;
     }
 
     /**
-     * How many columns the grid has from that screen up, or on every
-     * screen with no screen. Written several times, the widest that
-     * applies wins; under the smallest written, the grid is one column.
-     * Without it, a grid has as many equal columns as items, from
-     * Screen::Medium.
+     * How many columns the grid has on every screen with no screen
+     * (grid-cols-n), or from that screen up (md:grid-cols-n). Written several
+     * times, the widest screen that applies wins. Without it, a grid has as
+     * many equal columns as items, from Screen::Medium, and one under it.
      */
     public function columns(int $columns, ?Screen $from = null): self
     {
-        return clone ($this, ['columns' => [...$this->columns, $from?->key() ?? '' => $columns]]);
+        return clone ($this, ['columns' => $this->columns->at($columns, $from)]);
     }
 
     /**
@@ -71,15 +81,44 @@ final readonly class GridBlock extends Block
     }
 
     /**
-     * The columns of the grid by the key of the screen they apply from, as
-     * written, or as many as items from Screen::Medium.
+     * The columns of the grid as written, or, with none written, as many as
+     * items from Screen::Medium.
      *
      * @internal
      *
-     * @return array<string, int>
+     * @return ByScreen<?int>
      */
-    public function resolvedColumns(): array
+    public function resolvedColumns(): ByScreen
     {
-        return $this->columns === [] ? [Screen::Medium->key() => max(1, count($this->items))] : $this->columns;
+        return $this->columns->written() === [] ? $this->columns->at(max(1, count($this->items)), Screen::Medium) : $this->columns;
+    }
+
+    /**
+     * The grid in a cell, where it holds pieces only, drawn as a page draws
+     * a grid.
+     */
+    public function draw(): string
+    {
+        $contents = [];
+
+        foreach ($this->items as $position => $item) {
+            if (! $item instanceof Piece) {
+                $kind = match (true) {
+                    is_string($item) => 'a string',
+                    $item instanceof Htmlable => 'HTML (an Htmlable)',
+                    $item instanceof Value => 'a value of a display',
+                    default => 'a '.get_debug_type($item),
+                };
+
+                throw new LogicException("A grid of a cell has, at position {$position}, {$kind}, which is not a piece. In a cell, a grid holds pieces only: write \$cell->text(...) for a text.");
+            }
+
+            $contents[] = new HtmlString($item->draw());
+        }
+
+        /** @var view-string $view */
+        $view = 'trama::page.blocks';
+
+        return view($view, ['blocks' => [(new PageLayout)->drawnGrid($this, $contents)]])->render();
     }
 }

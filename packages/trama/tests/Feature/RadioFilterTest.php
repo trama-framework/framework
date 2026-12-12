@@ -64,3 +64,10 @@ it('refuses a prefix on a radio, which it does not draw', function (): void {
     expect(fn () => app(FieldRenderer::class)->render((new FieldFactory)->radio('state')->options(['open' => 'Open'])->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->text('x')), null, [], 'formData.state'))
         ->toThrow(LogicException::class, 'which a radio does not draw');
 });
+
+it('refuses a prefix on a radio filter, as a form refuses it, with the same message', function (): void {
+    $radio = (new FieldFactory)->radio('state')->options(['open' => 'Open'])->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->text('x'));
+
+    expect(fn () => app(TableFilters::class)->viewData([$radio], ['state' => ''], '', 'applyFilters', [], new ServerCall('clearFilters')))
+        ->toThrow(LogicException::class, 'The field [state], at [state], has affix(), which a radio does not draw.');
+});

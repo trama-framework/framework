@@ -19,7 +19,7 @@
             <div class="fi-fo-field-label-col">
                 <div class="fi-fo-field-label-ctn">
                     <label for="email" class="fi-fo-field-label">
-                        <span class="fi-fo-field-label-content">{{ __('trama::auth.email') }}</span>
+                        @include('trama::field.label-content', ['text' => __('trama::auth.email')])
                     </label>
                 </div>
             </div>
@@ -46,7 +46,7 @@
             <div class="fi-fo-field-label-col">
                 <div class="fi-fo-field-label-ctn">
                     <label for="password" class="fi-fo-field-label">
-                        <span class="fi-fo-field-label-content">{{ __('trama::auth.password') }}</span>
+                        @include('trama::field.label-content', ['text' => __('trama::auth.password')])
                     </label>
                 </div>
             </div>

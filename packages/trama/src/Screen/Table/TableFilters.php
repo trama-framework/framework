@@ -5,18 +5,13 @@ declare(strict_types=1);
 namespace Trama\Screen\Table;
 
 use Illuminate\Contracts\Translation\Translator;
-use Illuminate\Contracts\View\Factory;
 use Illuminate\Support\HtmlString;
 use LogicException;
+use Trama\Screen\Form\AsAFilter;
 use Trama\Screen\Form\Field;
-use Trama\Screen\Form\FieldAffixes;
-use Trama\Screen\Form\FieldBinding;
 use Trama\Screen\Form\FieldFactory;
-use Trama\Screen\Form\FieldViewData;
-use Trama\Screen\Form\RadioField;
+use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Form\SelectField;
-use Trama\Screen\Form\SelectFieldViewData;
-use Trama\Screen\Form\SelectOption;
 use Trama\Screen\Form\TextField;
 
 /**
@@ -43,9 +38,8 @@ final readonly class TableFilters
     private const int LONGEST = 200;
 
     public function __construct(
-        private Factory $view,
         private Translator $translator,
-        private FieldAffixes $affixes,
+        private FieldRenderer $fields,
     ) {}
 
     /**
@@ -320,55 +314,15 @@ final readonly class TableFilters
     }
 
     /**
-     * A filter drawn by the view of its field, the same a form uses, with
-     * its value bound to the page. A select gets one more option at the top,
-     * the blank: this filter is not used.
+     * A filter drawn as a form draws its field, with the same refusals, its
+     * value bound to the page.
      */
     private function drawn(TextField|SelectField $filter, string $value, string $key, bool $labelInside): HtmlString
     {
-        [$prefix, $suffix] = $this->affixes->of($filter);
+        // With the label inside the box, the label takes the place of a value that is not chosen.
+        $blank = $labelInside ? $filter->resolvedLabel() : $this->text('filters.any');
 
-        $data = $filter->viewData(new FieldViewData(
-            // The name is what the view writes as the id of its control: one of its own on a page with several tables.
-            name: "{$key}filter-{$filter->name}",
-            label: $filter->resolvedLabel(),
-            value: $value,
-            required: false,
-            disabled: false,
-            errors: [],
-            binding: new FieldBinding($filter->name, onThePage: true),
-            hint: $filter->resolvedHint(),
-            hintClasses: $filter->hintClasses(),
-            prefix: $prefix,
-            suffix: $suffix,
-            labelInside: $labelInside,
-            labelContent: $filter->resolvedLabelPart()->inline("the filter [{$filter->name}]"),
-            labelClasses: $filter->resolvedLabelPart()->style->textClasses(),
-        ));
-
-        // A radio shows its options as they are: what clears it is "Clear", as for a text.
-        if ($data instanceof SelectFieldViewData && ! $filter instanceof RadioField) {
-            // With the label inside the box, the label takes the place of a value that is not chosen.
-            $any = $labelInside ? $filter->resolvedLabel() : $this->text('filters.any');
-
-            $data = new SelectFieldViewData(
-                field: $data->field,
-                options: [new SelectOption('', $any), ...$data->options],
-                selectedLabel: $value === '' ? $any : $data->selectedLabel,
-                placeholder: $any,
-                clearLabel: $data->clearLabel,
-                noOptionsMessage: $data->noOptionsMessage,
-                searchable: $data->searchable,
-                searchPrompt: $data->searchPrompt,
-                noSearchResultsMessage: $data->noSearchResultsMessage,
-                note: $data->note,
-            );
-        }
-
-        /** @var view-string $view The analyser does not see the views of a package or of a project. */
-        $view = $filter->resolvedView();
-
-        return new HtmlString($this->view->make($view, ['data' => $data])->render());
+        return new HtmlString($this->fields->render($filter, $value, [], $filter->name, new AsAFilter($key, $labelInside, $blank))->render());
     }
 
     private function text(string $key): string

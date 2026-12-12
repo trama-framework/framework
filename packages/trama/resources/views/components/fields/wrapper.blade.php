@@ -12,9 +12,7 @@
     <div @class(['fi-fo-field-label-col', 'fi-sr-only' => $field->labelInside])>
         <div class="fi-fo-field-label-ctn">
             <label for="{{ $field->name }}" class="fi-fo-field-label">
-                <span class="fi-fo-field-label-content{{ $field->labelClasses === '' ? '' : ' '.$field->labelClasses }}">
-                    {{ $field->labelContent ?? $field->label }}@if ($field->required && ! $field->disabled)<sup class="fi-fo-field-label-required-mark">*</sup>@endif
-                </span>
+                @include('trama::field.label-content', ['field' => $field])
             </label>
 
             @unless ($field->labelInside)
@@ -26,16 +24,6 @@
     <div class="fi-fo-field-content-col">
         {{ $slot }}
 
-        @if (count($field->errors) === 1)
-            <p id="{{ $field->name }}-error" data-validation-error class="fi-fo-field-wrp-error-message">
-                {{ $field->errors[0] }}
-            </p>
-        @elseif (count($field->errors) > 1)
-            <ul id="{{ $field->name }}-error" data-validation-error class="fi-fo-field-wrp-error-list">
-                @foreach ($field->errors as $error)
-                    <li class="fi-fo-field-wrp-error-message">{{ $error }}</li>
-                @endforeach
-            </ul>
-        @endif
+        @includeWhen($field->errors !== [], 'trama::field.errors', ['field' => $field])
     </div>
 </div>

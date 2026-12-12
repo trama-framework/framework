@@ -18,7 +18,7 @@
                     <x-trama::table.filters>
                         @foreach ($data->filters as $label)
                             <div @class(['fi-fo-field', 'trama-label-inside' => $data->labelsInside])>
-                                <div @class(['fi-fo-field-label-col', 'fi-sr-only' => $data->labelsInside])><div class="fi-fo-field-label-ctn"><span class="fi-fo-field-label"><span class="fi-fo-field-label-content">{{ $label }}</span></span></div></div>
+                                <div @class(['fi-fo-field-label-col', 'fi-sr-only' => $data->labelsInside])><div class="fi-fo-field-label-ctn"><span class="fi-fo-field-label">@include('trama::field.label-content', ['text' => $label])</span></div></div>
                                 <div class="fi-fo-field-content-col"><div class="fi-input-wrp trama-skeleton-input"></div></div>
                             </div>
                         @endforeach

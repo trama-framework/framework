@@ -21,11 +21,15 @@ final readonly class FieldRenderer
     ) {}
 
     /**
+     * The one drawing of a field, in a form or as a filter of a table, with
+     * the same refusals in both places.
+     *
      * @param  Field<object>  $field
      * @param  list<string>  $errors
-     * @param  string  $path  where the value of the field lives on the server, like "formData.name"
+     * @param  string  $path  where the value of the field lives: on the server, like "formData.name", or, for a filter, on the page, by its name
+     * @param  ?AsAFilter  $filter  for a filter of a table, where it stands; null in a form
      */
-    public function render(Field $field, mixed $value, array $errors, string $path): View
+    public function render(Field $field, mixed $value, array $errors, string $path, ?AsAFilter $filter = null): View
     {
         // Only the filters of a table read the options of a source today. Anywhere else the select would show
         // no option, in silence: it is refused until a form knows how to read them.
@@ -50,22 +54,30 @@ final readonly class FieldRenderer
 
         [$prefix, $suffix] = $this->affixes->of($field);
 
-        return $this->view->make($view, [
-            'data' => $field->viewData(new FieldViewData(
-                name: $field->name,
-                label: $field->resolvedLabel(),
-                value: $value,
-                required: $field->isRequired(),
-                disabled: $field->isDisabled(),
-                errors: $errors,
-                binding: new FieldBinding($path),
-                hint: $field->resolvedHint(),
-                hintClasses: $field->hintClasses(),
-                prefix: $prefix,
-                suffix: $suffix,
-                labelContent: $field->resolvedLabelPart()->inline("the field [{$field->name}]"),
-                labelClasses: $field->resolvedLabelPart()->style->textClasses(),
-            )),
-        ]);
+        $data = $field->viewData(new FieldViewData(
+            // As a filter, the name is what the view writes as the id of its control: one of its own on a page with several tables.
+            name: $filter === null ? $field->name : "{$filter->key}filter-{$field->name}",
+            label: $field->resolvedLabel(),
+            value: $value,
+            required: $filter === null && $field->isRequired(),
+            disabled: $filter === null && $field->isDisabled(),
+            errors: $errors,
+            binding: new FieldBinding($path, onThePage: $filter !== null),
+            hint: $field->resolvedHint(),
+            hintClasses: $field->hintClasses(),
+            prefix: $prefix,
+            suffix: $suffix,
+            labelInside: $filter !== null && $filter->labelInside,
+            labelContent: $field->resolvedLabelPart()->inline(($filter === null ? 'the field' : 'the filter')." [{$field->name}]"),
+            labelClasses: $field->resolvedLabelPart()->style->textClasses(),
+        ));
+
+        // A select of a filter gets the blank at the top: the filter is not used. A radio shows its options as they
+        // are: what clears it is "Clear", as for a text.
+        if ($filter !== null && $data instanceof SelectFieldViewData && ! $field instanceof RadioField) {
+            $data = $data->withBlankOption($filter->blank, chosen: $value === '');
+        }
+
+        return $this->view->make($view, ['data' => $data]);
     }
 }

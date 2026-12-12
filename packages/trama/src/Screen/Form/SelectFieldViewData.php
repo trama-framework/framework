@@ -27,4 +27,19 @@ final readonly class SelectFieldViewData
         public string $noSearchResultsMessage = '',
         public ?string $note = null,
     ) {}
+
+    /**
+     * The same select with one more option at the top, the blank, which says
+     * nothing is chosen: it is also what the box shows when nothing is.
+     *
+     * @param  bool  $chosen  whether the blank is the value
+     */
+    public function withBlankOption(string $label, bool $chosen): self
+    {
+        return clone ($this, [
+            'options' => [new SelectOption('', $label), ...$this->options],
+            'selectedLabel' => $chosen ? $label : $this->selectedLabel,
+            'placeholder' => $label,
+        ]);
+    }
 }

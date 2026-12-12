@@ -76,12 +76,7 @@ final class CodePiece extends Value implements Piece
 
     public function draw(): string
     {
-        $size = 'trama-display-size-'.match ($this->resolvedSize()) {
-            Size::Small => 'small',
-            Size::Medium => 'medium',
-            Size::Large => 'large',
-            Size::ExtraLarge => 'extra-large',
-        };
+        $size = $this->sizeClasses();
         $label = '<span class="trama-display-label'.($this->labelHidden ? ' fi-sr-only' : '').'">'.e($this->label).'</span>';
         $code = $this->text === null || $this->text === ''
             ? '<span class="trama-badge-missing" aria-hidden="true">'.e(self::text('missing')).'</span><span class="fi-sr-only">'.e(self::text('missing_label')).'</span>'

@@ -42,7 +42,7 @@ it('draws the title of a table in the head of its frame, in its skeleton and onc
 
 it('keeps the title of a table that comes with its page, and of one in columns', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->columns([$block->table(CustomerTable::class)->title('Customers')->withPage()]),
+        $block->grid([$block->table(CustomerTable::class)->title('Customers')->withPage()]),
     ]);
 
     expect((string) $this->get('/layout/any')->assertOk()->getContent())->toContain('<h2 class="fi-ta-header-heading">Customers</h2>');

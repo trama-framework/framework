@@ -69,8 +69,18 @@ final class GitHubRecordings
             $path === '/user/orgs' => 'user-orgs',
             $path === '/orgs/acme/repos' => 'orgs-acme-repos',
             $path === '/repos/acme/loom/issues' => 'repo-issues-loom',
-            $path === '/search/commits' => str_contains($query['q'] ?? '', 'repo:acme-ana/notes') ? 'search-commits-notes' : 'search-commits',
-            $path === '/search/issues' => 'search-issues-prs',
+            // A search is answered by what it asks, its q, and not only by its path.
+            $path === '/search/commits' => match (true) {
+                str_contains((string) ($query['q'] ?? ''), 'author-date:>') => 'search-commits-week',
+                str_contains((string) ($query['q'] ?? ''), 'repo:acme-ana/notes') => 'search-commits-notes',
+                in_array($query['q'] ?? '', ['author:acme-ana', 'author:acme-ana repo:acme/loom'], true) => 'search-commits',
+                default => throw new LogicException("Nothing was recorded for the search of commits [{$request->url()}]."),
+            },
+            $path === '/search/issues' => match (true) {
+                str_contains((string) ($query['q'] ?? ''), 'review-requested:acme-ana') => 'search-issues-reviews',
+                str_starts_with((string) ($query['q'] ?? ''), 'type:pr ') && str_ends_with((string) ($query['q'] ?? ''), ' author:acme-ana') => 'search-issues-prs',
+                default => throw new LogicException("Nothing was recorded for the search of issues [{$request->url()}]."),
+            },
             $path === '/users/acme-ana/events' => 'user-events',
             $path === '/user/repos' => match (true) {
                 ($query['sort'] ?? '') === 'pushed' && ($query['direction'] ?? '') === 'desc' && ($query['per_page'] ?? '') === '6' => 'user-repos-recent',

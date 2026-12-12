@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Block;
 
 use Closure;
+use LogicException;
 use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Source;
@@ -26,8 +27,8 @@ use Trama\Screen\VerticalAlignment;
  * function takes a record that may be null, and writes ?-> to read it. A
  * display that comes with its page (withPage()) never receives null.
  *
- * Its function may lay its values out in columns and sections of the block
- * factory, nested at any depth: they hold values there, and no block. It is
+ * Its function may lay its values out in grids of the display factory and
+ * sections of the block factory, nested at any depth: they hold values there, and no block. It is
  * still one block: one call for its record, one skeleton, and it fails as a
  * whole.
  */
@@ -36,11 +37,12 @@ final readonly class DisplayBlock extends Block
     /**
      * @internal A project builds a block with the block factory.
      *
-     * @param  Closure(DisplayFactory, ?Model): list<Value|ColumnsBlock|SectionBlock|Piece>  $values
-     * @param  ?class-string<Source<Model>>  $sourceClass  the source of the record, or null until record() is written
+     * @param  Closure(DisplayFactory, ?Model): list<Value|GridBlock|SectionBlock|Piece>  $values
+     * @param  ?class-string<Source<covariant Model>>  $sourceClass  the source of the record, or null until record() is written
      * @param  bool  $comesWithPage  whether it is ready with its page, and not loaded when it is seen
      * @param  ?Closure(EmptyStateFactory, DataContext<Model>): EmptyState  $emptyState  what it shows when its record is not there, or null to fail
      * @param  VerticalAlignment  $verticalAlignment  where what it holds stands in the height it has left
+     * @param  ?RecordReference  $reference  the reference of its record, shared with other blocks when written with the block factory
      */
     public function __construct(
         public Closure $values,
@@ -49,19 +51,28 @@ final readonly class DisplayBlock extends Block
         public bool $comesWithPage = false,
         public VerticalAlignment $verticalAlignment = VerticalAlignment::Top,
         public ?Closure $emptyState = null,
+        public ?RecordReference $reference = null,
     ) {}
 
     /**
-     * The record the display shows: the one a source finds by its id. The
-     * function of the display receives it as its second argument, with the
-     * class that source answers. Until a page has a record of its own, every
-     * display says which record it shows here.
+     * The record the display shows. Written with a reference of the block
+     * factory, $block->record(SourceClass::class, $id), it is read once for
+     * every block that uses that reference, and they load together. Written
+     * with a source and an id, it is a reference of this display alone. The
+     * function of the display receives the record as its second argument,
+     * with the class its source answers.
      *
-     * @param  class-string<Source<Model>>  $sourceClass
+     * @param  RecordReference|class-string<Source<covariant Model>>  $source
      */
-    public function record(string $sourceClass, string $id): self
+    public function record(RecordReference|string $source, ?string $id = null): self
     {
-        return new self($this->values, $sourceClass, $id, $this->comesWithPage, $this->verticalAlignment, $this->emptyState);
+        if (is_string($source) && $id === null) {
+            throw new LogicException("A display reads the record [{$source}] with no id. Write ->record(\$block->record({$source}::class, \$id)), or ->record({$source}::class, \$id).");
+        }
+
+        $reference = $source instanceof RecordReference ? $source : new RecordReference($source, (string) $id, shared: false);
+
+        return clone ($this, ['sourceClass' => $reference->sourceClass, 'id' => $reference->id, 'reference' => $reference]);
     }
 
     /**
@@ -76,23 +87,23 @@ final readonly class DisplayBlock extends Block
      */
     public function emptyState(Closure $emptyState): self
     {
-        return new self($this->values, $this->sourceClass, $this->id, $this->comesWithPage, $this->verticalAlignment, $emptyState);
+        return clone ($this, ['emptyState' => $emptyState]);
     }
 
     public function withPage(): static
     {
-        return new self($this->values, $this->sourceClass, $this->id, true, $this->verticalAlignment, $this->emptyState);
+        return clone ($this, ['comesWithPage' => true]);
     }
 
     /**
      * Where what it holds stands in the height it has left, when it is
-     * taller than what it holds, as in columns that stretch(): at the top,
+     * taller than what it holds, as in a grid that stretch()es: at the top,
      * the default, in the middle or at the bottom. With no room left it shows
      * no difference, and it is not refused: the same container may stretch on
      * a wide screen and stack on a phone. An avatar inside follows it.
      */
     public function verticalAlignment(VerticalAlignment $alignment): self
     {
-        return new self($this->values, $this->sourceClass, $this->id, $this->comesWithPage, $alignment, $this->emptyState);
+        return clone ($this, ['verticalAlignment' => $alignment]);
     }
 }

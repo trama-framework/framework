@@ -22,10 +22,12 @@ use Trama\Data\Source;
 use Trama\Instantiator;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Block\BlockFailure;
-use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\DisplayBlock;
+use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\PieceBlock;
+use Trama\Screen\Block\RecordReference;
 use Trama\Screen\Block\SectionBlock;
+use Trama\Screen\Block\StackBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
@@ -38,10 +40,11 @@ use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Form\TextField;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
-use Trama\Screen\Page\ColumnsViewData;
+use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\PieceRenderer;
 use Trama\Screen\Page\SectionViewData;
+use Trama\Screen\Page\StackViewData;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
@@ -93,6 +96,9 @@ final class GalleryStory extends Component
     public array $filters = [];
 
     private TableAddress $address;
+
+    /** @var array<string, Model> the record of each reference of the story, read once */
+    private array $references = [];
 
     private TableFilters $tableFilters;
 
@@ -247,8 +253,8 @@ final class GalleryStory extends Component
         foreach ($story->cases() as $position => $case) {
             // A skeleton is drawn as a page draws it: the function of a display is called with no record.
             $built = $case->skeleton ? ($case->build)(null) : ($case->build)();
-            // A display answers values, laid out, when it wants, in columns and sections.
-            $isDisplay = is_array($built) && $built !== [] && ($built[0] instanceof Value || $built[0] instanceof ColumnsBlock || $built[0] instanceof SectionBlock);
+            // A display answers values, laid out, when it wants, in grids and sections.
+            $isDisplay = is_array($built) && $built !== [] && ($built[0] instanceof Value || $built[0] instanceof GridBlock || $built[0] instanceof SectionBlock);
             // A display, a layout, a failure and a skeleton keep nothing on the server.
             $keepsNothing = $isDisplay || $built instanceof Block || $built instanceof ApiException || $built instanceof EmptyState || $case->skeleton;
             $hasDisplay = $hasDisplay || $keepsNothing;
@@ -351,16 +357,39 @@ final class GalleryStory extends Component
         return view($view, ['blocks' => [$this->placed($layout)]]);
     }
 
-    private function placed(mixed $block): ColumnsViewData|SectionViewData|Htmlable
+    private function placed(mixed $block): GridViewData|SectionViewData|StackViewData|Htmlable
     {
         return match (true) {
-            $block instanceof ColumnsBlock => new ColumnsViewData($this->layout->template($block), array_map($this->placed(...), $block->blocks), $block->stretches),
+            $block instanceof GridBlock => $this->layout->drawnGrid($block, array_map($this->placed(...), $block->items)),
+            $block instanceof StackBlock => new StackViewData(array_map($this->placed(...), $block->blocks)),
             $block instanceof SectionBlock => new SectionViewData($block->title, array_map($this->placed(...), $block->blocks), $block->isFlush, strtolower($block->verticalAlignment->name)),
             $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
             $block instanceof TableBlock => new HtmlString($this->drawnTable($block)->render()),
-            $block instanceof DisplayBlock => new HtmlString($this->displays->render($this->displayContent->of(($block->values)(new DisplayFactory, null), self::class), alignment: $block->verticalAlignment)->render()),
-            default => throw new LogicException('A layout of the gallery holds tables, displays, columns and sections: the gallery draws them itself.'),
+            // A display of a reference shows its record, read once for every display of it in the case.
+            $block instanceof DisplayBlock => new HtmlString($this->displays->render($this->displayContent->of(($block->values)(new DisplayFactory, $block->reference === null ? null : $this->recordOf($block->reference)), self::class), alignment: $block->verticalAlignment)->render()),
+            default => throw new LogicException('A layout of the gallery holds tables, displays, grids, stacks and sections: the gallery draws them itself.'),
         };
+    }
+
+    /**
+     * The record of a reference, from a source of the gallery, which asks no
+     * API: read once for every display of the reference in the story.
+     */
+    private function recordOf(RecordReference $reference): Model
+    {
+        $key = $reference->key();
+
+        if (! isset($this->references[$key])) {
+            $source = app($reference->sourceClass);
+
+            if (! $source instanceof Source) {
+                throw new LogicException("A reference of the gallery names [{$reference->sourceClass}], which is not a source.");
+            }
+
+            $this->references[$key] = $source->find($reference->id, new Criteria);
+        }
+
+        return $this->references[$key];
     }
 
     /**

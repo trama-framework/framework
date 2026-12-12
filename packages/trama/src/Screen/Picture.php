@@ -26,7 +26,12 @@ final readonly class Picture
         return $url === null || trim($url) === '' ? null : new self($url, $size, $text);
     }
 
-    public function toHtml(): string
+    /**
+     * The picture, with the classes of its heights from each screen, when it has them.
+     *
+     * @param  string  $screens  the classes of its heights from each screen
+     */
+    public function toHtml(string $screens = ''): string
     {
         $size = match ($this->size) {
             Size::Small => 'small',
@@ -35,6 +40,6 @@ final readonly class Picture
             Size::ExtraLarge => 'extra-large',
         };
 
-        return '<img class="trama-picture trama-picture-'.$size.'" src="'.e($this->url).'" alt="'.e($this->text).'" loading="lazy">';
+        return '<img class="trama-picture trama-picture-'.$size.($screens === '' ? '' : ' '.$screens).'" src="'.e($this->url).'" alt="'.e($this->text).'" loading="lazy">';
     }
 }

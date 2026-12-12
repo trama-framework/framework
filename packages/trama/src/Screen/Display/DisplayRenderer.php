@@ -11,19 +11,19 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Screen\Badge;
-use Trama\Screen\Block\ColumnsBlock;
+use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Color;
 use Trama\Screen\Grammar;
-use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
-use Trama\Screen\Page\ColumnsViewData;
+use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\SectionViewData;
 use Trama\Screen\Piece\CodePiece;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Piece\SeparatorPiece;
+use Trama\Screen\Piece\TextPiece;
 use Trama\Screen\Size;
 use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Weight;
@@ -51,7 +51,7 @@ final readonly class DisplayRenderer
      * with no record, laid out as it will be, each label as it will be and,
      * in the place of each text, a grey bar of the size the text will have.
      *
-     * @param  list<Value|ColumnsBlock|SectionBlock|Piece>  $content  checked already
+     * @param  list<Value|GridBlock|SectionBlock|Piece>  $content  checked already
      */
     public function skeleton(array $content, string $loading, VerticalAlignment $alignment = VerticalAlignment::Top): View
     {
@@ -59,7 +59,7 @@ final readonly class DisplayRenderer
     }
 
     /**
-     * @param  list<Value|ColumnsBlock|SectionBlock|Piece>  $content  checked already
+     * @param  list<Value|GridBlock|SectionBlock|Piece>  $content  checked already
      * @param  ?string  $loading  for a skeleton, what a screen reader hears while the display loads
      * @param  VerticalAlignment  $alignment  where what it holds stands in the height it has left
      */
@@ -79,10 +79,10 @@ final readonly class DisplayRenderer
     /**
      * The content as the view of the blocks of a page places it. Values
      * written one after the other are drawn together, side by side as many
-     * as fit; in columns, each is a column of its own.
+     * as fit; in a grid, each is in a cell of its own.
      *
-     * @param  list<Value|ColumnsBlock|SectionBlock|Piece>  $content
-     * @return list<ColumnsViewData|SectionViewData|Htmlable>
+     * @param  list<Value|GridBlock|SectionBlock|Piece>  $content
+     * @return list<GridViewData|SectionViewData|Htmlable>
      */
     private function placed(array $content, bool $oneAColumn, bool $skeleton): array
     {
@@ -109,16 +109,22 @@ final readonly class DisplayRenderer
 
             // A piece stands among the values, the width of its place; a separator is a line across.
             if ($item instanceof Piece) {
-                $placed[] = new HtmlString($item instanceof SeparatorPiece ? $item->draw() : '<div class="trama-display-piece">'.$item->draw().'</div>');
+                $placed[] = new HtmlString(match (true) {
+                    $item instanceof SeparatorPiece => $item->draw(),
+                    // While the display loads, a text has a grey bar of its size, as a value has.
+                    $skeleton && $item instanceof TextPiece => '<div class="trama-display-piece">'.$item->drawWaiting().'</div>',
+                    default => '<div class="trama-display-piece">'.$item->draw().'</div>',
+                });
 
                 continue;
             }
 
-            /** @var list<Value|ColumnsBlock|SectionBlock|Piece> $inside checked already */
-            $inside = $item->blocks;
+            /** @var list<Value|GridBlock|SectionBlock|Piece> $inside checked already */
+            $inside = $item instanceof GridBlock ? $item->items : $item->blocks;
 
-            $placed[] = $item instanceof ColumnsBlock
-                ? new ColumnsViewData($this->layout->template($item), $this->placed($inside, true, $skeleton), $item->stretches)
+            // Each item of a grid in a cell of its own; a section, with its values together.
+            $placed[] = $item instanceof GridBlock
+                ? $this->layout->drawnGrid($item, $this->placed($inside, true, $skeleton))
                 : new SectionViewData($item->title, $this->placed($inside, false, $skeleton), verticalAlignment: strtolower($item->verticalAlignment->name));
         }
 
@@ -150,15 +156,12 @@ final readonly class DisplayRenderer
                 return new DisplayValueViewData(
                     label: $value->label,
                     labelHidden: $value instanceof CodePiece && $value->isLabelHidden(),
+                    labelBelow: $text !== null && $text->isLabelBelow(),
                     text: $missing ? $dash : (string) $value->text,
                     missing: $missing,
                     classes: implode(' ', [
-                        'trama-display-size-'.match ($value->resolvedSize()) {
-                            Size::Small => 'small',
-                            Size::Medium => 'medium',
-                            Size::Large => 'large',
-                            Size::ExtraLarge => 'extra-large',
-                        },
+                        // Its size on every screen, and from each screen it says.
+                        $value->sizeClasses(),
                         'trama-display-weight-'.match ($text?->resolvedWeight() ?? Weight::Normal) {
                             Weight::Normal => 'normal',
                             Weight::Medium => 'medium',
@@ -179,11 +182,7 @@ final readonly class DisplayRenderer
                     avatar: $skeleton ? null : $text?->resolvedAvatar(),
                     // A missing value draws no badge: its short dash is what says it is missing.
                     badge: $missing || $text?->resolvedBadge() === null ? null : Badge::classOf($text->resolvedBadge()),
-                    align: match ($value->resolvedHorizontalAlignment()) {
-                        HorizontalAlignment::Left => 'left',
-                        HorizontalAlignment::Center => 'center',
-                        HorizontalAlignment::Right => 'right',
-                    },
+                    align: $value->alignmentClasses(),
                     content: $skeleton || $missing ? null : ($value instanceof CodePiece ? new HtmlString($value->codeHtml($this->code)) : ($text === null ? null : $this->contentOf($text))),
                 );
             }, $values),

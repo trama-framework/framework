@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Piece;
 
+use Trama\Screen\Block\PlacedInAGrid;
 use Trama\Screen\Color;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSet;
@@ -16,6 +17,8 @@ use Trama\Screen\Tint;
  */
 final readonly class IconPiece implements Piece
 {
+    use PlacedInAGrid;
+
     public function __construct(
         public IconSet $icon,
         public ?Color $color = null,
@@ -25,13 +28,13 @@ final readonly class IconPiece implements Piece
     /** What the colour of the icon means; the theme gives the shade. By default the colour of the place. */
     public function color(Color $color): self
     {
-        return new self($this->icon, $color, $this->label);
+        return clone ($this, ['color' => $color]);
     }
 
     /** What the icon says, for a screen reader. */
     public function label(string $label): self
     {
-        return new self($this->icon, $this->color, $label);
+        return clone ($this, ['label' => $label]);
     }
 
     public function draw(): string

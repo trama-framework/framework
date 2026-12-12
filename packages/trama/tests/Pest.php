@@ -50,9 +50,59 @@ function load(array $block): TestResponse
  * A page as a person sees it once every block of it was loaded: the page,
  * then each block that loads when it is seen, loaded as the browser does.
  */
+/**
+ * The blocks of a page that wait for a reference of record: mounted with the
+ * page as their skeletons, each with the event that loads every block of its
+ * reference.
+ *
+ * @return list<array{snapshot: string, event: string}>
+ */
+function waitingBlocksOf(string $html): array
+{
+    preg_match_all('/<[a-z]+ [^>]*wire:snapshot="[^"]+"[^>]*>/', $html, $roots);
+
+    $waiting = [];
+
+    foreach ($roots[0] as $root) {
+        $decoded = html_entity_decode($root, ENT_QUOTES);
+
+        if (preg_match('/wire:snapshot="([^"]+)"/', $root, $snapshot) && preg_match('/Livewire\.dispatch\(\'(trama-reference\.[a-z0-9]+)\'\)/', $decoded, $event)) {
+            $waiting[] = ['snapshot' => html_entity_decode($snapshot[1], ENT_QUOTES), 'event' => $event[1]];
+        }
+    }
+
+    return $waiting;
+}
+
+/**
+ * The blocks of one reference loaded as the browser loads them when the
+ * first is seen: each asked by the event of the reference, in one request.
+ *
+ * @param  list<array{snapshot: string, event: string}>  $blocks
+ */
+function loadTogether(array $blocks): TestResponse
+{
+    return test()->withCredentials()->withCookie(session()->getName(), session()->getId())->postJson(app('livewire')->getUpdateUri(), [
+        'components' => array_map(static fn (array $block): array => ['snapshot' => $block['snapshot'], 'updates' => (object) [], 'calls' => [['method' => '__dispatch', 'params' => [$block['event'], []]]]], $blocks),
+    ], ['X-Livewire' => '1']);
+}
+
 function seen(string $address): string
 {
     $html = (string) test()->get($address)->assertOk()->getContent();
+
+    // The blocks of each reference, loaded together.
+    $byReference = [];
+
+    foreach (waitingBlocksOf($html) as $block) {
+        $byReference[$block['event']][] = $block;
+    }
+
+    foreach ($byReference as $blocks) {
+        foreach (loadTogether($blocks)->assertOk()->json('components') as $loaded) {
+            $html .= (string) ($loaded['effects']['html'] ?? '');
+        }
+    }
 
     foreach (lazyBlocksOf($html) as $block) {
         $loaded = load($block);

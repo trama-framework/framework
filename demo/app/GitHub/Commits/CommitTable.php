@@ -49,8 +49,7 @@ final class CommitTable extends Table
 
     public function config(TableConfig $config): TableConfig
     {
-        $config->request->pageSize(10);
-        $config->pagination->withoutControls();
+        $config->request->pageSize(3);
         $config->filters->applyOnChange()->labelsInside();
 
         return $config;

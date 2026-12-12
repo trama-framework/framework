@@ -18,6 +18,7 @@ final readonly class FailedBlockViewData
      * @param  string  $message  the message the API wrote, or the generic one
      * @param  ?string  $help  the sentence with the code to quote to support, or null when the message of the API says what happened
      * @param  ?string  $code  the code in that sentence, drawn apart so it can be copied
+     * @param  ?string  $referenceEvent  for a block of a shared reference, the event "Try again" sends, so every block of it loads again
      */
     public function __construct(
         public HtmlString $icon,
@@ -25,5 +26,6 @@ final readonly class FailedBlockViewData
         public ?string $help,
         public ?string $code,
         public string $tryAgain,
+        public ?string $referenceEvent = null,
     ) {}
 }

@@ -8,7 +8,8 @@
 
 <dl class="trama-display-values">
     @foreach ($data->values as $value)
-        <div class="trama-display-value{{ $value->align === 'left' ? '' : ' trama-align-'.$value->align }}">
+        {{-- The label stays first, for a screen reader: under the value it is placed, not moved. --}}
+        <div class="trama-display-value{{ $value->align === '' ? '' : ' '.$value->align }}{{ $value->labelBelow ? ' trama-label-below' : '' }}">
             <dt @class(['trama-display-label', 'fi-sr-only' => $value->labelHidden])>{{ $value->label }}</dt>
             @if ($value->content !== null)
                 <dd class="trama-display-text {{ $value->classes }}">{{ $value->content }}</dd>

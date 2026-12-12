@@ -41,6 +41,9 @@ beforeEach(function (): void {
 
     $_ENV['GITHUB_CLIENT_ID'] = 'the-id-of-the-oauth-app';
     $_ENV['GITHUB_CLIENT_SECRET'] = 'a-secret-of-the-test';
+
+    // The commits of seven days are counted from today.
+    $this->travelTo(new DateTimeImmutable('2026-12-11 10:00:00'));
 });
 
 afterEach(function (): void {
@@ -61,9 +64,12 @@ it('opens the dashboard at once with the skeleton of each part, asking GitHub no
 
     $page = (string) $this->get('/github')->assertOk()->getContent();
 
+    // Five parts load apart; the two of the account wait for it, as their skeletons, to load together.
     expect(lazyBlocksOf($page))->toHaveCount(5)
+        ->and(waitingBlocksOf($page))->toHaveCount(2)
+        ->and(array_unique(array_column(waitingBlocksOf($page), 'event')))->toHaveCount(1)
         ->and(pathsAskedOfGitHub())->toBe([])
-        ->and($page)->toContain('<h1 class="fi-header-heading">Dashboard</h1>', 'Signed in as', 'Followers', '<h2 class="fi-section-header-heading">Commits</h2>');
+        ->and($page)->toContain('<h1 class="fi-header-heading">Dashboard</h1>', 'Login', 'Followers', '<h2 class="fi-section-header-heading">Commits</h2>');
 });
 
 it('shows on the dashboard, once each part is seen, the account, the repositories pushed to last, the organisations, the commits and the pull requests', function (): void {
@@ -78,17 +84,56 @@ it('shows on the dashboard, once each part is seen, the account, the repositorie
         ->toContain('acme/loom', 'acme/shuttle', 'acme/warp', 'acme/weft', 'Looms, shuttles and thread.', 'Tighten the warp', 'Free the shuttle before each pass')
         ->not->toContain('goToCursor')
         // Each part asked for itself: the account once. The login is in the session, as its username.
-        ->and(array_count_values(pathsAskedOfGitHub()))->toEqual(['/user' => 1, '/user/repos' => 1, '/user/orgs' => 1, '/search/commits' => 1, '/users/acme-ana/events' => 1, '/search/issues' => 1])
+        ->and(array_count_values(pathsAskedOfGitHub()))->toEqual(['/user' => 1, '/user/repos' => 1, '/user/orgs' => 1, '/search/commits' => 2, '/users/acme-ana/events' => 1, '/search/issues' => 3])
         ->and(askedOfGitHub('/user/repos')[0])->toBe(['sort' => 'pushed', 'direction' => 'desc', 'per_page' => '6'])
         ->and(askedOfGitHub('/user/orgs'))->toBe([['per_page' => '6']]);
 
-    // One display of the account, two cards of it side by side, two to three and of the same height, the name with
-    // twice the room of the login and of since when; the repositories and the organisations, three to two; the commits
-    // and the pull requests, half and half. Every section of the page holds its block flush; the cards of the display
-    // are its own sections.
-    expect($html)->toContain('<div class="trama-columns trama-columns-stretch" style="--trama-columns: minmax(0, 2fr) minmax(0, 3fr)">', '<div class="trama-columns" style="--trama-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr)">', '--trama-columns: minmax(0, 3fr) minmax(0, 2fr)', '--trama-columns: minmax(0, 1fr) minmax(0, 1fr)')
-        ->toMatch('#class="trama-display trama-display-unframed".*<h2 class="fi-section-header-heading">Account</h2>.*Ana of Acme.*<h2 class="fi-section-header-heading">Numbers</h2>.*Public repositories#s')
+    // The account at the left, two to three, and at its right a stack of the numbers of the activity and of the
+    // account, in a row that stretches; the repositories and the organisations, three to two; the commits and the pull
+    // requests, half and half. Every section of the page holds its block flush.
+    expect($html)->toMatch('#<div class="trama-grid trama-grid-medium trama-grid-stretch" style="--trama-grid-medium: 3">.*?Login.*?<div class="trama-grid-item trama-span-medium" style="--trama-span-medium: 2">\s*<div class="trama-stack">.*?Open pull requests.*?Public repositories#s')
+        // The numbers of the account, three in a row from Screen::Small; the repositories and the organisations, three to two; the commits and the pull requests, half and half.
+        ->toContain('<div class="trama-grid trama-grid-small" style="--trama-grid-small: 3">', '--trama-grid-medium: 5', '--trama-span-medium: 3', '--trama-span-medium: 2', '<div class="trama-grid trama-grid-medium" style="--trama-grid-medium: 2">')
         ->and(substr_count($html, 'trama-section-flush'))->toBe(4);
+});
+
+it('draws the name of the account as a text with a grey bar of its size while the account loads, and no label', function (): void {
+    recordings()->answer();
+    signedInOnGitHub();
+
+    $page = (string) $this->get('/github')->assertOk()->getContent();
+
+    expect($page)->toContain('<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-bold"><span class="trama-skeleton-bar" aria-hidden="true">&nbsp;</span></span></div>')
+        ->not->toContain('Signed in as');
+});
+
+it('counts the activity of the person with three searches of one item each, the number first and its label under it', function (): void {
+    recordings()->answer();
+    signedInOnGitHub();
+
+    $html = (string) $this->get('/github')->assertOk()->getContent();
+    $activity = (string) load(lazyBlocksOf($html)[0])->json('components.0.effects.html');
+
+    expect($activity)->toMatch('#trama-label-below">\s*<dt class="trama-display-label">Open pull requests</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-weight-normal trama-display-color-default">2</dd>#')
+        // A review asked is something to do: it is in the colour of a warning.
+        ->toMatch('#<dt class="trama-display-label">Reviews asked of me</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-weight-normal trama-display-color-warning">2</dd>#')
+        ->toMatch('#<dt class="trama-display-label">Commits in 7 days</dt>\s*<dd class="[^"]*trama-display-color-default">17</dd>#')
+        ->and(askedOfGitHub('/search/issues'))->toBe([['q' => 'type:pr is:open author:acme-ana', 'per_page' => '1'], ['q' => 'type:pr is:open review-requested:acme-ana', 'per_page' => '1']])
+        ->and(askedOfGitHub('/search/commits'))->toBe([['q' => 'author:acme-ana author-date:>2026-12-04', 'per_page' => '1']])
+        // The account is not asked: its number of repositories is in its own display.
+        ->and(askedOfGitHub('/user'))->toBe([]);
+});
+
+it('draws the reviews asked in the colour of the text when none is asked', function (): void {
+    Http::fake(fn (Request $request) => str_contains(urldecode($request->url()), 'review-requested:acme-ana')
+        ? Http::response(['total_count' => 0, 'incomplete_results' => false, 'items' => []])
+        : recordings()->response($request));
+    signedInOnGitHub();
+
+    $html = (string) $this->get('/github')->assertOk()->getContent();
+
+    expect((string) load(lazyBlocksOf($html)[0])->json('components.0.effects.html'))
+        ->toMatch('#<dt class="trama-display-label">Reviews asked of me</dt>\s*<dd class="[^"]*trama-display-color-default">0</dd>#');
 });
 
 it('draws each owner and each organisation with its avatar: rounded for an organisation, round for a person', function (): void {
@@ -99,13 +144,13 @@ it('draws each owner and each organisation with its avatar: rounded for an organ
 
     expect($html)->toContain('<span class="trama-avatar trama-avatar-rounded" aria-hidden="true"><span class="trama-avatar-initials">A</span><img src="https://avatars.example.com/u/7000"')
         ->toContain('<span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span><img src="https://avatars.example.com/u/9001"')
-        // The name of the account, bold, with its picture.
-        ->toMatch('#<dd class="trama-display-text trama-display-size-medium trama-display-weight-bold[^"]* trama-with-avatar"><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img src="https://avatars.example.com/u/9001"[^>]*></span><span class="trama-with-avatar-text">Ana of Acme</span></dd>#')
+        // The picture of the account, large, on top; its name under it, large and extra large from a large screen, bold; a line; its login and since when.
+        ->toMatch('#<div class="trama-display-piece"><span class="trama-display-size-extra-large"><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img src="https://avatars.example.com/u/9001"[^>]*></span></span></div>.*?<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-bold">Ana of Acme</span></div>.*?<hr class="trama-piece-separator trama-separator-space-medium">.*?Login#s')
         // Since when it is on GitHub, muted.
         ->and(valuesDrawn($html)['Since'])->toBe(['trama-display-size-medium trama-display-weight-normal trama-display-color-muted', 'Mar 2025'])
-        // Every value in the center of its room but the name: five, in the skeleton and once loaded.
-        ->and(substr_count($html, '<div class="trama-display-value trama-align-center">'))->toBe(10)
-        ->and($html)->toMatch('#<div class="trama-display-value">\s*<dt class="trama-display-label">Signed in as</dt>#');
+        // Every value of the account and of the activity in the center of its room, the numbers with their label
+        // under them: eight, in the skeleton and once loaded.
+        ->and(substr_count($html, '<div class="trama-display-value trama-align-center'))->toBe(16);
 });
 
 it('loads the commits of the person in every repository, found by the search of GitHub, each with its repository', function (): void {
@@ -124,12 +169,12 @@ it('loads the commits of the person in every repository, found by the search of 
         ->and(filtersOfTheBlock($loaded->json('components.0.snapshot')))->toBe(['repository' => ''])
         // The repositories of the select: the ones pushed to lately, one each, the latest first, and no other kind of event.
         ->and(optionsDrawn($commits, 'commit_filter-repository'))->toBe(['' => 'Repository', 'acme\\/loom' => 'acme\\/loom', 'acme-ana\\/notes' => 'acme-ana\\/notes'])
-        ->and(askedOfGitHub('/search/commits'))->toBe([['q' => 'author:acme-ana', 'sort' => 'author-date', 'order' => 'desc', 'per_page' => '10']])
+        ->and(askedOfGitHub('/search/commits'))->toBe([['q' => 'author:acme-ana', 'sort' => 'author-date', 'order' => 'desc', 'per_page' => '3']])
         ->and(askedOfGitHub('/users/acme-ana/events'))->toBe([['per_page' => '100']]);
 
     onTheTable($loaded->json('components.0.snapshot'), 'applyFilters', ['repository' => 'acme/loom']);
 
-    expect(askedOfGitHub('/search/commits')[1])->toBe(['q' => 'author:acme-ana repo:acme/loom', 'sort' => 'author-date', 'order' => 'desc', 'per_page' => '10']);
+    expect(askedOfGitHub('/search/commits')[1])->toBe(['q' => 'author:acme-ana repo:acme/loom', 'sort' => 'author-date', 'order' => 'desc', 'per_page' => '3']);
 });
 
 it('loads the open pull requests of the person in every repository, the ones updated last first, each with its repository', function (): void {
@@ -145,7 +190,7 @@ it('loads the open pull requests of the person in every repository, the ones upd
     expect($pulls)->toContain('Free the shuttle before each pass', 'Keep the notes of each loom', 'acme/loom', 'acme-ana/notes')
         ->toContain('<span class="trama-badge trama-badge-success">Open</span>', 'trama-choice-buttons')
         ->and(filtersOfTheBlock($loaded->json('components.0.snapshot')))->toBe(['state' => 'open'])
-        ->and(askedOfGitHub('/search/issues'))->toBe([['q' => 'type:pr is:open author:acme-ana', 'sort' => 'updated', 'order' => 'desc', 'per_page' => '10']]);
+        ->and(askedOfGitHub('/search/issues'))->toBe([['q' => 'type:pr is:open author:acme-ana', 'sort' => 'updated', 'order' => 'desc', 'per_page' => '3']]);
 });
 
 it('says the state of the pull requests as a qualifier of the search, the ones the person opened', function (array $filters, string $q): void {
@@ -176,14 +221,14 @@ function signedInBeforeTheUsername(): void
     ]);
 }
 
-it('asks nothing of GitHub for the commits and the pull requests of a session with no login, and says why', function (Closure $signIn): void {
+it('asks nothing of GitHub for the activity, the commits and the pull requests of a session with no login, and says why', function (Closure $signIn): void {
     recordings()->answer();
     $signIn();
 
     $html = (string) $this->get('/github')->assertOk()->getContent();
     $this->withoutExceptionHandling();
 
-    foreach ([3 => 'CommitSource', 4 => 'PullRequestSource'] as $part => $source) {
+    foreach ([0 => 'ActivitySource', 3 => 'CommitSource', 4 => 'PullRequestSource'] as $part => $source) {
         expect(fn () => load(lazyBlocksOf($html)[$part]))
             ->toThrow(SessionWithoutLogin::class, 'needs the login of the account on GitHub, and the session has no username: it was kept before the login was. Nothing was asked of GitHub.');
     }

@@ -11,7 +11,6 @@ use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Color;
 use Trama\Screen\Icon\IconRenderer;
 use Trama\Screen\Icon\IconSize;
-use Trama\Screen\Picture;
 use Trama\Screen\Piece\IconPiece;
 use Trama\Screen\Piece\ImagePiece;
 use Trama\Screen\Piece\Piece;
@@ -34,10 +33,10 @@ final readonly class PieceRenderer
     {
         return new HtmlString(match (true) {
             // A text is a paragraph of the page, an icon is large and grey unless a colour is said, an image large unless a size is said.
-            $piece instanceof TextPiece => '<p class="trama-piece-text '.Tint::classOf($piece->color ?? Color::Default).'">'.new TextPiece($piece->text, $piece->size, null, $piece->weight, $piece->lines)->draw().'</p>',
+            $piece instanceof TextPiece => '<p class="trama-piece-text '.Tint::classOf($piece->color ?? Color::Default).'">'.$piece->withoutColor()->draw().'</p>',
             $piece instanceof IconPiece => '<div class="trama-piece-icon '.Tint::classOf($piece->color ?? Color::Muted).'">'.$this->icons->render($piece->icon, IconSize::Large)->toHtml().($piece->label === null ? '' : '<span class="fi-sr-only">'.e($piece->label).'</span>').'</div>',
-            $piece instanceof ImagePiece => '<div class="trama-piece-image">'.Picture::of($piece->url, $piece->size ?? Size::Large, $piece->alternative)?->toHtml().'</div>',
-            $piece instanceof SeparatorPiece => '<hr class="trama-piece-separator trama-page-separator">',
+            $piece instanceof ImagePiece => '<div class="trama-piece-image">'.$piece->drawAt(Size::Large).'</div>',
+            $piece instanceof SeparatorPiece => $piece->draw(),
             $piece instanceof Piece => '<div class="trama-page-piece">'.$piece->draw().'</div>',
             $piece instanceof ListBlock => $this->listOf($piece),
             default => '',

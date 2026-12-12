@@ -38,7 +38,7 @@ it('draws a text, an icon, an image and a list with the page, escaped, in the or
             $block->list(['Add <the> workshop', 'Name who runs it'])->ordered(),
             $block->list(['A loom', 'A shuttle']),
         ]),
-        $block->columns([
+        $block->grid([
             $block->icon(Icon::Sparkles)->label('New'),
             $block->image('https://pictures.example.com/acme.png', 'The logo of Acme')->size(Size::Small),
         ]),
@@ -108,5 +108,5 @@ it('draws any piece on a page, a separator as a line across', function (): void 
     ]);
 
     expect((string) $this->get('/layout/any')->assertOk()->getContent())
-        ->toContain('<div class="trama-page-piece"><span class="trama-badge trama-badge-success trama-piece-badge" title="New">New</span></div>', '<hr class="trama-piece-separator trama-page-separator">', '<span class="trama-display-label">Command</span>');
+        ->toContain('<div class="trama-page-piece"><span class="trama-badge trama-badge-success trama-piece-badge" title="New">New</span></div>', '<hr class="trama-piece-separator">', '<span class="trama-display-label">Command</span>');
 });

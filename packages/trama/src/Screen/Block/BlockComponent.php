@@ -9,13 +9,16 @@ use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Js;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Drawer\Utils;
 use Livewire\Mechanisms\DataStore;
 use LogicException;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\ApiSource;
+use Trama\Data\Criteria;
 use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Session;
@@ -109,6 +112,29 @@ abstract class BlockComponent extends Component
     #[Locked]
     public string $pageRoute = '';
 
+    /**
+     * The values of the address of the page, by their names in its route:
+     * what $context->route() gives the page, in this block's own request too.
+     *
+     * @var array<string, string>
+     */
+    #[Locked]
+    public array $routeValues = [];
+
+    /**
+     * The key of the reference of record this block shares with others, or
+     * the empty text for a block that loads alone. The blocks of one
+     * reference wait, drawn as their skeletons, until the first of them is
+     * seen; then each is asked to load, in the same tick, and Livewire sends
+     * them in one request, where the record is read once (ReferenceRecords).
+     */
+    #[Locked]
+    public string $reference = '';
+
+    /** Whether the block is drawn as its skeleton, waiting for its reference to be seen. */
+    #[Locked]
+    public bool $waiting = false;
+
     private ?Session $session = null;
 
     private bool $stopped = false;
@@ -174,8 +200,65 @@ abstract class BlockComponent extends Component
         $this->passTheGuard();
     }
 
+    /**
+     * A block of a reference listens for it: when any block of the reference
+     * is seen, or "Try again" is pressed on any, every block of it loads.
+     *
+     * @return array<string, string>
+     */
+    protected function getListeners(): array
+    {
+        return $this->reference === '' ? [] : [self::referenceEvent($this->reference) => 'loadWithItsReference'];
+    }
+
+    /**
+     * The values of the address a block was mounted with, as text by name:
+     * they were signed in its skeleton, and are checked all the same.
+     *
+     * @param  array<array-key, mixed>  $values
+     * @return array<string, string>
+     */
+    final protected static function valuesOfTheAddress(array $values): array
+    {
+        $checked = [];
+
+        foreach ($values as $name => $value) {
+            if (is_string($name) && is_scalar($value)) {
+                $checked[$name] = (string) $value;
+            }
+        }
+
+        return $checked;
+    }
+
+    /** The event a block of the reference sends when it is seen, or its "Try again" is pressed. */
+    public static function referenceEvent(string $reference): string
+    {
+        return 'trama-reference.'.$reference;
+    }
+
+    /**
+     * Loads the block with the other blocks of its reference, in the request
+     * that carries them all. Asked again after a failure, it draws again.
+     *
+     * @internal Called by Livewire, for the event of the reference.
+     */
+    public function loadWithItsReference(): void
+    {
+        $this->waiting = false;
+    }
+
     final public function render(): View|string
     {
+        // Waiting for its reference: its skeleton, which, when it is seen, asks every block of the reference to load.
+        if ($this->waiting) {
+            $skeleton = Utils::insertAttributesIntoHtmlRoot($this->skeleton($this->skeletonParams(), $this->text('loading'))->render(), [
+                'x-intersect.once' => 'Livewire.dispatch('.Js::from(self::referenceEvent($this->reference)).')',
+            ]);
+
+            return is_string($skeleton) ? $skeleton : '<div></div>';
+        }
+
         $drawn = null;
 
         try {
@@ -245,7 +328,38 @@ abstract class BlockComponent extends Component
     /** The API failed: the block says so in its own place, with a button that asks again for this block alone. */
     private function failure(ApiException $failed): View
     {
-        return $this->make(BlockFailure::class)->render($failed, $this->recording()->traceId);
+        return $this->make(BlockFailure::class)->render($failed, $this->recording()->traceId, $this->reference === '' ? null : self::referenceEvent($this->reference));
+    }
+
+    /**
+     * The record of a reference, read once in this request for every block
+     * of it that loads here: a failure is kept too, and each block says so.
+     */
+    final protected function recordOf(RecordReference $reference): Model
+    {
+        $key = 'trama.reference.'.$reference->key();
+        $kept = $this->request->attributes->get($key);
+
+        if ($kept instanceof ApiException) {
+            throw $kept;
+        }
+
+        if ($kept instanceof Model) {
+            return $kept;
+        }
+
+        try {
+            /** @var Model $record */
+            $record = $this->ask(fn (?Session $session): Model => $this->source($reference->sourceClass, $session)->find($reference->id, new Criteria));
+        } catch (ApiException $failed) {
+            $this->request->attributes->set($key, $failed);
+
+            throw $failed;
+        }
+
+        $this->request->attributes->set($key, $record);
+
+        return $record;
     }
 
     /**
@@ -287,6 +401,18 @@ abstract class BlockComponent extends Component
      * @param  array<array-key, mixed>  $params  what the block will be mounted with
      */
     abstract protected function skeleton(array $params, string $loading): View;
+
+    /**
+     * What the skeleton of a mounted block is drawn from, while it waits for
+     * its reference: the same as the parameters a block that loads apart
+     * gives its placeholder.
+     *
+     * @return array<string, mixed>
+     */
+    protected function skeletonParams(): array
+    {
+        return [];
+    }
 
     private function text(string $key): string
     {
@@ -449,7 +575,7 @@ abstract class BlockComponent extends Component
      */
     final protected function context(): DataContext
     {
-        return new DataContext($this->session);
+        return new DataContext($this->session, routeValues: $this->routeValues);
     }
 
     /**

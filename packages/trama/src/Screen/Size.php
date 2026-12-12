@@ -19,4 +19,19 @@ enum Size
     case Large;
 
     case ExtraLarge;
+
+    /**
+     * The name the stylesheet of the panel gives the size, in its classes.
+     *
+     * @internal
+     */
+    public function key(): string
+    {
+        return match ($this) {
+            self::Small => 'small',
+            self::Medium => 'medium',
+            self::Large => 'large',
+            self::ExtraLarge => 'extra-large',
+        };
+    }
 }

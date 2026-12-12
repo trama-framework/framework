@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\HorizontalAlignment;
+use Trama\Screen\Screen;
 use Trama\Screen\Size;
 use Trama\Screen\Table\TableConfig;
 use Trama\Screen\VerticalAlignment;
@@ -82,19 +83,20 @@ function blocksPlaced(mixed $page): array
     JS);
 }
 
-it('places columns side by side in their proportions on a wide screen, and stacks them in the written order on a narrow one', function (): void {
+it('places the items of a grid side by side by their spans on a wide screen, and stacks them in the written order on a narrow one', function (): void {
     $page = openTheLayout('/layout/wrapped');
 
     until($page, 'document.querySelectorAll(".fi-ta-row").length > 0', 'the tables drew their rows');
 
     [$customers, $display, $events] = blocksPlaced($page);
-    $columns = $page->script('[...document.querySelectorAll(".trama-columns > *")].map((column) => column.getBoundingClientRect().width)');
+    $columns = $page->script('[...document.querySelectorAll(".trama-grid > .trama-grid-item")].map((column) => column.getBoundingClientRect().width)');
 
     // Two columns, the first twice as wide as the second, apart by the gap; the last table under both, as wide as the page.
     expect($customers['top'])->toBe($display['top'])
         ->and($display['left'])->toBeGreaterThan($customers['left'] + $customers['width'])
         ->and($columns)->toHaveCount(2)
-        ->and(abs($columns[0] - 2 * $columns[1]))->toBeLessThan(2)
+        // Two columns of three and one: the first twice as wide as the second, and the gap between them.
+        ->and(abs($columns[0] - 2 * $columns[1]))->toBeLessThan(26)
         ->and($events['top'])->toBeGreaterThan($customers['top'] + $customers['height'])
         ->and($page->script('document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
 
@@ -389,7 +391,7 @@ it('gives every field of the filters one height in one row, the (i) by the label
 })->with(['light', 'dark']);
 
 it('draws a flush section with its block from edge to edge: no padding, no frame of the block, a line between two', function (): void {
-    $page = visit('/admin/_trama/gallery/layout')->resize(1280, 900);
+    $page = visit('/admin/_trama/gallery/grid')->resize(1280, 900);
     $page->assertSee('A flush section with two blocks');
 
     $flush = $page->script(<<<'JS'
@@ -509,27 +511,27 @@ it('keeps the first row of a table where its skeleton drew it, with the labels o
     expect($page->script('Math.round(document.querySelector(".fi-ta-row").getBoundingClientRect().top + window.scrollY)'))->toBe($before);
 })->with(['labels above' => [false], 'labels inside' => [true]]);
 
-it('gives the children of columns that stretch the height of the tallest, frames and all, and leaves other columns alone', function (bool $stretch): void {
+it('gives the items of a grid that stretches the height of the tallest, frames and all, and leaves other grids alone', function (bool $stretch): void {
     config()->set('layout-blocks', static function ($block) use ($stretch): array {
-        $columns = $block->columns([
+        $columns = $block->grid([
             $block->section('Short', [$block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Name', $customer->name)])->record(CustomerSource::class, '1')]),
             $block->section('Tall', [$block->display(fn (DisplayFactory $display, Customer $customer): array => [
                 $display->value('Name', $customer->name),
                 $display->value('Email', $customer->email),
                 $display->value('Id', $customer->id),
                 $display->value('Again', $customer->name),
-            ])->record(CustomerSource::class, '1')]),
-        ])->widths([1, 3]);
+            ])->record(CustomerSource::class, '1')])->span(3),
+        ])->columns(4, from: Screen::Medium);
 
         return [($stretch ? $columns->stretch() : $columns)->withPage()];
     });
 
     $page = openTheLayout('/layout/any');
-    until($page, 'document.querySelectorAll(".trama-columns > .fi-section .trama-display").length === 2', 'the two sections and their displays');
+    until($page, 'document.querySelectorAll(".trama-grid > .trama-grid-item > .fi-section .trama-display").length === 2', 'the two sections and their displays');
 
-    $heights = $page->script('[...document.querySelectorAll(".trama-columns > .fi-section")].map((section) => Math.round(section.getBoundingClientRect().height))');
+    $heights = $page->script('[...document.querySelectorAll(".trama-grid > .trama-grid-item > .fi-section")].map((section) => Math.round(section.getBoundingClientRect().height))');
     // What grows is the frame of the section and the frame of the display inside it.
-    $displays = $page->script('[...document.querySelectorAll(".trama-columns > .fi-section .trama-display")].map((display) => Math.round(display.getBoundingClientRect().height))');
+    $displays = $page->script('[...document.querySelectorAll(".trama-grid > .trama-grid-item > .fi-section .trama-display")].map((display) => Math.round(display.getBoundingClientRect().height))');
 
     expect($heights)->toHaveCount(2);
 
@@ -547,7 +549,7 @@ it('gives the children of columns that stretch the height of the tallest, frames
 it('places a long name beside its avatar, never under it, the avatar at its first line, in its middle or at its last line as the section says', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-            $block->columns([
+            $block->grid([
                 $block->section('Top', [$display->value('Name', 'Ada Augusta King, Countess of Lovelace')->avatar(null)->size(Size::Large)]),
                 $block->section('Center', [$display->value('Name', 'Ada Augusta King, Countess of Lovelace')->avatar(null)->size(Size::Large)])->verticalAlignment(VerticalAlignment::Center),
                 $block->section('Bottom', [$display->value('Name', 'Ada Augusta King, Countess of Lovelace')->avatar(null)->size(Size::Large)])->verticalAlignment(VerticalAlignment::Bottom),
@@ -597,7 +599,7 @@ it('places the cells of a row at the top by default, and a cell in the middle or
 it('places a value in the center of its room, its avatar with its text, and each line of a text that breaks', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-            $block->columns([
+            $block->grid([
                 $display->value('With its avatar', 'Ada')->avatar(null)->horizontalAlignment(HorizontalAlignment::Center),
                 $display->value('A text that breaks', 'The shuttle jams on a long thread when the loom runs for hours')->horizontalAlignment(HorizontalAlignment::Center),
                 $display->value('At the right', 'Acme')->horizontalAlignment(HorizontalAlignment::Right),
@@ -633,7 +635,7 @@ it('draws the grey bar of a value that loads where its text will be, at the left
     }]);
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
-            $block->columns([
+            $block->grid([
                 $display->value('At the left', $customer?->name),
                 $display->value('In the center', $customer?->name)->horizontalAlignment(HorizontalAlignment::Center),
                 $display->value('At the right', $customer?->name)->horizontalAlignment(HorizontalAlignment::Right),
@@ -659,3 +661,35 @@ it('draws the grey bar of a value that loads where its text will be, at the left
 
     $page->assertNoJavaScriptErrors();
 });
+
+it('lays a grid out by the screen: spans and starts from the screen they say, and everything stacked on a phone', function (int $width, array $expected): void {
+    $page = visit('/admin/_trama/gallery/grid')->resize($width, 900);
+    $page->assertSee('start(): an item begins at the third column');
+
+    $measured = $page->script(<<<'JS'
+        (() => {
+            const caseOf = (title) => [...document.querySelectorAll('.trama-gallery-case')].find((element) => element.innerText.includes(title))
+            const started = caseOf('start(): an item begins at the third column').querySelector('.trama-grid')
+            const spanned = caseOf('Screens over screens').querySelector('.trama-grid')
+            const equal = caseOf('Equal items').querySelector('.trama-grid')
+            const [open, overdue] = [...started.children].map((item) => item.getBoundingClientRect())
+            const box = started.getBoundingClientRect()
+            const [wide, second] = [...spanned.children].map((item) => item.getBoundingClientRect())
+
+            return {
+                startsAtTheThird: Math.round(overdue.left - box.left) > Math.round(box.width * 0.6) && Math.round(open.top) === Math.round(overdue.top),
+                firstTwoWide: Math.abs(wide.width - 2 * second.width) < 30,
+                equalStacks: new Set([...equal.children].map((item) => Math.round(item.getBoundingClientRect().top))).size === 3,
+            }
+        })()
+    JS);
+
+    expect($measured)->toBe($expected);
+})->with([
+    // From Screen::Large: the grids have their columns, the item of the screens case two wide.
+    'a large screen' => [1280, ['startsAtTheThird' => true, 'firstTwoWide' => true, 'equalStacks' => false]],
+    // From Screen::Medium and under Screen::Large: the start holds, the item of the screens case is one column.
+    'a medium screen' => [900, ['startsAtTheThird' => true, 'firstTwoWide' => false, 'equalStacks' => false]],
+    // A phone: under Screen::Medium, every grid of the story stacks.
+    'a phone' => [390, ['startsAtTheThird' => false, 'firstTwoWide' => false, 'equalStacks' => true]],
+]);

@@ -47,7 +47,7 @@ final class LoadingApartStory extends Story
                 $this->display->value('Id', $city?->id)->size(Size::Small),
             ]),
             StoryCase::displaySkeleton('A display with sections: its cards and their titles, laid out as they will be', fn (?GalleryCity $city) => [
-                $this->block->columns([
+                $this->block->grid([
                     $this->block->section('City', [
                         $this->display->value('Name', $city?->name)->size(Size::Large)->weight(Weight::Bold),
                     ]),

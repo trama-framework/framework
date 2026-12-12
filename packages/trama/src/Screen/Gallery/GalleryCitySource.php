@@ -39,6 +39,12 @@ final class GalleryCitySource extends Source
 
     public function find(string $id, Criteria $criteria): Model
     {
-        throw new LogicException('The gallery finds no city one at a time.');
+        foreach (self::CITIES as $name) {
+            if (strtolower(str_replace(' ', '-', $name)) === $id) {
+                return new GalleryCity($id, $name, new Meta);
+            }
+        }
+
+        throw new LogicException("The gallery has no city [{$id}].");
     }
 }

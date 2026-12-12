@@ -238,6 +238,12 @@ it('keeps in the state of a table block the panel, the page, its route, the tabl
         'size' => null,
         // The value of each filter the table declares: this one declares none.
         'filters' => [[], ['s' => 'arr']],
+        // The record its rows are of, the values of the address, the reference it shares: none.
+        'parentSource' => null,
+        'parentId' => null,
+        'routeValues' => [[], ['s' => 'arr']],
+        'reference' => '',
+        'waiting' => false,
     ])->and($snapshot)->not->toContain('Ada Lovelace', 'ada.lovelace@example.com', 'Lisbon');
 
     // And after an update, which is when a block would be tempted to keep what it read.

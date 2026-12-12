@@ -30,7 +30,7 @@ final class TableTitleStory extends Story
     {
         return [
             StoryCase::layout('A table with a title of its own', fn () => $this->block->table(GalleryCityTable::class)->title('Cities')),
-            StoryCase::layout('Tables with titles, side by side', fn () => $this->block->columns([
+            StoryCase::layout('Tables with titles, side by side', fn () => $this->block->grid([
                 $this->block->table(GalleryCityTable::class)->title('Cities'),
                 $this->block->table(GalleryCityTable::class)->title('Where Acme has a loom'),
             ])),

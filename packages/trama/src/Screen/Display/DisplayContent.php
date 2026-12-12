@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Trama\Screen\Display;
 
 use LogicException;
-use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\DisplayBlock;
+use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Block\TableBlock;
@@ -30,7 +30,7 @@ final readonly class DisplayContent
      * The content of a display, checked: values, columns and sections that
      * hold values.
      *
-     * @return list<Value|ColumnsBlock|SectionBlock|Piece>
+     * @return list<Value|GridBlock|SectionBlock|Piece>
      */
     public function of(mixed $answered, string $pageClass): array
     {
@@ -51,7 +51,7 @@ final readonly class DisplayContent
      * Whether a section is anywhere in the content: then the sections are
      * the cards of the display, and it draws no frame of its own.
      *
-     * @param  list<Value|ColumnsBlock|SectionBlock|Piece>  $content
+     * @param  list<Value|GridBlock|SectionBlock|Piece>  $content
      */
     public static function holdsASection(array $content): bool
     {
@@ -60,8 +60,8 @@ final readonly class DisplayContent
                 return true;
             }
 
-            /** @var list<Value|ColumnsBlock|SectionBlock|Piece> $inside checked already */
-            $inside = $item instanceof ColumnsBlock ? $item->blocks : [];
+            /** @var list<Value|GridBlock|SectionBlock|Piece> $inside checked already */
+            $inside = $item instanceof GridBlock ? $item->items : [];
 
             if (self::holdsASection($inside)) {
                 return true;
@@ -71,16 +71,16 @@ final readonly class DisplayContent
         return false;
     }
 
-    private function checked(mixed $item, string $pageClass): Value|ColumnsBlock|SectionBlock|Piece
+    private function checked(mixed $item, string $pageClass): Value|GridBlock|SectionBlock|Piece
     {
         // A value, or code: a display draws both as values.
         if ($item instanceof Value) {
             return $item;
         }
 
-        if ($item instanceof ColumnsBlock) {
-            $this->layout->checkColumns($item, $pageClass, 'value');
-            $this->of($item->blocks, $pageClass);
+        if ($item instanceof GridBlock) {
+            $this->layout->checkGrid($item, $pageClass, 'value');
+            $this->of($item->items, $pageClass);
 
             return $item;
         }
@@ -125,6 +125,6 @@ final readonly class DisplayContent
 
     private static function notValues(string $pageClass): LogicException
     {
-        return new LogicException("A display of the page [{$pageClass}] answered something that is not a list of values. Its function returns [\$display->value(...), ...], laid out, when it wants, in \$block->columns([...]) and \$block->section('Title', [...]).");
+        return new LogicException("A display of the page [{$pageClass}] answered something that is not a list of values. Its function returns [\$display->value(...), ...], laid out, when it wants, in \$display->grid([...]) and \$block->section('Title', [...]).");
     }
 }

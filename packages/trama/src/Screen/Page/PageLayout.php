@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Page;
 
+use Illuminate\Contracts\Support\Htmlable;
 use LogicException;
 use Trama\Screen\Block\Block;
-use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\DisplayBlock;
+use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\ListBlock;
 use Trama\Screen\Block\PieceBlock;
+use Trama\Screen\Block\Placement;
 use Trama\Screen\Block\SectionBlock;
+use Trama\Screen\Block\StackBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayValue;
 use Trama\Screen\Piece\NewLinePiece;
 use Trama\Screen\Piece\Piece;
+use Trama\Screen\Screen;
+use Trama\Screen\VerticalAlignment;
 
 /**
  * Reads the blocks a page placed: the organisers, which place other blocks,
@@ -23,7 +28,7 @@ use Trama\Screen\Piece\Piece;
  * The blocks that draw something are counted depth first, in the order they
  * are written, organisers or not. So the place of a block, and the names a
  * table keeps in the address, stay the same when a block is wrapped in a
- * section or in columns. A block loads when it is seen, unless it comes
+ * section or in a grid. A block loads when it is seen, unless it comes
  * with its page: it says so, or an organiser around it does. A value of a
  * display placed among the blocks is refused: it belongs inside a display.
  *
@@ -48,14 +53,80 @@ final readonly class PageLayout
     }
 
     /**
-     * The grid template of columns: the proportion of each, or equal ones.
-     * A column never grows past its share for what it holds.
+     * A grid as the view of the blocks draws it: its columns from each screen,
+     * and each item in its cell, with how many columns it takes and where it
+     * begins on each screen. A span or a start written with no screen applies
+     * where the grid first has columns.
+     *
+     * @param  list<BlockViewData|GridViewData|SectionViewData|StackViewData|Htmlable>  $contents  what each item draws, in the order of the items
      */
-    public function template(ColumnsBlock $columns): string
+    public function drawnGrid(GridBlock $grid, array $contents): GridViewData
     {
-        $widths = $columns->widths === [] ? array_fill(0, count($columns->blocks), 1) : $columns->widths;
+        $columns = $grid->resolvedColumns();
+        $first = array_key_exists('', $columns) ? '' : self::narrowest(array_keys($columns));
 
-        return implode(' ', array_map(static fn (int|float $width): string => 'minmax(0, '.rtrim(rtrim(number_format($width, 4, '.', ''), '0'), '.').'fr)', $widths));
+        $classes = ['trama-grid'];
+        $style = [];
+
+        foreach ($columns as $screen => $count) {
+            $key = $screen === '' ? 'base' : $screen;
+            $classes[] = 'trama-grid-'.$key;
+            $style[] = "--trama-grid-{$key}: {$count}";
+        }
+
+        if ($grid->stretches) {
+            $classes[] = 'trama-grid-stretch';
+        }
+
+        if ($grid->verticalAlignment !== VerticalAlignment::Top) {
+            $classes[] = 'trama-grid-align-'.strtolower($grid->verticalAlignment->name);
+        }
+
+        $items = [];
+
+        foreach ($grid->items as $position => $item) {
+            $placement = self::placementOf($item);
+            [$itemClasses, $itemStyle] = [['trama-grid-item'], []];
+
+            foreach (['span' => $placement->spans, 'start' => $placement->starts] as $kind => $byScreen) {
+                foreach ($byScreen as $screen => $value) {
+                    $at = $screen === '' ? $first : $screen;
+                    $key = $at === '' ? 'base' : $at;
+                    $itemClasses[] = "trama-{$kind}-{$key}";
+                    $itemStyle[] = "--trama-{$kind}-{$key}: {$value}";
+                }
+            }
+
+            if ($placement->full) {
+                $itemClasses[] = 'trama-grid-full';
+            }
+
+            $items[] = new GridItemViewData(implode(' ', $itemClasses), implode('; ', $itemStyle), $contents[$position] ?? throw new LogicException('A grid drew fewer items than it holds.'));
+        }
+
+        return new GridViewData(implode(' ', $classes), implode('; ', $style), $items);
+    }
+
+    /** Where an item stands in its grid: what it wrote, or one column where it falls, for an item of a project that says nothing. */
+    private static function placementOf(mixed $item): Placement
+    {
+        $placement = is_object($item) && method_exists($item, 'placement') ? $item->placement() : null;
+
+        return $placement instanceof Placement ? $placement : new Placement;
+    }
+
+    /**
+     * The narrowest of the screens a grid has columns from.
+     *
+     * @param  list<string>  $keys
+     */
+    private static function narrowest(array $keys): string
+    {
+        $order = array_map(static fn (Screen $screen): string => $screen->key(), Screen::cases());
+
+        usort($keys, static fn (string $a, string $b): int => array_search($a, $order, true) <=> array_search($b, $order, true));
+
+        return $keys[0] ?? Screen::Medium->key();
     }
 
     /**
@@ -71,8 +142,18 @@ final readonly class PageLayout
                 continue;
             }
 
-            if ($block instanceof ColumnsBlock) {
-                $this->checkColumns($block, $pageClass);
+            if ($block instanceof GridBlock) {
+                $this->checkGrid($block, $pageClass);
+                $this->collect($block->items, $pageClass, $withPage || $block->comesWithPage, $leaves);
+
+                continue;
+            }
+
+            if ($block instanceof StackBlock) {
+                if ($block->blocks === []) {
+                    throw new LogicException("The page [{$pageClass}] has a stack with no block. A stack holds at least one block: \$block->stack([\$block->display(...), \$block->display(...)]).");
+                }
+
                 $this->collect($block->blocks, $pageClass, $withPage || $block->comesWithPage, $leaves);
 
                 continue;
@@ -120,39 +201,40 @@ final readonly class PageLayout
     }
 
     /**
-     * Refuses columns with nothing in them, and widths that do not match
-     * what they hold. Columns hold blocks on a page, and values inside a
-     * display: $what names them in the message.
+     * Refuses a grid with nothing in it, columns under 1, and an item that
+     * takes more columns, or begins further, than the grid ever has. A grid
+     * holds blocks on a page and values inside a display: $what names them
+     * in the message.
      */
-    public function checkColumns(ColumnsBlock $columns, string $pageClass, string $what = 'block'): void
+    public function checkGrid(GridBlock $grid, string $pageClass, string $what = 'block'): void
     {
-        if ($columns->blocks === []) {
-            throw new LogicException("The page [{$pageClass}] has columns with no {$what}. Columns place at least one {$what}, one a column.");
+        if ($grid->items === []) {
+            throw new LogicException("The page [{$pageClass}] has a grid with no {$what}. A grid places at least one {$what}.");
         }
 
-        if ($columns->widths === []) {
-            return;
+        foreach ($grid->columns as $count) {
+            if ($count < 1) {
+                throw new LogicException("The page [{$pageClass}] has a grid of {$count} columns. A grid has at least one column: ->columns(3, from: Screen::Medium).");
+            }
         }
 
-        if (count($columns->widths) !== count($columns->blocks)) {
-            throw new LogicException("The page [{$pageClass}] has columns of ".count($columns->blocks)." {$what}s with ".count($columns->widths)." widths. widths() gives one proportion a {$what}, in their order: widths([2, 1]) for two {$what}s.");
+        $most = max([1, ...array_values($grid->resolvedColumns())]);
+
+        foreach ($grid->items as $item) {
+            $placement = self::placementOf($item);
+
+            foreach ($placement->spans as $span) {
+                if ($span < 1 || $span > $most) {
+                    throw new LogicException("The page [{$pageClass}] has a {$what} of a grid that takes {$span} columns, and the grid has at most {$most}. A {$what} takes from 1 column to the most the grid has: write ->span({$most}) or fewer, or give the grid more columns.");
+                }
+            }
+
+            foreach ($placement->starts as $start) {
+                if ($start < 1 || $start > $most) {
+                    throw new LogicException("The page [{$pageClass}] has a {$what} of a grid that begins at the column {$start}, and the grid has at most {$most}. A {$what} begins at a column from 1 to the most the grid has.");
+                }
+            }
         }
-
-        foreach ($columns->widths as $width) {
-            $this->checkWidth($width, $pageClass);
-        }
-    }
-
-    /** A width is written by a project: what it gave is checked, whatever its docblock said. */
-    private function checkWidth(mixed $width, string $pageClass): void
-    {
-        if ((is_int($width) || is_float($width)) && $width >= 1) {
-            return;
-        }
-
-        $written = is_scalar($width) ? var_export($width, true) : get_debug_type($width);
-
-        throw new LogicException("The page [{$pageClass}] has columns with the width [{$written}]. A width is a proportion of 1 or more: widths([2, 1]) makes the first column twice as wide as the second.");
     }
 
     /** The page placed something that is not a block of Trama. */

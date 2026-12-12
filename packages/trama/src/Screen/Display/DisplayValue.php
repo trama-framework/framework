@@ -51,13 +51,15 @@ final class DisplayValue extends Value
 
     private Size $imageSize = Size::Medium;
 
+    private bool $labelBelow = false;
+
     /**
-     * Refused, with a message: a value takes more room in columns of the
-     * block factory, whose widths() say how much.
+     * Refused, with a message: a value takes more room in a grid, with
+     * span().
      */
     public function wide(): never
     {
-        throw new LogicException("The value [{$this->label}] of a display is written wide(), which is gone. A value takes more room in columns: \$block->columns([\$display->value('{$this->label}', ...), \$display->value(...)])->widths([2, 1]).");
+        throw new LogicException("The value [{$this->label}] of a display is written wide(), which is gone. A value takes more room in a grid: \$display->grid([\$display->value('{$this->label}', ...)->span(2), \$display->value(...)])->columns(3, from: Screen::Medium).");
     }
 
     /** What the colour of the value means; the theme gives the shade. The default is Color::Default. */
@@ -259,5 +261,27 @@ final class DisplayValue extends Value
     public function resolvedWeight(): Weight
     {
         return $this->weight;
+    }
+
+    /**
+     * The label under the value, not above it: for a number that reads
+     * first, such as a count, and its label under it. Everything else of the
+     * value holds: its size, its colour, its alignment, its short dash.
+     */
+    public function labelBelow(): static
+    {
+        $this->labelBelow = true;
+
+        return $this;
+    }
+
+    /**
+     * Whether the label stands under the value.
+     *
+     * @internal
+     */
+    public function isLabelBelow(): bool
+    {
+        return $this->labelBelow;
     }
 }

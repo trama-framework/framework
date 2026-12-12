@@ -5,3 +5,8 @@ parameters:
     level: max
     paths:
         - src
+    ignoreErrors:
+        # The place of an item in a grid is set on a copy by span(), spanFull() and start(), and read only when set (PlacedInAGrid).
+        -
+            identifier: property.uninitializedReadonly
+            message: '#readonly property \$placement\.#'

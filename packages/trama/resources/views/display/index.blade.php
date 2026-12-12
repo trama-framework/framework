@@ -1,5 +1,5 @@
 {{--
-    A display: its values, laid out in columns and sections drawn with the view of the blocks of a page, the values
+    A display: its values, laid out in grids and sections drawn with the view of the blocks of a page, the values
     in them drawn already. A display that holds a section draws no frame of its own: its sections are its cards. The
     skeleton of a display that loads apart is laid out the same, with a grey bar where each text will be.
 --}}

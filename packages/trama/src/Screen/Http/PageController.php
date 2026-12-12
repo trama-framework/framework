@@ -21,21 +21,23 @@ use Trama\Record\Recording;
 use Trama\Screen\Auth\CurrentSession;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Block\BlockFactory;
-use Trama\Screen\Block\ColumnsBlock;
 use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Block\DisplayBlockComponent;
+use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\SectionBlock;
+use Trama\Screen\Block\StackBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Menu\PanelMenu;
 use Trama\Screen\Page\BlockViewData;
-use Trama\Screen\Page\ColumnsViewData;
+use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\PageViewData;
 use Trama\Screen\Page\PieceRenderer;
 use Trama\Screen\Page\SectionViewData;
+use Trama\Screen\Page\StackViewData;
 use Trama\Screen\Page\WelcomePage;
 use Trama\Screen\Page\WelcomePageData;
 use Trama\Screen\Panel\Panel;
@@ -92,7 +94,8 @@ final readonly class PageController
 
         $panel = $this->instantiator->make($panelClass);
         $page = $this->instantiator->make($pageClass);
-        $context = new DataContext($session);
+        // The values of the address: a page builds its references and its title with them, and reads nothing to do so.
+        $context = new DataContext($session, routeValues: self::routeValues($request));
         $title = $page->title($context);
 
         // The welcome page has no blocks: its content is drawn here, by a view of its own.
@@ -142,7 +145,7 @@ final readonly class PageController
      *
      * @param  array<array-key, mixed>  $placed  checked already, by the layout of the page
      * @param  list<BlockViewData>  $drawn  one a block that draws something, depth first; taken as they are placed
-     * @return list<BlockViewData|ColumnsViewData|SectionViewData|Htmlable>
+     * @return list<BlockViewData|GridViewData|SectionViewData|StackViewData|Htmlable>
      */
     private function placed(array $placed, array &$drawn): array
     {
@@ -150,7 +153,8 @@ final readonly class PageController
 
         foreach ($placed as $block) {
             $blocks[] = match (true) {
-                $block instanceof ColumnsBlock => new ColumnsViewData($this->layout->template($block), $this->placed($block->blocks, $drawn), $block->stretches),
+                $block instanceof GridBlock => $this->layout->drawnGrid($block, $this->placed($block->items, $drawn)),
+                $block instanceof StackBlock => new StackViewData($this->placed($block->blocks, $drawn)),
                 $block instanceof SectionBlock => new SectionViewData($block->title, $this->placed($block->blocks, $drawn), $block->isFlush, strtolower($block->verticalAlignment->name)),
                 $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
                 default => array_shift($drawn) ?? throw new LogicException('A page placed more blocks than it drew.'),
@@ -174,8 +178,19 @@ final readonly class PageController
     private function blockViewData(Request $request, string $panelClass, string $pageClass, TableBlock|DisplayBlock $block, int $position, string $addressPrefix): BlockViewData
     {
         $route = $request->route();
-        // A block loads when it is seen, unless it comes with its page.
-        $apart = $block->comesWithPage ? [] : ['lazy' => true, 'pageRoute' => $route instanceof Route ? $route->uri() : ''];
+        $routeValues = self::routeValues($request);
+        $reference = $block instanceof DisplayBlock ? $block->reference : $block->parent;
+        $drawnOn = $route instanceof Route ? $route->uri() : '';
+
+        // A block loads when it is seen, unless it comes with its page. A block of a shared reference is mounted with
+        // the page, as its skeleton, and waits for the first block of its reference to be seen: then all of them
+        // load together, in one request, and the record is read once.
+        $apart = match (true) {
+            $block->comesWithPage => [],
+            $reference !== null && $reference->shared => ['reference' => $reference->key(), 'waiting' => true, 'pageRoute' => $drawnOn],
+            default => ['lazy' => true, 'pageRoute' => $drawnOn],
+        };
+        $apart = [...$apart, ...($routeValues === [] ? [] : ['routeValues' => $routeValues])];
 
         if ($block instanceof DisplayBlock) {
             // Refused here, before any block is drawn: a page has no record of its own to show yet.
@@ -210,7 +225,8 @@ final readonly class PageController
                 ...($block->title === null ? [] : ['title' => $block->title]),
                 // Where what it holds stands in its frame, when the block says other than the top.
                 ...($block->verticalAlignment === VerticalAlignment::Top ? [] : ['verticalAlignment' => strtolower($block->verticalAlignment->name)]),
-                ...($block->comesWithPage ? [] : [...$apart, 'query' => $request->query->all()]),
+                ...($block->parent === null ? [] : ['parentSource' => $block->parent->sourceClass, 'parentId' => $block->parent->id]),
+                ...($block->comesWithPage ? $apart : [...$apart, 'query' => $request->query->all()]),
             ],
             key: "block-{$position}",
         );
@@ -235,5 +251,31 @@ final readonly class PageController
                 sidebarFooter: $this->footers->ofSidebar($request, $panel),
             ),
         ]);
+    }
+
+    /**
+     * The values of the address of the page, by the names its route gives
+     * them between braces.
+     *
+     * @return array<string, string>
+     */
+    private static function routeValues(Request $request): array
+    {
+        $route = $request->route();
+        $values = [];
+
+        if (! $route instanceof Route) {
+            return $values;
+        }
+
+        foreach ($route->parameterNames() as $name) {
+            $value = is_string($name) ? $route->parameter($name) : null;
+
+            if (is_string($name) && is_scalar($value)) {
+                $values[$name] = (string) $value;
+            }
+        }
+
+        return $values;
     }
 }

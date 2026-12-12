@@ -37,8 +37,9 @@ final readonly class BlockFailure
 
     /**
      * @param  string  $code  the trace id of the request, which every line of its log and every call to an API carry
+     * @param  ?string  $referenceEvent  for a block of a shared reference, the event that loads every block of it again
      */
-    public function render(ApiException $failed, string $code): View
+    public function render(ApiException $failed, string $code, ?string $referenceEvent = null): View
     {
         $told = $failed instanceof ValidationException || $failed instanceof ForbiddenException || $failed instanceof NotFoundException || $failed instanceof ConflictException;
 
@@ -51,6 +52,7 @@ final readonly class BlockFailure
             help: $told ? null : $this->text('failed_help'),
             code: $told ? null : $code,
             tryAgain: $this->text('try_again'),
+            referenceEvent: $referenceEvent,
         )]);
     }
 

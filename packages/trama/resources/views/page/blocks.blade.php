@@ -1,21 +1,34 @@
 {{--
-    The blocks of a page, in the order written, and the organisers that place them: columns side by side, each with
-    its proportion as a grid style (stacked, in the same order, on a narrow screen), each column the height of the
-    tallest of its row when they stretch, and a section, a box with a title, whose blocks may fill it from edge to
+    The blocks of a page, in the order written, and the organisers that place them: a grid, its columns and the span
+    and start of each item from each screen up (stacked, in the same order, under the narrowest), each item
+    the height of the tallest of its row when it stretches, and a section, a box with a title, whose blocks may fill it from edge to
     edge (flush), and which places what it holds at the top, in the middle or at the bottom of its height.
+    A stack holds blocks one under the other, with no box, as one item of a grid.
     An organiser holds blocks and other organisers, drawn here again. The gallery hands blocks it drew itself.
 
-    $blocks  list<BlockViewData|ColumnsViewData|SectionViewData|Htmlable>
+    $blocks  list<BlockViewData|GridViewData|SectionViewData|StackViewData|Htmlable>
 --}}
 @php
     use Illuminate\Contracts\Support\Htmlable;
-    use Trama\Screen\Page\ColumnsViewData;
+    use Trama\Screen\Page\GridViewData;
     use Trama\Screen\Page\SectionViewData;
+    use Trama\Screen\Page\StackViewData;
 @endphp
 
 @foreach ($blocks as $block)
-    @if ($block instanceof ColumnsViewData)
-        <div @class(['trama-columns', 'trama-columns-stretch' => $block->stretch]) style="--trama-columns: {{ $block->template }}">
+    @if ($block instanceof GridViewData)
+        {{-- The grid in a box of its own: its columns and the spans of its items follow the screen. --}}
+        <div class="trama-grid-box">
+            <div class="{{ $block->classes }}" style="{{ $block->style }}">
+                @foreach ($block->items as $item)
+                    <div class="{{ $item->classes }}" style="{{ $item->style }}">
+                        @include('trama::page.blocks', ['blocks' => [$item->content]])
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @elseif ($block instanceof StackViewData)
+        <div class="trama-stack">
             @include('trama::page.blocks', ['blocks' => $block->blocks])
         </div>
     @elseif ($block instanceof SectionViewData)

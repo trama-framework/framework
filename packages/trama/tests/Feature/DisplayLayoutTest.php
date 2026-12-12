@@ -8,6 +8,7 @@ use Trama\Record\RequestRecord;
 use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
+use Trama\Screen\Screen;
 use Trama\Screen\Size;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
@@ -34,40 +35,40 @@ beforeEach(function (): void {
     test()->post('/layout/login', ['email' => 'ana@example.com', 'password' => 'trama-demo'])->assertRedirect();
 });
 
-/** The account and its numbers, as the dashboard writes them: two cards side by side, columns inside the first. */
+/** The account and its numbers, as a dashboard writes them: two cards side by side, a grid inside the first. */
 function cardsOfACustomer(bool $withPage = true): Closure
 {
     return static function ($block) use ($withPage): array {
         $display = $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
-            $block->columns([
+            $display->grid([
                 $block->section('Customer', [
-                    $block->columns([
-                        $display->value('Name', $customer?->name)->size(Size::Large),
+                    $display->grid([
+                        $display->value('Name', $customer?->name)->size(Size::Large)->span(2),
                         $display->value('Id', $customer?->id),
-                    ])->widths([2, 1]),
-                ]),
+                    ])->columns(3, from: Screen::Small),
+                ])->span(2),
                 $block->section('Contact', [
                     $display->value('Email', $customer?->email),
-                ]),
-            ])->widths([2, 3]),
+                ])->span(3),
+            ])->columns(5, from: Screen::Medium),
         ])->record(CustomerSource::class, '1');
 
         return [$withPage ? $display->withPage() : $display];
     };
 }
 
-it('lays the values of a display out in columns and sections nested in one another, with the views and the proportions of a page', function (): void {
+it('lays the values of a display out in grids and sections nested in one another, with the views of a page', function (): void {
     config()->set('layout-blocks', cardsOfACustomer());
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect($html)->toMatch('#class="trama-display trama-display-unframed".*--trama-columns: minmax\(0, 2fr\) minmax\(0, 3fr\).*<h2 class="fi-section-header-heading">Customer</h2>.*--trama-columns: minmax\(0, 2fr\) minmax\(0, 1fr\).*Ada Lovelace.*<h2 class="fi-section-header-heading">Contact</h2>.*ada.lovelace@example.com#s')
+    expect($html)->toMatch('#class="trama-display trama-display-unframed".*--trama-grid-medium: 5.*--trama-span-medium: 2.*<h2 class="fi-section-header-heading">Customer</h2>.*--trama-grid-small: 3.*Ada Lovelace.*--trama-span-medium: 3.*<h2 class="fi-section-header-heading">Contact</h2>.*ada.lovelace@example.com#s')
         ->and(valuesDrawn($html))->toBe([
             'Name' => ['trama-display-size-large trama-display-weight-normal trama-display-color-default', 'Ada Lovelace'],
             'Id' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-default', '1'],
             'Email' => ['trama-display-size-medium trama-display-weight-normal trama-display-color-default', 'ada.lovelace@example.com'],
         ])
-        // In columns each value is a column of its own; in a section, values written one after the other are drawn together.
+        // In a grid each value is a cell of its own; in a section, values written one after the other are drawn together.
         ->and(substr_count($html, '<dl class="trama-display-values">'))->toBe(3)
         ->and(substr_count($html, 'trama-display-block'))->toBeGreaterThan(0);
 });
@@ -86,7 +87,7 @@ it('is still one block: one call for its record, however its values are laid out
         ->and(array_map(static fn ($run): string => $run->block, $records[0]->blocks))->toBe([ConfiguredLayoutPage::class.'::display(0)']);
 });
 
-it('draws the skeleton of a display laid out as it will be: its columns, its sections with their titles, a grey bar for each value, and asks nothing', function (): void {
+it('draws the skeleton of a display laid out as it will be: its grids, its sections with their titles, a grey bar for each value, and asks nothing', function (): void {
     config()->set('layout-blocks', cardsOfACustomer(withPage: false));
 
     $paths = pathsAskedFromHere();
@@ -94,7 +95,7 @@ it('draws the skeleton of a display laid out as it will be: its columns, its sec
 
     expect($paths->getArrayCopy())->toBe([])
         ->and($html)->toMatch('#class="trama-display trama-skeleton trama-display-unframed"\s+aria-busy="true"#')
-        ->toMatch('#--trama-columns: minmax\(0, 2fr\) minmax\(0, 3fr\).*<h2 class="fi-section-header-heading">Customer</h2>.*--trama-columns: minmax\(0, 2fr\) minmax\(0, 1fr\).*<h2 class="fi-section-header-heading">Contact</h2>#s')
+        ->toMatch('#--trama-grid-medium: 5.*<h2 class="fi-section-header-heading">Customer</h2>.*--trama-grid-small: 3.*<h2 class="fi-section-header-heading">Contact</h2>#s')
         ->not->toContain('Ada Lovelace')
         ->and(substr_count($html, '<span class="trama-skeleton-bar" aria-hidden="true">&nbsp;</span>'))->toBe(3);
 
@@ -104,7 +105,7 @@ it('draws the skeleton of a display laid out as it will be: its columns, its sec
         ->and($loaded)->toContain('<h2 class="fi-section-header-heading">Customer</h2>', '<h2 class="fi-section-header-heading">Contact</h2>');
 });
 
-it('draws a frame around a display of values, or of columns of values, and none around one that holds a section, at any depth', function (Closure $content, bool $framed): void {
+it('draws a frame around a display of values, or of a grid of values, and none around one that holds a section, at any depth', function (Closure $content, bool $framed): void {
     $display = new DisplayFactory;
     $html = app(DisplayRenderer::class)->render($content(new BlockFactory, $display))->render();
 
@@ -112,9 +113,9 @@ it('draws a frame around a display of values, or of columns of values, and none 
         ->and($html)->toContain('class="trama-display');
 })->with([
     'values' => [fn ($block, $display): array => [$display->value('Name', 'Ada')], true],
-    'columns of values' => [fn ($block, $display): array => [$block->columns([$display->value('Name', 'Ada'), $display->value('Id', '1')])], true],
+    'a grid of values' => [fn ($block, $display): array => [$display->grid([$display->value('Name', 'Ada'), $display->value('Id', '1')])], true],
     'a section' => [fn ($block, $display): array => [$block->section('Customer', [$display->value('Name', 'Ada')])], false],
-    'a section inside columns' => [fn ($block, $display): array => [$block->columns([$display->value('Name', 'Ada'), $block->section('Contact', [$display->value('Email', 'ada@example.com')])])], false],
+    'a section inside a grid' => [fn ($block, $display): array => [$display->grid([$display->value('Name', 'Ada'), $block->section('Contact', [$display->value('Email', 'ada@example.com')])])], false],
 ]);
 
 it('refuses a block inside the function of a display, at any depth, naming the page, before it asks anything', function (Closure $inside, string $kind, bool $withPage): void {
@@ -132,7 +133,7 @@ it('refuses a block inside the function of a display, at any depth, naming the p
         ->and($paths->getArrayCopy())->toBe($withPage ? ['/customers/1'] : []);
 })->with([
     'a table among the values' => [fn ($block, $display): array => [$display->value('Name', 'Ada'), $block->table(CustomerTable::class)], 'table'],
-    'a table in a section in columns' => [fn ($block, $display): array => [$block->columns([$block->section('Deep', [$block->table(CustomerTable::class)]), $display->value('Name', 'Ada')])], 'table'],
+    'a table in a section in columns' => [fn ($block, $display): array => [$block->grid([$block->section('Deep', [$block->table(CustomerTable::class)]), $display->value('Name', 'Ada')])], 'table'],
     'a display in a section' => [fn ($block, $display): array => [$block->section('Nested', [$block->display(fn (DisplayFactory $inner): array => [])])], 'display'],
 ])->with(['loads apart' => [false], 'comes with its page' => [true]]);
 
@@ -144,7 +145,7 @@ it('refuses a value outside a display, on the page or in an organiser of the pag
 })->with([
     'on the page' => [fn ($block, $display): array => [$display->value('Name', 'Ada')]],
     'in a section of the page' => [fn ($block, $display): array => [$block->section('Loose', [$display->value('Name', 'Ada')])]],
-    'in columns of the page' => [fn ($block, $display): array => [$block->columns([$block->table(CustomerTable::class), $display->value('Name', 'Ada')])]],
+    'in a grid of the page' => [fn ($block, $display): array => [$block->grid([$block->table(CustomerTable::class), $display->value('Name', 'Ada')])]],
 ]);
 
 it('refuses flush() on a section inside a display: its values have no frame to take off', function (): void {
@@ -158,7 +159,7 @@ it('refuses flush() on a section inside a display: its values have no frame to t
         ->toBe('A display of the page ['.ConfiguredLayoutPage::class.'] has the section [Customer] written flush(). flush() takes the frame off the blocks a section holds; inside a display a section holds values, which have none: remove flush().');
 });
 
-it('refuses, inside a display, columns and sections that make no sense, as on a page, saying values', function (Closure $inside, string $message): void {
+it('refuses, inside a display, grids and sections that make no sense, as on a page, saying values', function (Closure $inside, string $message): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, ?Customer $customer): array => $inside($block, $display))->record(CustomerSource::class, '1'),
     ]);
@@ -166,17 +167,13 @@ it('refuses, inside a display, columns and sections that make no sense, as on a 
     expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())
         ->toBe(str_replace('{page}', ConfiguredLayoutPage::class, $message));
 })->with([
-    'widths of another count' => [
-        fn ($block, $display): array => [$block->columns([$display->value('Name', 'Ada'), $display->value('Id', '1')])->widths([2, 1, 1])],
-        'The page [{page}] has columns of 2 values with 3 widths. widths() gives one proportion a value, in their order: widths([2, 1]) for two values.',
+    'a span wider than the grid' => [
+        fn ($block, $display): array => [$display->grid([$display->value('Name', 'Ada')->span(4), $display->value('Id', '1')])->columns(3, from: Screen::Small)],
+        'The page [{page}] has a value of a grid that takes 4 columns, and the grid has at most 3. A value takes from 1 column to the most the grid has: write ->span(3) or fewer, or give the grid more columns.',
     ],
-    'a width below 1' => [
-        fn ($block, $display): array => [$block->columns([$display->value('Name', 'Ada'), $display->value('Id', '1')])->widths([2, 0.5])],
-        'The page [{page}] has columns with the width [0.5]. A width is a proportion of 1 or more: widths([2, 1]) makes the first column twice as wide as the second.',
-    ],
-    'columns with nothing' => [
-        fn ($block, $display): array => [$block->columns([])],
-        'The page [{page}] has columns with no value. Columns place at least one value, one a column.',
+    'a grid with nothing' => [
+        fn ($block, $display): array => [$display->grid([])],
+        'The page [{page}] has a grid with no value. A grid places at least one value.',
     ],
     'a section with nothing' => [
         fn ($block, $display): array => [$block->section('Empty', [])],
@@ -184,9 +181,9 @@ it('refuses, inside a display, columns and sections that make no sense, as on a 
     ],
 ]);
 
-it('refuses wide() on a value, pointing to columns and their widths', function (): void {
+it('refuses wide() on a value, pointing to a grid and span()', function (): void {
     expect(fn () => (new DisplayFactory)->value('Signed in as', 'Ada')->wide())
-        ->toThrow(LogicException::class, "The value [Signed in as] of a display is written wide(), which is gone. A value takes more room in columns: \$block->columns([\$display->value('Signed in as', ...), \$display->value(...)])->widths([2, 1]).");
+        ->toThrow(LogicException::class, "The value [Signed in as] of a display is written wide(), which is gone. A value takes more room in a grid: \$display->grid([\$display->value('Signed in as', ...)->span(2), \$display->value(...)])->columns(3, from: Screen::Medium).");
 });
 
 it('says in the debug panel of a page whose blocks all load apart that they have entries of their own, not that it has none', function (int $count, string $said): void {

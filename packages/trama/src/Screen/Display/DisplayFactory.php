@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Trama\Screen\Display;
 
 use LogicException;
+use Trama\Screen\Block\GridBlock;
+use Trama\Screen\Block\SectionBlock;
+use Trama\Screen\Piece\Piece;
 use Trama\Screen\Piece\PieceFactory;
 
 /**
@@ -41,5 +44,19 @@ final readonly class DisplayFactory extends PieceFactory
         }
 
         return new DisplayValue($label, $entries === null || $entries === [] ? null : (string) count($entries))->withEntries($entries ?? [], $shown);
+    }
+
+    /**
+     * A grid of values and pieces, each in a cell of its own: ->columns(3,
+     * from: Screen::Small) says how many columns it has from a screen up; without it, as many equal columns as items from
+     * Screen::Medium, and under it everything stacks. Each item says how many
+     * columns it takes with ->span(). A display with no grid lays its values
+     * out as a list, side by side as many as fit.
+     *
+     * @param  list<Value|GridBlock|SectionBlock|Piece>  $values
+     */
+    public function grid(array $values): GridBlock
+    {
+        return new GridBlock($values);
     }
 }

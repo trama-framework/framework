@@ -11,6 +11,8 @@ namespace Trama\Screen\Block;
  */
 abstract readonly class Block
 {
+    use PlacedInAGrid;
+
     /**
      * The same block, ready with its page, in the answer of the page. Every
      * other block appears with its skeleton and loads when it enters the

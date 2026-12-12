@@ -18,7 +18,7 @@ use Trama\Tests\Fixtures\Pages\CustomerTable;
 use Trama\Tests\Fixtures\Pages\EventTable;
 
 /*
- * Columns that stretch their children, containers that place what they hold
+ * Grids that stretch their items, containers that place what they hold
  * in the height they have left, and an avatar beside its text as a column of
  * its own. How they look is in the browser tests; here, what is drawn.
  * Against the demo API: customer 1 is Ada Lovelace.
@@ -43,49 +43,49 @@ function classesOf(string $html, string $class): array
     return $found[1];
 }
 
-it('stretches the children of columns only when they say so', function (bool $stretch): void {
+it('stretches the items of a grid only when it says so', function (bool $stretch): void {
     config()->set('layout-blocks', static function ($block) use ($stretch): array {
-        $columns = $block->columns([$block->table(CustomerTable::class), $block->table(EventTable::class)]);
+        $columns = $block->grid([$block->table(CustomerTable::class), $block->table(EventTable::class)]);
 
         return [$stretch ? $columns->stretch() : $columns];
     });
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect(classesOf($html, 'trama-columns'))->toBe([$stretch ? 'trama-columns trama-columns-stretch' : 'trama-columns']);
+    expect(classesOf($html, 'trama-grid'))->toBe([$stretch ? 'trama-grid trama-grid-medium trama-grid-stretch' : 'trama-grid trama-grid-medium']);
 })->with(['stretched' => [true], 'by default' => [false]]);
 
-it('does not pass stretch to the columns inside: each one chooses', function (): void {
+it('does not pass stretch to the grids inside: each one chooses', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->columns([
+        $block->grid([
             $block->section('Outside', [
-                $block->columns([$block->table(CustomerTable::class), $block->table(EventTable::class)]),
+                $block->grid([$block->table(CustomerTable::class), $block->table(EventTable::class)]),
             ]),
-            $block->columns([$block->section('Inside', [$block->table(CustomerTable::class)])])->stretch(),
+            $block->grid([$block->section('Inside', [$block->table(CustomerTable::class)])])->stretch(),
         ])->stretch(),
     ]);
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect(classesOf($html, 'trama-columns'))->toBe(['trama-columns trama-columns-stretch', 'trama-columns', 'trama-columns trama-columns-stretch']);
+    expect(classesOf($html, 'trama-grid'))->toBe(['trama-grid trama-grid-medium trama-grid-stretch', 'trama-grid trama-grid-medium', 'trama-grid trama-grid-medium trama-grid-stretch']);
 });
 
-it('keeps stretch when the columns come with their page, and comes with the page when they stretch', function (): void {
+it('keeps stretch when the grid comes with its page, and comes with the page when it stretches', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->columns([$block->table(CustomerTable::class)])->stretch()->withPage(),
-        $block->columns([$block->table(EventTable::class)])->withPage()->stretch(),
+        $block->grid([$block->table(CustomerTable::class)])->stretch()->withPage(),
+        $block->grid([$block->table(EventTable::class)])->withPage()->stretch(),
     ]);
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect(classesOf($html, 'trama-columns'))->toBe(['trama-columns trama-columns-stretch', 'trama-columns trama-columns-stretch'])
+    expect(classesOf($html, 'trama-grid'))->toBe(['trama-grid trama-grid-medium trama-grid-stretch', 'trama-grid trama-grid-medium trama-grid-stretch'])
         ->and(lazyBlocksOf($html))->toBe([]);
 });
 
-it('stretches columns inside a display, in its skeleton as once it loaded', function (): void {
+it('stretches a grid inside a display, in its skeleton as once it loaded', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
-            $block->columns([
+            $block->grid([
                 $block->section('Customer', [$display->value('Name', $customer?->name)]),
                 $block->section('Contact', [$display->value('Email', $customer?->email), $display->value('Id', $customer?->id)]),
             ])->stretch(),
@@ -95,8 +95,8 @@ it('stretches columns inside a display, in its skeleton as once it loaded', func
     $skeleton = (string) $this->get('/layout/any')->assertOk()->getContent();
     $loaded = (string) load(lazyBlocksOf($skeleton)[0])->json('components.0.effects.html');
 
-    expect($skeleton)->toContain('trama-skeleton', '<div class="trama-columns trama-columns-stretch"')
-        ->and($loaded)->toContain('<div class="trama-columns trama-columns-stretch"', 'Ada Lovelace');
+    expect($skeleton)->toContain('trama-skeleton', '<div class="trama-grid trama-grid-medium trama-grid-stretch"')
+        ->and($loaded)->toContain('<div class="trama-grid trama-grid-medium trama-grid-stretch"', 'Ada Lovelace');
 });
 
 it('places what a section of the page holds at the top by default, or where it says', function (?VerticalAlignment $alignment, string $class): void {

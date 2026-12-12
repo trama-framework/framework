@@ -10,6 +10,7 @@ use Trama\Screen\Gallery\GalleryPictures;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Icon\Icon;
+use Trama\Screen\Screen;
 use Trama\Screen\Size;
 
 /**
@@ -26,7 +27,7 @@ final class PagePiecesStory extends Story
 
     public function description(): string
     {
-        return 'Simple pieces of a page, drawn with it where they are written, among the blocks, in columns and in sections: a paragraph of text, an icon alone, an image, and a list, numbered when its order matters or with bullets when it does not. They read nothing and keep nothing.';
+        return 'Simple pieces of a page, drawn with it where they are written, among the blocks, in grids and in sections: a paragraph of text, an icon alone, an image, and a list, numbered when its order matters or with bullets when it does not. They read nothing and keep nothing.';
     }
 
     public function cases(): array
@@ -38,11 +39,11 @@ final class PagePiecesStory extends Story
                 $this->block->text('What a workshop needs first:')->color(Color::Muted),
                 $this->block->list(['A loom', 'Thread in two colours', 'A shuttle']),
             ])),
-            StoryCase::layout('An icon alone, a text and an image, side by side', fn () => $this->block->columns([
+            StoryCase::layout('An icon alone, a text and an image, side by side', fn () => $this->block->grid([
                 $this->block->icon(Icon::Sparkles)->color(Color::Primary)->label('New'),
-                $this->block->text('The north workshop opened this month, with three looms and a shuttle of its own.'),
-                $this->block->image(GalleryPictures::LOGO, 'The logo of Acme')->size(Size::Medium),
-            ])->widths([1, 4, 2])),
+                $this->block->text('The north workshop opened this month, with three looms and a shuttle of its own.')->span(4),
+                $this->block->image(GalleryPictures::LOGO, 'The logo of Acme')->size(Size::Medium)->span(2),
+            ])->columns(7, from: Screen::Medium)),
         ];
     }
 }

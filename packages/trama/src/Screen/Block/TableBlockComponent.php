@@ -18,6 +18,7 @@ use Trama\Data\ModelCollection;
 use Trama\Data\Pagination;
 use Trama\Data\Session;
 use Trama\Data\SortDirection;
+use Trama\Data\Source;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Form\TextField;
@@ -106,6 +107,19 @@ final class TableBlockComponent extends BlockComponent
     #[Locked]
     public ?string $title = null;
 
+    /**
+     * The source of the record its rows are of, when its block says one with
+     * parent(), or null.
+     *
+     * @var ?class-string<Source<Model>>
+     */
+    #[Locked]
+    public ?string $parentSource = null;
+
+    /** The id of that record. */
+    #[Locked]
+    public ?string $parentId = null;
+
     /** Where what the table holds stands in the height its frame has left: top, center or bottom. Its block says it. */
     #[Locked]
     public string $verticalAlignment = 'top';
@@ -155,9 +169,19 @@ final class TableBlockComponent extends BlockComponent
      * @param  string  $pageRoute  for a table that loads apart, the route its page was drawn on
      * @param  ?array<array-key, mixed>  $query  for a table that loads apart, the query of the address its page opened with; it is checked as any address is
      * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left, as its block says
+     * @param  array<array-key, mixed>  $routeValues  the values of the address of the page, by their names
+     * @param  string  $reference  the key of the reference it shares with other blocks, or the empty text
+     * @param  bool  $waiting  whether it waits, as its skeleton, for its reference to be seen
+     * @param  ?string  $parentSource  the source of the record its rows are of, from parent()
+     * @param  ?string  $parentId  the id of that record
      */
-    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, string $verticalAlignment = 'top', ?string $title = null): void
+    public function mount(string $panelClass, string $pageClass, string $tableClass, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, string $verticalAlignment = 'top', ?string $title = null, array $routeValues = [], string $reference = '', bool $waiting = false, ?string $parentSource = null, ?string $parentId = null): void
     {
+        $this->routeValues = self::valuesOfTheAddress($routeValues);
+        $this->reference = $reference;
+        $this->waiting = $waiting;
+        $this->parentSource = $parentSource !== null && is_subclass_of($parentSource, Source::class) ? $parentSource : null;
+        $this->parentId = $parentId;
         $this->title = $title;
         $this->tableClass = $tableClass;
         $this->addressPrefix = $addressPrefix;
@@ -239,6 +263,11 @@ final class TableBlockComponent extends BlockComponent
             sortedBy: $this->sortedBy ?? $this->startingOrder()[0] ?? null,
             sortDirection: ($this->sortedBy !== null ? $this->sortedDescending : ($this->startingOrder()[1] ?? false)) ? SortDirection::Descending : SortDirection::Ascending,
         );
+    }
+
+    protected function skeletonParams(): array
+    {
+        return ['tableClass' => $this->tableClass, 'title' => $this->title, 'verticalAlignment' => $this->verticalAlignment];
     }
 
     /** Shows a numbered page. What is not a page number changes nothing, and neither does anything for a table with no controls of its pages. */
@@ -485,6 +514,8 @@ final class TableBlockComponent extends BlockComponent
             : ($this->config()->request->resolvedSortBy() ?? [null, SortDirection::Ascending]);
 
         $criteria = new Criteria(
+            // The record the rows are of, read once in this request for every block of its reference.
+            parentModel: $this->parentSource === null || $this->parentId === null ? null : $this->recordOf(new RecordReference($this->parentSource, $this->parentId)),
             filters: $this->tableFilters()->used($this->filters),
             orderBy: $orderBy,
             orderDir: $orderDir,

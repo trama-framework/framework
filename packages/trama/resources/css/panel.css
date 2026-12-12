@@ -880,6 +880,11 @@
         min-width: 0;
     }
 
+    /* The label under the value: placed there, and still first for a screen reader. */
+    .trama-display-value.trama-label-below > .trama-display-label {
+        order: 1;
+    }
+
     .trama-display-label {
         font-size: var(--text-sm);
         font-weight: var(--font-weight-medium);
@@ -1342,23 +1347,114 @@
 }
 
 /*
- * The organisers of a page. Columns are a grid whose template is the style
- * the page wrote (their proportions), from the width where they fit side by
- * side; below it they stack in the written order. A section is the box
+ * The organisers of a page. A grid has as many columns as it says from each
+ * screen up; under the narrowest it says, it is one column and its items
+ * stack in the written order. Each item takes the columns its span says, and
+ * begins where its start says, on each screen. A section is the box
  * inherited from Filament, its blocks one under the other.
+ *
+ * The screens, those of Tailwind: Small 40rem, Medium 48rem, Large 64rem,
+ * ExtraLarge 80rem.
  */
 @layer components {
-    .trama-columns {
+    .trama-grid {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: calc(var(--spacing) * 6);
         align-items: start;
     }
 
-    @media (min-width: 48rem) {
-        .trama-columns {
-            grid-template-columns: var(--trama-columns);
+    .trama-grid-item {
+        min-width: 0;
+    }
+
+    .trama-grid.trama-grid-base {
+        grid-template-columns: repeat(var(--trama-grid-base), minmax(0, 1fr));
+    }
+
+    .trama-grid-item.trama-span-base {
+        grid-column-end: span var(--trama-span-base);
+    }
+
+    .trama-grid-item.trama-start-base {
+        grid-column-start: var(--trama-start-base);
+    }
+
+    @media (min-width: 40rem) {
+        .trama-grid.trama-grid-small {
+            grid-template-columns: repeat(var(--trama-grid-small), minmax(0, 1fr));
         }
+
+        .trama-grid-item.trama-span-small {
+            grid-column-end: span var(--trama-span-small);
+        }
+
+        .trama-grid-item.trama-start-small {
+            grid-column-start: var(--trama-start-small);
+        }
+    }
+
+    @media (min-width: 48rem) {
+        .trama-grid.trama-grid-medium {
+            grid-template-columns: repeat(var(--trama-grid-medium), minmax(0, 1fr));
+        }
+
+        .trama-grid-item.trama-span-medium {
+            grid-column-end: span var(--trama-span-medium);
+        }
+
+        .trama-grid-item.trama-start-medium {
+            grid-column-start: var(--trama-start-medium);
+        }
+    }
+
+    @media (min-width: 64rem) {
+        .trama-grid.trama-grid-large {
+            grid-template-columns: repeat(var(--trama-grid-large), minmax(0, 1fr));
+        }
+
+        .trama-grid-item.trama-span-large {
+            grid-column-end: span var(--trama-span-large);
+        }
+
+        .trama-grid-item.trama-start-large {
+            grid-column-start: var(--trama-start-large);
+        }
+    }
+
+    @media (min-width: 80rem) {
+        .trama-grid.trama-grid-extra-large {
+            grid-template-columns: repeat(var(--trama-grid-extra-large), minmax(0, 1fr));
+        }
+
+        .trama-grid-item.trama-span-extra-large {
+            grid-column-end: span var(--trama-span-extra-large);
+        }
+
+        .trama-grid-item.trama-start-extra-large {
+            grid-column-start: var(--trama-start-extra-large);
+        }
+    }
+
+    /* The whole row, at every width. */
+    .trama-grid-item.trama-grid-full {
+        grid-column: 1 / -1;
+    }
+
+    .trama-grid.trama-grid-align-center {
+        align-items: center;
+    }
+
+    .trama-grid.trama-grid-align-bottom {
+        align-items: end;
+    }
+
+    /* Blocks one under the other, with no box: the gap of the blocks of a page (fi-page-content: gap-8). */
+    .trama-stack {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: calc(var(--spacing) * 8);
+        align-content: start;
     }
 
     .trama-section-content {
@@ -1899,28 +1995,53 @@
  * nothing.
  */
 @layer components {
-    @media (min-width: 48rem) {
-        .trama-columns.trama-columns-stretch {
-            align-items: stretch;
-        }
+    /* Each item the height of the tallest of its row: what it holds grows, a frame takes the room left. */
+    .trama-grid.trama-grid-stretch {
+        align-items: stretch;
     }
 
-    .trama-columns-stretch > .fi-section,
-    .trama-columns-stretch > .trama-display,
-    .trama-columns-stretch > .fi-ta {
+    .trama-grid-stretch > .trama-grid-item {
         display: flex;
         flex-direction: column;
     }
 
-    .trama-columns-stretch > .fi-section > .fi-section-content-ctn {
+    .trama-grid-stretch > .trama-grid-item > * {
+        flex: 1 1 auto;
+    }
+
+    .trama-grid-stretch > .trama-grid-item > .fi-section,
+    .trama-grid-stretch > .trama-grid-item > .trama-display,
+    .trama-grid-stretch > .trama-grid-item > .fi-ta,
+    .trama-grid-stretch > .trama-grid-item > .trama-stack {
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* A stack in a row that stretches: as tall as the row, its blocks sharing that height. */
+    .trama-grid-stretch > .trama-grid-item > .trama-stack > * {
+        flex: 1 1 auto;
+    }
+
+    .trama-grid-stretch > .trama-grid-item > .trama-stack > .fi-section,
+    .trama-grid-stretch > .trama-grid-item > .trama-stack > .trama-display,
+    .trama-grid-stretch > .trama-grid-item > .trama-stack > .fi-ta {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .trama-grid-stretch > .trama-grid-item > .trama-stack > .trama-display > .trama-display-content {
+        flex: 1 1 auto;
+    }
+
+    .trama-grid-stretch > .trama-grid-item > .fi-section > .fi-section-content-ctn {
         display: flex;
         flex: 1 1 auto;
         flex-direction: column;
     }
 
-    .trama-columns-stretch > .fi-section > .fi-section-content-ctn > .fi-section-content,
-    .trama-columns-stretch > .trama-display > .trama-display-content,
-    .trama-columns-stretch > .fi-ta > .fi-ta-ctn {
+    .trama-grid-stretch > .trama-grid-item > .fi-section > .fi-section-content-ctn > .fi-section-content,
+    .trama-grid-stretch > .trama-grid-item > .trama-display > .trama-display-content,
+    .trama-grid-stretch > .trama-grid-item > .fi-ta > .fi-ta-ctn {
         flex: 1 1 auto;
     }
 }
@@ -2514,12 +2635,6 @@
         font-size: var(--text-base);
     }
 
-    /* A separator in a display or on a page: a line across, between values or blocks. */
-    .trama-display-content > .trama-piece-separator,
-    .trama-page-separator {
-        margin: 0;
-    }
-
     .trama-display-piece,
     .trama-page-piece {
         min-width: 0;
@@ -2548,13 +2663,381 @@
         display: none;
     }
 
+    /* A line across: no space of its own; spacing() gives the space above and under. */
     .trama-piece-separator {
-        margin: calc(var(--spacing) * 1.5) 0;
+        margin: 0;
         border: 0;
         border-top: 1px solid var(--gray-200);
+    }
+
+    .trama-piece-separator.trama-separator-space-small {
+        margin-block: calc(var(--spacing) * 2);
+    }
+
+    .trama-piece-separator.trama-separator-space-medium {
+        margin-block: calc(var(--spacing) * 4);
+    }
+
+    .trama-piece-separator.trama-separator-space-large {
+        margin-block: calc(var(--spacing) * 6);
+    }
+
+    .trama-piece-separator.trama-separator-space-extra-large {
+        margin-block: calc(var(--spacing) * 8);
     }
 
     :where(.dark) .trama-piece-separator {
         border-top-color: rgb(255 255 255 / 0.1);
     }
+}
+
+/*
+ * What an option of how something looks says from a screen up: the size of a
+ * text, a value, code, an avatar or a picture, the space around a separator,
+ * where a value stands across its room. Each class "trama-{screen}-..." does
+ * from that screen up what "trama-..." does on every screen; written after
+ * them and from the narrowest screen, the widest that applies wins.
+ */
+@layer components {
+
+    @media (min-width: 40rem) {
+        .trama-small-display-size-small {
+            font-size: var(--text-sm);
+        }
+
+        .trama-small-display-size-medium {
+            font-size: var(--text-base);
+        }
+
+        .trama-small-display-size-large {
+            font-size: var(--text-2xl);
+        }
+
+        .trama-small-display-size-extra-large {
+            font-size: var(--text-4xl);
+        }
+
+        .trama-small-display-size-small .trama-code {
+            font-size: var(--text-xs);
+        }
+
+        .trama-small-display-size-medium .trama-code {
+            font-size: var(--text-sm);
+        }
+
+        .trama-small-display-size-large .trama-code {
+            font-size: var(--text-base);
+        }
+
+        .trama-small-display-size-extra-large .trama-code {
+            font-size: var(--text-base);
+        }
+
+        .trama-picture.trama-small-picture-small {
+            height: calc(var(--spacing) * 8);
+        }
+
+        .trama-picture.trama-small-picture-medium {
+            height: calc(var(--spacing) * 16);
+        }
+
+        .trama-picture.trama-small-picture-large {
+            height: calc(var(--spacing) * 32);
+        }
+
+        .trama-picture.trama-small-picture-extra-large {
+            height: calc(var(--spacing) * 48);
+        }
+
+        .trama-piece-separator.trama-small-separator-space-small {
+            margin-block: calc(var(--spacing) * 2);
+        }
+
+        .trama-piece-separator.trama-small-separator-space-medium {
+            margin-block: calc(var(--spacing) * 4);
+        }
+
+        .trama-piece-separator.trama-small-separator-space-large {
+            margin-block: calc(var(--spacing) * 6);
+        }
+
+        .trama-piece-separator.trama-small-separator-space-extra-large {
+            margin-block: calc(var(--spacing) * 8);
+        }
+
+        .trama-piece-separator.trama-small-separator-space-none {
+            margin-block: 0;
+        }
+
+        .trama-display-value.trama-small-align-left {
+            justify-items: start;
+            text-align: start;
+        }
+
+        .trama-display-value.trama-small-align-center {
+            justify-items: center;
+            text-align: center;
+        }
+
+        .trama-display-value.trama-small-align-right {
+            justify-items: end;
+            text-align: end;
+        }
+    }
+
+    @media (min-width: 48rem) {
+        .trama-medium-display-size-small {
+            font-size: var(--text-sm);
+        }
+
+        .trama-medium-display-size-medium {
+            font-size: var(--text-base);
+        }
+
+        .trama-medium-display-size-large {
+            font-size: var(--text-2xl);
+        }
+
+        .trama-medium-display-size-extra-large {
+            font-size: var(--text-4xl);
+        }
+
+        .trama-medium-display-size-small .trama-code {
+            font-size: var(--text-xs);
+        }
+
+        .trama-medium-display-size-medium .trama-code {
+            font-size: var(--text-sm);
+        }
+
+        .trama-medium-display-size-large .trama-code {
+            font-size: var(--text-base);
+        }
+
+        .trama-medium-display-size-extra-large .trama-code {
+            font-size: var(--text-base);
+        }
+
+        .trama-picture.trama-medium-picture-small {
+            height: calc(var(--spacing) * 8);
+        }
+
+        .trama-picture.trama-medium-picture-medium {
+            height: calc(var(--spacing) * 16);
+        }
+
+        .trama-picture.trama-medium-picture-large {
+            height: calc(var(--spacing) * 32);
+        }
+
+        .trama-picture.trama-medium-picture-extra-large {
+            height: calc(var(--spacing) * 48);
+        }
+
+        .trama-piece-separator.trama-medium-separator-space-small {
+            margin-block: calc(var(--spacing) * 2);
+        }
+
+        .trama-piece-separator.trama-medium-separator-space-medium {
+            margin-block: calc(var(--spacing) * 4);
+        }
+
+        .trama-piece-separator.trama-medium-separator-space-large {
+            margin-block: calc(var(--spacing) * 6);
+        }
+
+        .trama-piece-separator.trama-medium-separator-space-extra-large {
+            margin-block: calc(var(--spacing) * 8);
+        }
+
+        .trama-piece-separator.trama-medium-separator-space-none {
+            margin-block: 0;
+        }
+
+        .trama-display-value.trama-medium-align-left {
+            justify-items: start;
+            text-align: start;
+        }
+
+        .trama-display-value.trama-medium-align-center {
+            justify-items: center;
+            text-align: center;
+        }
+
+        .trama-display-value.trama-medium-align-right {
+            justify-items: end;
+            text-align: end;
+        }
+    }
+
+    @media (min-width: 64rem) {
+        .trama-large-display-size-small {
+            font-size: var(--text-sm);
+        }
+
+        .trama-large-display-size-medium {
+            font-size: var(--text-base);
+        }
+
+        .trama-large-display-size-large {
+            font-size: var(--text-2xl);
+        }
+
+        .trama-large-display-size-extra-large {
+            font-size: var(--text-4xl);
+        }
+
+        .trama-large-display-size-small .trama-code {
+            font-size: var(--text-xs);
+        }
+
+        .trama-large-display-size-medium .trama-code {
+            font-size: var(--text-sm);
+        }
+
+        .trama-large-display-size-large .trama-code {
+            font-size: var(--text-base);
+        }
+
+        .trama-large-display-size-extra-large .trama-code {
+            font-size: var(--text-base);
+        }
+
+        .trama-picture.trama-large-picture-small {
+            height: calc(var(--spacing) * 8);
+        }
+
+        .trama-picture.trama-large-picture-medium {
+            height: calc(var(--spacing) * 16);
+        }
+
+        .trama-picture.trama-large-picture-large {
+            height: calc(var(--spacing) * 32);
+        }
+
+        .trama-picture.trama-large-picture-extra-large {
+            height: calc(var(--spacing) * 48);
+        }
+
+        .trama-piece-separator.trama-large-separator-space-small {
+            margin-block: calc(var(--spacing) * 2);
+        }
+
+        .trama-piece-separator.trama-large-separator-space-medium {
+            margin-block: calc(var(--spacing) * 4);
+        }
+
+        .trama-piece-separator.trama-large-separator-space-large {
+            margin-block: calc(var(--spacing) * 6);
+        }
+
+        .trama-piece-separator.trama-large-separator-space-extra-large {
+            margin-block: calc(var(--spacing) * 8);
+        }
+
+        .trama-piece-separator.trama-large-separator-space-none {
+            margin-block: 0;
+        }
+
+        .trama-display-value.trama-large-align-left {
+            justify-items: start;
+            text-align: start;
+        }
+
+        .trama-display-value.trama-large-align-center {
+            justify-items: center;
+            text-align: center;
+        }
+
+        .trama-display-value.trama-large-align-right {
+            justify-items: end;
+            text-align: end;
+        }
+    }
+
+    @media (min-width: 80rem) {
+        .trama-extra-large-display-size-small {
+            font-size: var(--text-sm);
+        }
+
+        .trama-extra-large-display-size-medium {
+            font-size: var(--text-base);
+        }
+
+        .trama-extra-large-display-size-large {
+            font-size: var(--text-2xl);
+        }
+
+        .trama-extra-large-display-size-extra-large {
+            font-size: var(--text-4xl);
+        }
+
+        .trama-extra-large-display-size-small .trama-code {
+            font-size: var(--text-xs);
+        }
+
+        .trama-extra-large-display-size-medium .trama-code {
+            font-size: var(--text-sm);
+        }
+
+        .trama-extra-large-display-size-large .trama-code {
+            font-size: var(--text-base);
+        }
+
+        .trama-extra-large-display-size-extra-large .trama-code {
+            font-size: var(--text-base);
+        }
+
+        .trama-picture.trama-extra-large-picture-small {
+            height: calc(var(--spacing) * 8);
+        }
+
+        .trama-picture.trama-extra-large-picture-medium {
+            height: calc(var(--spacing) * 16);
+        }
+
+        .trama-picture.trama-extra-large-picture-large {
+            height: calc(var(--spacing) * 32);
+        }
+
+        .trama-picture.trama-extra-large-picture-extra-large {
+            height: calc(var(--spacing) * 48);
+        }
+
+        .trama-piece-separator.trama-extra-large-separator-space-small {
+            margin-block: calc(var(--spacing) * 2);
+        }
+
+        .trama-piece-separator.trama-extra-large-separator-space-medium {
+            margin-block: calc(var(--spacing) * 4);
+        }
+
+        .trama-piece-separator.trama-extra-large-separator-space-large {
+            margin-block: calc(var(--spacing) * 6);
+        }
+
+        .trama-piece-separator.trama-extra-large-separator-space-extra-large {
+            margin-block: calc(var(--spacing) * 8);
+        }
+
+        .trama-piece-separator.trama-extra-large-separator-space-none {
+            margin-block: 0;
+        }
+
+        .trama-display-value.trama-extra-large-align-left {
+            justify-items: start;
+            text-align: start;
+        }
+
+        .trama-display-value.trama-extra-large-align-center {
+            justify-items: center;
+            text-align: center;
+        }
+
+        .trama-display-value.trama-extra-large-align-right {
+            justify-items: end;
+            text-align: end;
+        }
+    }
+
 }

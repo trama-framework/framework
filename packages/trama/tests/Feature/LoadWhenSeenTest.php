@@ -172,7 +172,7 @@ it('brings everything inside an organiser written ->withPage() with the page, an
             $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->value('Second', $customer->name)])->record(CustomerSource::class, '2'),
         ])->withPage(),
         $block->section('Apart', [
-            $block->columns([
+            $block->grid([
                 $block->table(EventTable::class),
                 $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [$display->value('Name', $customer?->name)])->record(CustomerSource::class, '1'),
             ]),

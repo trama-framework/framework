@@ -8,6 +8,7 @@ use Trama\Data\DataContext;
 use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Page\Page;
+use Trama\Screen\Screen;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
 use Trama\Tests\Fixtures\Pages\CustomerTable;
@@ -24,16 +25,16 @@ final class WrappedPage extends Page
     public function blocks(BlockFactory $block, DataContext $context): array
     {
         return [
-            $block->columns([
+            $block->grid([
                 $block->section('Customers', [
                     $block->table(CustomerTable::class)->withPage(),
-                ]),
+                ])->span(2),
                 $block->section('The third customer', [
                     $block->display(fn (DisplayFactory $display, Customer $customer): array => [
                         $display->value('Name', $customer->name),
                     ])->record(CustomerSource::class, '3')->withPage(),
                 ]),
-            ])->widths([2, 1]),
+            ])->columns(3, from: Screen::Medium),
             $block->section('Events', [
                 $block->table(EventTable::class)->withPage(),
             ]),

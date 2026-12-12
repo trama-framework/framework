@@ -8,6 +8,7 @@ use Trama\Data\DataContext;
 use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Page\Page;
+use Trama\Screen\Screen;
 use Trama\Screen\Size;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
@@ -24,17 +25,17 @@ final class ShopSectionPage extends Page
     {
         return [
             $block->section('Customer', [
-                $block->columns([
+                $block->grid([
                     $block->display(fn (DisplayFactory $display, Customer $customer): array => [
                         $display->value('Name', $customer->name)->size(Size::Large),
                         $display->value('Email', $customer->email),
                         $display->value('City', $customer->billingAddress->city),
-                    ])->record(CustomerSource::class, '1')->withPage(),
+                    ])->record(CustomerSource::class, '1')->withPage()->span(2),
                     $block->display(fn (DisplayFactory $display, Customer $customer): array => [
                         $display->value('Group', $customer->group?->label),
                         $display->value('Customer since', $customer->createdAt->format('M Y')),
                     ])->record(CustomerSource::class, '1')->withPage(),
-                ])->widths([2, 1]),
+                ])->columns(3, from: Screen::Medium),
             ]),
         ];
     }

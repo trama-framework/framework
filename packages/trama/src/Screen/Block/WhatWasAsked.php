@@ -33,6 +33,8 @@ final readonly class WhatWasAsked
      */
     private const array OF_EVERY_BLOCK = [
         '__lazyLoad' => 'load',
+        // The event of a shared reference: its blocks loading together, or asked again together.
+        '__dispatch' => 'load',
         '$refresh' => '$refresh',
     ];
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\Screen;
+use Trama\Screen\VerticalAlignment;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
 use Trama\Tests\Fixtures\Layout\ConfiguredLayoutPage;
@@ -71,31 +73,38 @@ function thrownBy(Closure $open): ?Throwable
     return null;
 }
 
-it('places columns side by side with the proportions of widths() as a grid style, and draws every block in them', function (): void {
+it('places a grid of blocks in a box it measures, its columns and the span of each item as custom properties, and draws every block in it', function (): void {
     $html = (string) $this->get('/layout/wrapped')->assertOk()->getContent();
 
-    expect($html)->toContain('<div class="trama-columns" style="--trama-columns: minmax(0, 2fr) minmax(0, 1fr)">')
-        ->and(substr_count($html, 'class="trama-columns"'))->toBe(1)
+    expect($html)->toContain('<div class="trama-grid-box">', '<div class="trama-grid trama-grid-medium" style="--trama-grid-medium: 3">', '<div class="trama-grid-item trama-span-medium" style="--trama-span-medium: 2">')
+        ->and(substr_count($html, '<div class="trama-grid-box">'))->toBe(1)
         ->and(valuesDrawn($html))->toHaveKey('Name')
         ->and($html)->toContain('data-trama-table-address=""', 'data-trama-table-address="event_"');
 });
 
-it('makes columns equal when no widths() is written', function (): void {
+it('gives a grid with no columns() as many equal columns as items, from Screen::Medium', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->columns([$block->table(CustomerTable::class), $block->table(EventTable::class), $block->table(CustomerTable::class)]),
+        $block->grid([$block->table(CustomerTable::class), $block->table(EventTable::class), $block->table(CustomerTable::class)]),
     ]);
 
     expect((string) $this->get('/layout/any')->assertOk()->getContent())
-        ->toContain('style="--trama-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)"');
+        ->toContain('<div class="trama-grid trama-grid-medium" style="--trama-grid-medium: 3">');
 });
 
-it('takes a proportion that is not a whole number', function (): void {
+it('gives a grid its columns at each width written, and each item its span and its start at each width', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->columns([$block->table(CustomerTable::class), $block->table(EventTable::class)])->widths([1.5, 1]),
+        $block->grid([
+            $block->table(CustomerTable::class)->span(2, from: Screen::Large)->spanFull(),
+            $block->table(EventTable::class)->start(2)->span(3, from: Screen::ExtraLarge),
+        ])->columns(2, from: Screen::Small)->columns(4, from: Screen::ExtraLarge)->stretch()->verticalAlignment(VerticalAlignment::Center),
     ]);
 
-    expect((string) $this->get('/layout/any')->assertOk()->getContent())
-        ->toContain('style="--trama-columns: minmax(0, 1.5fr) minmax(0, 1fr)"');
+    $html = (string) $this->get('/layout/any')->assertOk()->getContent();
+
+    expect($html)->toContain('<div class="trama-grid trama-grid-small trama-grid-extra-large trama-grid-stretch trama-grid-align-center" style="--trama-grid-small: 2; --trama-grid-extra-large: 4">')
+        ->toContain('<div class="trama-grid-item trama-span-large trama-grid-full" style="--trama-span-large: 2">')
+        // A start with no width applies where the grid first has columns: from Screen::Small.
+        ->toContain('<div class="trama-grid-item trama-span-extra-large trama-start-small" style="--trama-span-extra-large: 3; --trama-start-small: 2">');
 });
 
 it('draws a section as a box with its title, its blocks one under the other', function (): void {
@@ -105,22 +114,22 @@ it('draws a section as a box with its title, its blocks one under the other', fu
         ->toContain('<h2 class="fi-section-header-heading">The third customer</h2>', '<h2 class="fi-section-header-heading">Events</h2>');
 });
 
-it('nests organisers in one another: a section in columns, columns in a section', function (): void {
+it('nests organisers in one another: a section in a grid, a grid in a section', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->section('Outside', [
-            $block->columns([
+            $block->grid([
                 $block->section('Left', [$block->table(CustomerTable::class)]),
-                $block->table(EventTable::class),
-            ])->widths([1, 3]),
+                $block->table(EventTable::class)->span(3),
+            ])->columns(4, from: Screen::Medium),
         ]),
     ]);
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect($html)->toMatch('#<h2 class="fi-section-header-heading">Outside</h2>.*--trama-columns: minmax\(0, 1fr\) minmax\(0, 3fr\).*<h2 class="fi-section-header-heading">Left</h2>.*trama-table-block.*trama-table-block#s');
+    expect($html)->toMatch('#<h2 class="fi-section-header-heading">Outside</h2>.*--trama-grid-medium: 4.*<h2 class="fi-section-header-heading">Left</h2>.*trama-table-block.*--trama-span-medium: 3.*trama-table-block#s');
 });
 
-it('keeps the names of every block when it is wrapped in columns and sections: its place, its key and its names in the address', function (): void {
+it('keeps the names of every block when it is wrapped in a grid and sections: its place, its key and its names in the address', function (): void {
     $flat = (string) $this->get('/layout/flat')->assertOk()->getContent();
     $wrapped = (string) $this->get('/layout/wrapped')->assertOk()->getContent();
 
@@ -160,27 +169,16 @@ it('draws a display wrapped in a section again, on an update, from its place cou
     expect(valuesDrawn((string) $answer->json('components.0.effects.html')))->toBe(valuesDrawn($html));
 });
 
-it('refuses widths() of a count other than the blocks of the columns, naming the page', function (): void {
-    config()->set('layout-blocks', static fn ($block): array => [
-        $block->columns([$block->table(CustomerTable::class), $block->table(EventTable::class)])->widths([2, 1, 1]),
-    ]);
+it('refuses a grid that makes no sense, naming the page', function (Closure $blocks, string $message): void {
+    config()->set('layout-blocks', $blocks);
 
-    expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())
-        ->toBe('The page ['.ConfiguredLayoutPage::class.'] has columns of 2 blocks with 3 widths. widths() gives one proportion a block, in their order: widths([2, 1]) for two blocks.');
-});
-
-it('refuses a proportion below 1, naming the page', function (mixed $width, string $written): void {
-    config()->set('layout-blocks', static fn ($block): array => [
-        $block->columns([$block->table(CustomerTable::class), $block->table(EventTable::class)])->widths([2, $width]),
-    ]);
-
-    expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())
-        ->toBe('The page ['.ConfiguredLayoutPage::class."] has columns with the width [{$written}]. A width is a proportion of 1 or more: widths([2, 1]) makes the first column twice as wide as the second.");
+    expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())->toBe(str_replace('{page}', ConfiguredLayoutPage::class, $message));
 })->with([
-    'a half' => [0.5, '0.5'],
-    'nothing' => [0, '0'],
-    'below nothing' => [-1, '-1'],
-    'a text' => ['1fr', "'1fr'"],
+    'no block' => [static fn ($block): array => [$block->grid([])], 'The page [{page}] has a grid with no block. A grid places at least one block.'],
+    'no column' => [static fn ($block): array => [$block->grid([$block->table(CustomerTable::class)])->columns(0, from: Screen::Small)], 'The page [{page}] has a grid of 0 columns. A grid has at least one column: ->columns(3, from: Screen::Medium).'],
+    'a span wider than the grid ever is' => [static fn ($block): array => [$block->grid([$block->table(CustomerTable::class)->span(4, from: Screen::Large), $block->table(EventTable::class)])->columns(2, from: Screen::Small)->columns(3, from: Screen::Large)], 'The page [{page}] has a block of a grid that takes 4 columns, and the grid has at most 3. A block takes from 1 column to the most the grid has: write ->span(3) or fewer, or give the grid more columns.'],
+    'a span of no column' => [static fn ($block): array => [$block->grid([$block->table(CustomerTable::class)->span(0)])], 'The page [{page}] has a block of a grid that takes 0 columns, and the grid has at most 1. A block takes from 1 column to the most the grid has: write ->span(1) or fewer, or give the grid more columns.'],
+    'a start past the grid' => [static fn ($block): array => [$block->grid([$block->table(CustomerTable::class)->start(5)])->columns(4, from: Screen::Medium)], 'The page [{page}] has a block of a grid that begins at the column 5, and the grid has at most 4. A block begins at a column from 1 to the most the grid has.'],
 ]);
 
 it('refuses a section with no block, naming the page and the section', function (): void {
@@ -191,13 +189,6 @@ it('refuses a section with no block, naming the page and the section', function 
 
     expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())
         ->toBe('The page ['.ConfiguredLayoutPage::class."] has the section [Nothing here] with no block. A section groups at least one block: \$block->section('Nothing here', [\$block->table(...)]).");
-});
-
-it('refuses columns with no block, naming the page', function (): void {
-    config()->set('layout-blocks', static fn ($block): array => [$block->columns([])]);
-
-    expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())
-        ->toBe('The page ['.ConfiguredLayoutPage::class.'] has columns with no block. Columns place at least one block, one a column.');
 });
 
 it('refuses, inside an organiser, something that is not a block, naming the page', function (): void {

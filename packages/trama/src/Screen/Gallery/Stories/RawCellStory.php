@@ -11,6 +11,7 @@ use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\Grammar;
 use Trama\Screen\Icon\Icon;
 use Trama\Screen\Piece\Piece;
+use Trama\Screen\Size;
 use Trama\Screen\Table\CellFactory;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
@@ -137,7 +138,7 @@ final class RawCellStory extends Story
             $cell->avatar(null, $row['name']),
             $cell->text(' '),
             $cell->text($row['name'])->weight(Weight::Bold),
-            $cell->separator(),
+            $cell->separator()->spacing(Size::Small),
             $cell->text($row['note'])->color(Color::Muted),
         ];
     }

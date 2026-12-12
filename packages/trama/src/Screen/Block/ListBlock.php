@@ -24,6 +24,6 @@ final readonly class ListBlock extends PieceBlock
     /** The items are numbered, in the order they are written: for steps. By default they have bullets. */
     public function ordered(): self
     {
-        return new self($this->items, true);
+        return clone ($this, ['ordered' => true]);
     }
 }

@@ -10,9 +10,6 @@ use Livewire\Attributes\Locked;
 use LogicException;
 use ReflectionFunction;
 use Trama\Data\Api\NotFoundException;
-use Trama\Data\Criteria;
-use Trama\Data\Model;
-use Trama\Data\Session;
 use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
@@ -58,10 +55,16 @@ final class DisplayBlockComponent extends BlockComponent
      * @param  class-string<Panel>  $panelClass
      * @param  class-string<Page>  $pageClass
      * @param  string  $pageRoute  for a display that loads apart, the route its page was drawn on
+     * @param  array<array-key, mixed>  $routeValues  the values of the address of the page, by their names
+     * @param  string  $reference  the key of the reference it shares with other blocks, or the empty text
+     * @param  bool  $waiting  whether it waits, as its skeleton, for its reference to be seen
      */
-    public function mount(string $panelClass, string $pageClass, int $position, string $pageRoute = ''): void
+    public function mount(string $panelClass, string $pageClass, int $position, string $pageRoute = '', array $routeValues = [], string $reference = '', bool $waiting = false): void
     {
         $this->position = $position;
+        $this->routeValues = self::valuesOfTheAddress($routeValues);
+        $this->reference = $reference;
+        $this->waiting = $waiting;
 
         $this->enter($panelClass, $pageClass, $pageRoute);
     }
@@ -78,6 +81,11 @@ final class DisplayBlockComponent extends BlockComponent
         $block = $this->block();
 
         return $this->displays->skeleton($this->content->of(($block->values)(new DisplayFactory, null), $this->pageClass), $loading, $block->verticalAlignment);
+    }
+
+    protected function skeletonParams(): array
+    {
+        return ['position' => $this->position];
     }
 
     /**
@@ -106,16 +114,14 @@ final class DisplayBlockComponent extends BlockComponent
     protected function draw(): View
     {
         $block = $this->block();
-        $sourceClass = $block->sourceClass;
-        $id = $block->id;
 
-        if ($sourceClass === null || $id === null) {
+        if ($block->reference === null) {
             throw self::hasNoRecord($this->pageClass);
         }
 
         try {
-            /** @var Model $record */
-            $record = $this->ask(fn (?Session $session): Model => $this->source($sourceClass, $session)->find($id, new Criteria));
+            // Read once in this request for every block of the reference that loads here.
+            $record = $this->recordOf($block->reference);
         } catch (NotFoundException $notFound) {
             // A record that is not there is shown as the page says, when it says: otherwise the block fails.
             if ($block->emptyState === null) {

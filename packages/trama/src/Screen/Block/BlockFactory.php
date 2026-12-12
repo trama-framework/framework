@@ -6,6 +6,7 @@ namespace Trama\Screen\Block;
 
 use Closure;
 use Trama\Data\Model;
+use Trama\Data\Source;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\Value;
 use Trama\Screen\Piece\Piece;
@@ -34,12 +35,12 @@ final readonly class BlockFactory extends PieceFactory
     /**
      * A display: the values of one record, each with its label. The function
      * receives a factory of values and the record, and returns the values in
-     * the order they are drawn, laid out, when it wants, in columns and
-     * sections of this factory: they hold values there, and no block. Which
+     * the order they are drawn, laid out, when it wants, in grids and
+     * sections: they hold values there, and no block. Which
      * record is said with record(). A display that loads apart is first
      * called with null, for its skeleton.
      *
-     * @param  Closure(DisplayFactory, ?Model): list<Value|ColumnsBlock|SectionBlock|Piece>  $values
+     * @param  Closure(DisplayFactory, ?Model): list<Value|GridBlock|SectionBlock|Piece>  $values
      */
     public function display(Closure $values): DisplayBlock
     {
@@ -58,16 +59,16 @@ final readonly class BlockFactory extends PieceFactory
     }
 
     /**
-     * Columns: the blocks side by side, one a column, in the order written.
-     * They are equal unless widths() says otherwise, and on a narrow screen
-     * they stack in the same order. Inside the function of a display they
-     * place values the same way.
+     * A grid: the blocks in columns, in the order written. ->columns(3, from:
+     * Screen::Medium) says how many columns it has from a screen up; without it, as many equal columns as blocks from
+     * Screen::Medium, and under it everything stacks. Each block says how many
+     * columns it takes with ->span(), and where it begins with ->start().
      *
-     * @param  list<Block|Value|Piece>  $blocks  blocks on a page, values inside a display
+     * @param  list<Block|Value|Piece>  $blocks  blocks of a page
      */
-    public function columns(array $blocks): ColumnsBlock
+    public function grid(array $blocks): GridBlock
     {
-        return new ColumnsBlock($blocks);
+        return new GridBlock($blocks);
     }
 
     /**
@@ -81,5 +82,33 @@ final readonly class BlockFactory extends PieceFactory
     public function section(string $title, array $blocks): SectionBlock
     {
         return new SectionBlock($title, $blocks);
+    }
+
+    /**
+     * A reference to one record: the source that finds it and its id. Writing
+     * it calls nothing. A display reads it with ->record($reference), a table
+     * takes it as the parent of its rows with ->parent($reference). Every
+     * block that uses it loads with the others in one request when the first
+     * is seen, and the record is read once for all; when the call fails,
+     * each says so, and "Try again" on any asks again for all.
+     *
+     * @param  class-string<Source<covariant Model>>  $sourceClass
+     */
+    public function record(string $sourceClass, string $id): RecordReference
+    {
+        return new RecordReference($sourceClass, $id);
+    }
+
+    /**
+     * Blocks one under the other, with no box around them, as one item of a
+     * grid. In a grid that stretch()es, the stack is as tall as the tallest
+     * of its row, and each block beside it as tall as the stack. Outside a
+     * grid it adds nothing: a page already stacks its blocks.
+     *
+     * @param  list<Block|Value|Piece>  $blocks
+     */
+    public function stack(array $blocks): StackBlock
+    {
+        return new StackBlock($blocks);
     }
 }

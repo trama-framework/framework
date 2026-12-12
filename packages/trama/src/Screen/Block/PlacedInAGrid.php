@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Trama\Screen\Block;
+
+use Trama\Screen\Screen;
+
+/**
+ * What an item of a grid says of its place: a block of a page, a value or a
+ * piece of a display. Outside a grid it changes nothing.
+ */
+trait PlacedInAGrid
+{
+    /** Where it stands in a grid; unset until span(), spanFull() or start() is written, on a copy. */
+    public readonly Placement $placement;
+
+    /**
+     * How many columns the item takes in its grid, from that screen up, or on
+     * every screen with no screen. Written several times, the widest that
+     * applies wins. Without it, an item takes one column.
+     */
+    public function span(int $columns, ?Screen $from = null): static
+    {
+        return clone ($this, ['placement' => $this->placement()->withSpan($columns, $from)]);
+    }
+
+    /** The item takes the whole row of its grid, on every screen. */
+    public function spanFull(): static
+    {
+        return clone ($this, ['placement' => $this->placement()->full()]);
+    }
+
+    /**
+     * The column the item begins at, from that screen up, or on every
+     * screen with no screen: the room before it is left empty.
+     */
+    public function start(int $column, ?Screen $from = null): static
+    {
+        return clone ($this, ['placement' => $this->placement()->withStart($column, $from)]);
+    }
+
+    /**
+     * Where the item stands in a grid: by default one column, where it falls.
+     *
+     * @internal
+     */
+    public function placement(): Placement
+    {
+        return isset($this->placement) ? $this->placement : new Placement;
+    }
+}

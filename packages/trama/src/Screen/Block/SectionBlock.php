@@ -39,23 +39,23 @@ final readonly class SectionBlock extends Block
      */
     public function flush(): self
     {
-        return new self($this->title, $this->blocks, $this->comesWithPage, true, $this->verticalAlignment);
+        return clone ($this, ['isFlush' => true]);
     }
 
     public function withPage(): static
     {
-        return new self($this->title, $this->blocks, true, $this->isFlush, $this->verticalAlignment);
+        return clone ($this, ['comesWithPage' => true]);
     }
 
     /**
      * Where what it holds stands in the height it has left, when it is
-     * taller than what it holds, as in columns that stretch(): at the top,
+     * taller than what it holds, as in a grid that stretch()es: at the top,
      * the default, in the middle or at the bottom. With no room left it shows
      * no difference, and it is not refused: the same container may stretch on
      * a wide screen and stack on a phone. An avatar inside follows it.
      */
     public function verticalAlignment(VerticalAlignment $alignment): self
     {
-        return new self($this->title, $this->blocks, $this->comesWithPage, $this->isFlush, $alignment);
+        return clone ($this, ['verticalAlignment' => $alignment]);
     }
 }

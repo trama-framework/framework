@@ -7,7 +7,7 @@ namespace Trama\Screen\Gallery;
 use Closure;
 use Trama\Data\Api\ApiException;
 use Trama\Screen\Block\Block;
-use Trama\Screen\Block\ColumnsBlock;
+use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Display\Value;
 use Trama\Screen\Form\Field;
@@ -29,7 +29,7 @@ use Trama\Screen\Table\EmptyStateViewData;
 final readonly class StoryCase
 {
     /**
-     * @param  Closure(): (Field<object>|list<Column<object>>|list<Value|ColumnsBlock|SectionBlock|Piece>|Block|ApiException|EmptyState)|Closure(?GalleryCity): list<Value|ColumnsBlock|SectionBlock|Piece>  $build
+     * @param  Closure(): (Field<object>|list<Column<object>>|list<Value|GridBlock|SectionBlock|Piece>|Block|ApiException|EmptyState)|Closure(?GalleryCity): list<Value|GridBlock|SectionBlock|Piece>  $build
      * @param  list<array<string, mixed>>  $rows  for a table: its rows
      * @param  ?int  $pageSize  for a table: how many rows a page has, or null when the rows are not cut in pages
      * @param  bool  $byCursor  for a table cut in pages: whether the pages are found by cursor, and not by number
@@ -78,9 +78,9 @@ final readonly class StoryCase
 
     /**
      * A display: the values it shows, built by the closure with a display
-     * factory, laid out, when it wants, in columns and sections.
+     * factory, laid out, when it wants, in grids and sections.
      *
-     * @param  Closure(): list<Value|ColumnsBlock|SectionBlock|Piece>  $build
+     * @param  Closure(): list<Value|GridBlock|SectionBlock|Piece>  $build
      */
     public static function display(string $name, Closure $build): self
     {
@@ -127,7 +127,7 @@ final readonly class StoryCase
      * The skeleton of a display that loads apart: its function is called
      * with no record, as a page calls it.
      *
-     * @param  Closure(?GalleryCity): list<Value|ColumnsBlock|SectionBlock|Piece>  $build  called with null, as a page calls a display that loads apart
+     * @param  Closure(?GalleryCity): list<Value|GridBlock|SectionBlock|Piece>  $build  called with null, as a page calls a display that loads apart
      */
     public static function displaySkeleton(string $name, Closure $build): self
     {

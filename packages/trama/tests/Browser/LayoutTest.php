@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\Gallery\GalleryPictures;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Screen;
 use Trama\Screen\Size;
@@ -642,6 +643,124 @@ it('draws the grey bar of a text that loads where it will be, at the left, in th
 
     $page->assertNoJavaScriptErrors();
 });
+
+/**
+ * A page with grids of two columns, a picture in the first cell and a text in
+ * the second: one on the page itself, the others in a display, each with the
+ * horizontal alignment its key says.
+ *
+ * @return array<string, array{cell: float, items: list<array{left: float, right: float, width: float}>, picture: array{left: float, right: float}, lines: list<float>, textAlign: string}>
+ */
+function gridsByAlignment(int $width): array
+{
+    $pair = static fn ($place, string $text = 'Acme Loom'): array => [$place->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small), $place->text($text)];
+
+    config()->set('layout-blocks', static fn ($block): array => [
+        $block->grid($pair($block))->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
+        $block->display(fn (DisplayFactory $display): array => [
+            $display->grid($pair($display))->columns(2),
+            $display->grid($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Left),
+            $display->grid($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
+            $display->grid($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Right),
+            $display->grid($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Center, from: Screen::Medium),
+            $display->grid([$display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small), $display->text('Acme Loom')->horizontalAlignment(HorizontalAlignment::Right)])
+                ->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
+        ])->record(CustomerSource::class, '1')->withPage(),
+    ]);
+
+    $page = openTheLayout('/layout/any', $width);
+    until($page, 'document.querySelectorAll(".trama-grid").length === 7 && [...document.querySelectorAll(".trama-grid img")].every((picture) => picture.complete && picture.naturalWidth > 0)', 'the seven grids and their pictures');
+
+    $measured = $page->script(<<<'JS'
+        [...document.querySelectorAll('.trama-grid')].map((grid) => {
+            const box = grid.getBoundingClientRect()
+            const gap = parseFloat(getComputedStyle(grid).columnGap)
+            const cell = (box.width - gap) / 2
+            const text = grid.children[1]
+            const range = document.createRange()
+            range.selectNodeContents(text)
+            const lines = [...range.getClientRects()].filter((line) => line.width > 0)
+            const picture = grid.children[0].querySelector('img').getBoundingClientRect()
+
+            // Every measure from the left edge of the cell it is in: the first for the picture, the second for the text.
+            return {
+                cell,
+                items: [...grid.children].map((item, position) => { const at = item.getBoundingClientRect(); const from = box.left + position * (cell + gap); return { left: at.left - from, right: from + cell - at.right, width: at.width } }),
+                picture: { left: picture.left - box.left, right: box.left + cell - picture.right },
+                lines: [Math.min(...lines.map((line) => line.left)) - (box.left + cell + gap), box.right - Math.max(...lines.map((line) => line.right))],
+                textAlign: getComputedStyle(text.querySelector('.trama-text-aligned') ?? text).textAlign,
+            }
+        })
+    JS);
+
+    $page->assertNoJavaScriptErrors();
+
+    return array_combine(['on a page, center', 'none', 'left', 'center', 'right', 'center from medium', 'center, a text at the right'], $measured);
+}
+
+it('places each item of a grid in its cell by its horizontal alignment, a picture too: as wide as what it holds in the center and at the right, filling its cell at the left or with none', function (): void {
+    $grids = gridsByAlignment(1280);
+
+    // With nothing written, and at the left: each item fills its cell, the picture and the text at its left.
+    foreach (['none', 'left'] as $filled) {
+        foreach ($grids[$filled]['items'] as $item) {
+            expect(abs($item['width'] - $grids[$filled]['cell']))->toBeLessThan(1);
+        }
+
+        expect($grids[$filled]['picture']['left'])->toBeLessThan(1)
+            ->and($grids[$filled]['picture']['right'])->toBeGreaterThan(100)
+            ->and($grids[$filled]['lines'][0])->toBeLessThan(1);
+    }
+
+    // In the center, in a display and on a page: each item as wide as what it holds, in the middle of its cell.
+    foreach (['center', 'on a page, center'] as $centered) {
+        foreach ($grids[$centered]['items'] as $item) {
+            expect($item['width'])->toBeLessThan($grids[$centered]['cell'] / 2)
+                ->and($item['left'])->toBeGreaterThan(50)
+                ->and(abs($item['left'] - $item['right']))->toBeLessThan(2);
+        }
+
+        expect(abs($grids[$centered]['picture']['left'] - $grids[$centered]['picture']['right']))->toBeLessThan(2)
+            ->and($grids[$centered]['picture']['left'])->toBeGreaterThan(50)
+            ->and(abs($grids[$centered]['lines'][0] - $grids[$centered]['lines'][1]))->toBeLessThan(2);
+    }
+
+    // At the right: each item as wide as what it holds, at the right edge of its cell.
+    foreach ($grids['right']['items'] as $item) {
+        expect($item['width'])->toBeLessThan($grids['right']['cell'] / 2)
+            ->and($item['right'])->toBeLessThan(1);
+    }
+
+    expect($grids['right']['picture']['right'])->toBeLessThan(1)
+        ->and($grids['right']['picture']['left'])->toBeGreaterThan(100)
+        ->and($grids['right']['lines'][1])->toBeLessThan(1);
+});
+
+it('leaves in the middle of its cell an item that aligns its own lines at the right: it does not place itself', function (): void {
+    $grid = gridsByAlignment(1280)['center, a text at the right'];
+
+    expect($grid['textAlign'])->toBeIn(['right', 'end'])
+        ->and($grid['items'][1]['width'])->toBeLessThan($grid['cell'] / 2)
+        ->and(abs($grid['items'][1]['left'] - $grid['items'][1]['right']))->toBeLessThan(2);
+});
+
+it('places the items of a grid from the screen its horizontal alignment says, and not under it', function (int $width, bool $centered): void {
+    $grid = gridsByAlignment($width)['center from medium'];
+
+    if ($centered) {
+        expect(abs($grid['picture']['left'] - $grid['picture']['right']))->toBeLessThan(2)
+            ->and($grid['picture']['left'])->toBeGreaterThan(50)
+            ->and($grid['items'][0]['width'])->toBeLessThan($grid['cell'] / 2);
+    } else {
+        expect($grid['picture']['left'])->toBeLessThan(1)
+            ->and($grid['picture']['right'])->toBeGreaterThan(50)
+            ->and(abs($grid['items'][0]['width'] - $grid['cell']))->toBeLessThan(1)
+            ->and($grid['lines'][0])->toBeLessThan(1);
+    }
+})->with([
+    'from Screen::Medium up' => [1280, true],
+    'under Screen::Medium' => [700, false],
+]);
 
 it('lays a grid out by the screen: spans and starts from the screen they say, and everything stacked on a phone', function (int $width, array $expected): void {
     $page = visit('/admin/_trama/gallery/grid')->resize($width, 900);

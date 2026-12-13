@@ -102,8 +102,9 @@ abstract readonly class PieceFactory
      * Screen::Medium) from that screen up; without columns(), one column,
      * as a grid of CSS with no template. Each
      * item says how many columns it takes with ->span() and where it begins
-     * with ->start(), on every screen or from a screen. It holds blocks on a
-     * page, pieces in a display and in a cell.
+     * with ->start(), on every screen or from a screen. horizontalAlignment()
+     * places each item in its cell and aligns their text. It holds blocks on
+     * a page, pieces in a display and in a cell.
      *
      * @param  list<mixed>  $items
      */

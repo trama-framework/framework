@@ -11,6 +11,7 @@ use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Gallery\GalleryCity;
 use Trama\Screen\Gallery\GalleryCitySource;
 use Trama\Screen\Gallery\GalleryCityTable;
+use Trama\Screen\Gallery\GalleryPictures;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\HorizontalAlignment;
@@ -34,7 +35,7 @@ final class GridStory extends Story
 
     public function description(): string
     {
-        return 'A grid places the blocks of a page, and the pieces of a display: columns() says how many columns it has from a screen up, and each item how many it takes with span() and where it begins with start(); spanFull() takes the whole row. Without columns(), one column, as a grid of CSS. Under the narrowest screen written, everything stacks in the written order. How things look may change with the screen too: size(), spacing() and horizontalAlignment() take from: Screen. A grid stretched, verticalAlignment(VerticalAlignment::Stretch), gives each item the height of the tallest of its row; stack() puts blocks one under the other as one item. A section groups blocks in a box, with a head when it has a title. They nest.';
+        return 'A grid places the blocks of a page, and the pieces of a display: columns() says how many columns it has from a screen up, and each item how many it takes with span() and where it begins with start(); spanFull() takes the whole row. Without columns(), one column, as a grid of CSS. Under the narrowest screen written, everything stacks in the written order. horizontalAlignment() places each item in its cell, a picture too, and aligns their text: at the center or at the right an item is as wide as what it holds, up to its cell and never wider; at the left, or with nothing written, it fills its cell. How things look may change with the screen too: size(), spacing() and horizontalAlignment() take from: Screen. A grid stretched, verticalAlignment(VerticalAlignment::Stretch), gives each item the height of the tallest of its row; stack() puts blocks one under the other as one item. A section groups blocks in a box, with a head when it has a title. They nest.';
     }
 
     public function cases(): array
@@ -71,6 +72,24 @@ final class GridStory extends Story
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('4')->label('In review')]),
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('2')->label('Overdue')]),
             ])->columns(3, from: Screen::Medium)),
+            StoryCase::layout('horizontalAlignment(): a picture and a text with nothing written, where they fill their cells, in the center, at the right, and in the center from Screen::Medium', fn () => $this->block->display(fn (DisplayFactory $display): array => [
+                $display->grid([
+                    $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small),
+                    $display->text('Acme Loom')->label('Nothing written'),
+                ])->columns(2),
+                $display->grid([
+                    $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small),
+                    $display->text('Acme Loom')->label('In the center'),
+                ])->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
+                $display->grid([
+                    $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small),
+                    $display->text('Acme Loom')->label('At the right'),
+                ])->columns(2)->horizontalAlignment(HorizontalAlignment::Right),
+                $display->grid([
+                    $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small),
+                    $display->text('Acme Loom')->label('In the center from Screen::Medium'),
+                ])->columns(2)->horizontalAlignment(HorizontalAlignment::Center, from: Screen::Medium),
+            ])),
             StoryCase::layout('Screens over screens: two columns from Screen::Small, four from Screen::Large, an item two wide from Screen::Large', fn () => $this->block->grid([
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('12')->size(Size::ExtraLarge)->label('Open')])->span(2, from: Screen::Large),
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('4')->size(Size::ExtraLarge)->label('In review')]),

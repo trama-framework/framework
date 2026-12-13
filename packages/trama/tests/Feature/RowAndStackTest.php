@@ -134,6 +134,27 @@ it('draws a grid in a cell as a page draws it, its pieces in its items', functio
     expect($html)->toMatch('#<div class="trama-grid-box">\s*<div class="trama-grid trama-grid-medium" style="--trama-grid-medium: 3">\s*<div class="trama-grid-item trama-span-medium" style="--trama-span-medium: 2">\s*Ada Lovelace\s*</div>\s*<div class="trama-grid-item" style="">\s*<span class="[^"]*trama-piece-badge"[^>]*>Customer</span>\s*</div>#');
 });
 
+it('gives a grid the same classes of its horizontal alignment on a page, in a display and in a cell, on every screen and from a screen', function (): void {
+    $aligned = static fn ($place) => $place->grid([$place->image(null, 'Acme'), $place->text('Acme')])->columns(2)
+        ->horizontalAlignment(HorizontalAlignment::Right)->horizontalAlignment(HorizontalAlignment::Center, from: Screen::Medium);
+
+    config()->set('layout-blocks', static fn ($block): array => [
+        $aligned($block),
+        $block->display(fn (DisplayFactory $display): array => [$aligned($display)])->record(CustomerSource::class, '1')->withPage(),
+    ]);
+
+    $onAPage = classesOf((string) $this->get('/layout/any')->assertOk()->getContent(), 'trama-grid');
+    $inACell = classesOf(aTableOf([(new ColumnFactory)->raw('name', fn (CellFactory $cell): array => [$aligned($cell)])], [['id' => '1', 'name' => 'Ada Lovelace']]), 'trama-grid');
+
+    expect([...$onAPage, ...$inACell])->toBe(array_fill(0, 3, 'trama-grid trama-grid-base trama-align-right trama-medium-align-center'));
+});
+
+it('writes no class of a horizontal alignment on a grid that says none', function (): void {
+    config()->set('layout-blocks', static fn ($block): array => [$block->grid([$block->text('Acme')])->columns(2)]);
+
+    expect(classesOf((string) $this->get('/layout/any')->assertOk()->getContent(), 'trama-grid'))->toBe(['trama-grid trama-grid-base']);
+});
+
 it('refuses in a grid of a cell what is not a piece', function (): void {
     $column = new ColumnFactory;
 

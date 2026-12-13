@@ -25,3 +25,17 @@ it('builds a rule of each family for each screen, its class renamed for the scre
         expect($built)->toContain(".trama-{$screen->key()}-display-size-large", ".trama-grid-{$screen->key()}", "--trama-line-clamp-{$screen->key()}");
     }
 });
+
+it('places the items of a grid by its horizontal alignment on every screen and from each screen, beside the alignment of its text', function (): void {
+    $built = (string) file_get_contents(dirname(__DIR__, 2).'/dist/panel.css');
+    $places = ['left' => 'normal', 'center' => 'center', 'right' => 'end'];
+    $texts = ['left' => 'start', 'center' => 'center', 'right' => 'end'];
+
+    foreach (['', ...array_map(static fn (Screen $screen): string => $screen->key().'-', Screen::cases())] as $screen) {
+        foreach ($places as $alignment => $place) {
+            expect($built)
+                ->toMatch('#\.trama-grid\.trama-'.$screen.'align-'.$alignment.'\s*\{\s*justify-items:\s*'.$place.';?\s*\}#')
+                ->toMatch('#(?<![\w.-])\.trama-'.$screen.'align-'.$alignment.'\s*\{\s*text-align:\s*'.$texts[$alignment].';?\s*\}#');
+        }
+    }
+});

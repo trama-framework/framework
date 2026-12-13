@@ -42,7 +42,7 @@ final readonly class GridBlock extends Block implements Piece
     /** @var ByScreen<?int> the columns on every screen and from each screen written; null on every screen is one */
     public ByScreen $columns;
 
-    /** @var ByScreen<?HorizontalAlignment> the alignment of the text of its items, which they inherit */
+    /** @var ByScreen<?HorizontalAlignment> where each item stands across its cell, and the alignment of its text, which the text of its items inherits; null fills the cell, with the alignment of its place */
     public ByScreen $horizontalAlignment;
 
     /** @var ByScreen<?Size> the space between what it holds; null is its own */

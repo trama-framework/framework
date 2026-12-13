@@ -1455,8 +1455,17 @@
         align-items: start;
     }
 
+    /*
+     * An item is never wider than its cell, whatever the alignment of its
+     * grid: placed at the center or at the right it is as wide as what it
+     * holds, up to its cell. What does not fit stays as in a grid with no
+     * alignment, a table scrolling inside itself and nothing beginning
+     * before the left edge of the cell. An item that fills its cell is
+     * already that wide: the limit changes nothing there.
+     */
     .trama-grid-item {
         min-width: 0;
+        max-width: 100%;
     }
 
     /* @by-screen base */
@@ -1489,6 +1498,27 @@
 
     .trama-grid.trama-vertical-align-bottom {
         align-items: end;
+    }
+    /* @end-by-screen */
+
+    /*
+     * Where each item stands across its cell. At the center or at the right
+     * an item is as wide as what it holds, up to its cell and never wider,
+     * by the limit of trama-grid-item; at the left, or with nothing
+     * written, it fills its cell. The alignment of the text, which the text
+     * of the items inherits, is the rule of trama-align-*.
+     */
+    /* @by-screen align-* */
+    .trama-grid.trama-align-left {
+        justify-items: normal;
+    }
+
+    .trama-grid.trama-align-center {
+        justify-items: center;
+    }
+
+    .trama-grid.trama-align-right {
+        justify-items: end;
     }
     /* @end-by-screen */
 

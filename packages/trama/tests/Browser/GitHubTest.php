@@ -234,14 +234,15 @@ it('shows the dashboard on a wide screen: the account at the left as tall as the
         (() => {
             const row = [...document.querySelectorAll('.trama-grid')].find((grid) => grid.closest('.trama-display') === null)
             const [account, stack] = [...row.children].map((item) => item.firstElementChild)
-            const avatar = account.querySelector('.trama-avatar').getBoundingClientRect()
+            const picture = account.querySelector('.trama-picture').getBoundingClientRect()
             const name = [...account.querySelectorAll('.trama-display-piece')].find((piece) => piece.innerText === 'Ana of Acme').getBoundingClientRect()
 
             return {
                 stack: stack.classList.contains('trama-stack') && stack.children.length === 2,
                 sameHeight: Math.abs(account.getBoundingClientRect().height - stack.getBoundingClientRect().height) < 1,
-                avatarOnTop: avatar.bottom <= name.top,
-                avatarLarge: avatar.height >= 48,
+                pictureAtLeft: picture.right <= name.left,
+                centeredTogether: Math.abs((picture.top + picture.bottom) / 2 - (name.top + name.bottom) / 2) < 2,
+                pictureLarge: picture.height >= 120,
                 line: account.querySelector('.trama-piece-separator.trama-separator-space-medium') !== null,
             }
         })()
@@ -253,7 +254,7 @@ it('shows the dashboard on a wide screen: the account at the left as tall as the
         // Three columns of five and two, the gaps between them.
         ->and(abs(2 * $columns[1][0] - 3 * $columns[1][1]))->toBeLessThan(26)
         ->and(abs($columns[2][0] - $columns[2][1]))->toBeLessThan(2)
-        ->and($first)->toBe(['stack' => true, 'sameHeight' => true, 'avatarOnTop' => true, 'avatarLarge' => true, 'line' => true])
+        ->and($first)->toBe(['stack' => true, 'sameHeight' => true, 'pictureAtLeft' => true, 'centeredTogether' => true, 'pictureLarge' => true, 'line' => true])
         // The numbers of the account in the center of their room.
         ->and($page->script('[...[...document.querySelectorAll(".trama-display")].find((display) => display.innerText.includes("Public repositories")).querySelectorAll(".trama-display-value")].map((value) => { const room = value.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(value.querySelector(".trama-display-text")); const text = range.getBoundingClientRect(); return [value.querySelector(".trama-display-label").innerText, Math.abs((text.left - room.left) - (room.right - text.right)) < 2] })'))->toBe([
             ['Public repositories', true],

@@ -103,7 +103,7 @@ it('draws the name of the account as a text with a grey bar of its size while th
 
     $page = (string) $this->get('/github')->assertOk()->getContent();
 
-    expect($page)->toContain('<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-bold"><span class="trama-skeleton-bar" aria-hidden="true">&nbsp;</span></span></div>')
+    expect($page)->toContain('<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-normal trama-text-aligned trama-align-left"><span class="trama-skeleton-bar" aria-hidden="true">&nbsp;</span></span></div>')
         ->not->toContain('Signed in as');
 });
 
@@ -144,8 +144,8 @@ it('draws each owner and each organisation with its avatar: rounded for an organ
 
     expect($html)->toContain('<span class="trama-avatar trama-avatar-rounded" aria-hidden="true"><span class="trama-avatar-initials">A</span><img src="https://avatars.example.com/u/7000"')
         ->toContain('<span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span><img src="https://avatars.example.com/u/9001"')
-        // The picture of the account, large, on top; its name under it, large and extra large from a large screen, bold; a line; its login and since when.
-        ->toMatch('#<div class="trama-display-piece"><span class="trama-display-size-extra-large"><span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img src="https://avatars.example.com/u/9001"[^>]*></span></span></div>.*?<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-bold">Ana of Acme</span></div>.*?<hr class="trama-piece-separator trama-separator-space-medium">.*?Login#s')
+        // The picture of the account, large, at the left of its name in a grid of three; its name over two columns, large and extra large from a large screen, aligned left; a line; its login and since when.
+        ->toMatch('#<div class="trama-display-piece"><img class="trama-picture trama-picture-large" src="https://avatars.example.com/u/9001" alt="Ana of Acme"[^>]*></div>.*?<div class="trama-grid-item trama-span-base" style="--trama-span-base: 2">\s*.*?<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-normal trama-text-aligned trama-align-left">Ana of Acme</span></div>.*?<hr class="trama-piece-separator trama-separator-space-medium">.*?Login#s')
         // Since when it is on GitHub, muted.
         ->and(valuesDrawn($html)['Since'])->toBe(['trama-display-color-muted', 'Mar 2025'])
         // Every text of the account and of the activity in the center of its grid, which its texts inherit: three

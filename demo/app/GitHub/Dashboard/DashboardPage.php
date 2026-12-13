@@ -58,11 +58,13 @@ final class DashboardPage extends Page
             // and the numbers of the account, one under the other; the account as tall as the two.
             $block->grid([
                 $block->display(fn (DisplayFactory $display, ?Account $account): array => [
-                    // The avatar on top and the name under it, both in the center. The name large on a phone, extra large from a large screen.
+                    // The picture at the left of the name, in a grid of three: the picture in one column, the name over two. The name large on a phone, extra large from a large screen.
                     $display->stack([
-                        $display->avatar($account?->avatarUrl, $account->name ?? '')->size(Size::ExtraLarge),
-                        $display->text($account->name ?? '')->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)->weight(Weight::Bold),
-                    ])->horizontalAlignment(HorizontalAlignment::Center)->gap(Size::Small),
+                        $display->grid([
+                            $display->image($account?->avatarUrl, $account->name ?? '')->size(Size::Large),
+                            $display->text($account->name ?? '')->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)->weight(Weight::Normal)->span(2)->horizontalAlignment(HorizontalAlignment::Left),
+                        ])->columns(3)->horizontalAlignment(HorizontalAlignment::Center)->verticalAlignment(VerticalAlignment::Center)
+                    ]),
                     $display->separator()->spacing(Size::Medium),
                     $display->grid([
                         $display->text($account?->login)->color(Color::Muted)->label('Login'),

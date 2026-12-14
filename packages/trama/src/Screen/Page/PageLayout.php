@@ -56,7 +56,8 @@ final readonly class PageLayout
 
     /**
      * What the function of a display answered, checked: pieces, and the
-     * grids, rows, stacks and sections that hold them, nested at any depth.
+     * sections, rows and stacks that hold them, nested at any depth. A grid
+     * is refused: a display has none.
      *
      * @param  array<array-key, mixed>  $answered
      */
@@ -70,17 +71,18 @@ final readonly class PageLayout
     /**
      * An organiser as the view of the blocks draws it, on a page, in the
      * gallery and inside a display: a grid, a row or a stack, a section, each
-     * with what it holds, drawn by $inside. Null for what organises nothing:
+     * with what it holds, drawn by $inside; a display has every one but the
+     * grid, refused before. Null for what organises nothing:
      * the place draws it.
      *
-     * @param  Closure(list<mixed>, bool): list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $inside  draws what an organiser holds; true when each item stands in a place of its own, as in a grid, a row or a stack
+     * @param  Closure(list<mixed>): list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $inside  draws what an organiser holds, each item in a place of its own
      */
     public function organiser(mixed $item, Closure $inside): GridViewData|SectionViewData|ContainerViewData|null
     {
         return match (true) {
-            $item instanceof GridBlock => $this->drawnGrid($item, $inside($item->items, true)),
-            $item instanceof ContainerPiece => new ContainerViewData($item->classes(), $inside($item->items, true)),
-            $item instanceof SectionBlock => $item->viewData($inside($item->items, false)),
+            $item instanceof GridBlock => $this->drawnGrid($item, $inside($item->items)),
+            $item instanceof ContainerPiece => new ContainerViewData($item->classes(), $inside($item->items)),
+            $item instanceof SectionBlock => $this->drawnSection($item, $inside($item->items)),
             default => null,
         };
     }
@@ -95,18 +97,43 @@ final readonly class PageLayout
      */
     public function drawnGrid(GridBlock $grid, array $contents): GridViewData
     {
-        [$classes, $style] = self::byScreen('grid', $grid->columns);
-        $classes = ['trama-grid', ...$classes];
+        return self::cells(['trama-grid'], $grid->columns, $grid->items, $contents, [$grid->textClasses(), StyleClasses::verticalAlignment($grid->verticalAlignment), StyleClasses::gap($grid->gap)]);
+    }
 
-        foreach ([$grid->textClasses(), StyleClasses::verticalAlignment($grid->verticalAlignment), StyleClasses::gap($grid->gap)] as $alignment) {
-            if ($alignment !== '') {
-                $classes[] = $alignment;
-            }
-        }
+    /**
+     * A section as the view of the blocks draws it: its box, its title, and
+     * its body, which is a grid, of one column when the section says none.
+     *
+     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $contents  what each item draws, in the order of the items
+     */
+    public function drawnSection(SectionBlock $section, array $contents): SectionViewData
+    {
+        return new SectionViewData(
+            title: $section->title?->viewData(),
+            body: self::cells(['fi-section-content', 'trama-section-content', 'trama-grid'], $section->columns, $section->items, $contents, [StyleClasses::gap($section->gap), $section->textClasses()]),
+            flush: $section->isFlush,
+            verticalAlignment: StyleClasses::verticalAlignment($section->verticalAlignment),
+        );
+    }
 
-        $items = [];
+    /**
+     * The one drawing of columns and of the items in their cells, for a
+     * grid and for the body of a section.
+     *
+     * @param  list<string>  $classes  the classes of the box, before those of its columns
+     * @param  ByScreen<?int>  $columns
+     * @param  list<mixed>  $items
+     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $contents  what each item draws, in the order of the items
+     * @param  list<string>  $services  the classes of its text, its alignments and its gap, the empty text for none
+     */
+    private static function cells(array $classes, ByScreen $columns, array $items, array $contents, array $services): GridViewData
+    {
+        [$columnClasses, $style] = self::byScreen('grid', $columns);
+        $classes = [...$classes, ...$columnClasses, ...array_values(array_filter($services, static fn (string $class): bool => $class !== ''))];
 
-        foreach ($grid->items as $position => $item) {
+        $cells = [];
+
+        foreach ($items as $position => $item) {
             $placement = self::placementOf($item);
             [$spanClasses, $spanStyle] = self::byScreen('span', $placement->spans);
             [$startClasses, $startStyle] = self::byScreen('start', $placement->starts);
@@ -116,10 +143,10 @@ final readonly class PageLayout
                 $itemClasses[] = 'trama-grid-full';
             }
 
-            $items[] = new GridItemViewData(implode(' ', $itemClasses), implode('; ', [...$spanStyle, ...$startStyle]), $contents[$position] ?? throw new LogicException('A grid drew fewer items than it holds.'));
+            $cells[] = new GridItemViewData(implode(' ', $itemClasses), implode('; ', [...$spanStyle, ...$startStyle]), $contents[$position] ?? throw new LogicException('A grid or a section drew fewer items than it holds.'));
         }
 
-        return new GridViewData(implode(' ', $classes), implode('; ', $style), $items);
+        return new GridViewData(implode(' ', $classes), implode('; ', $style), $cells);
     }
 
     /**
@@ -154,7 +181,8 @@ final readonly class PageLayout
      * refusals: what makes no sense in one place is refused here, naming the
      * place. On a page, a grid, a row, a stack and a section hold blocks and
      * pieces, and the blocks that draw something are collected; inside a
-     * display they hold pieces, and no block.
+     * display a section, a row and a stack hold pieces, and no block, and a
+     * grid is refused.
      *
      * @param  array<array-key, mixed>  $items
      * @param  list<TableBlock|DisplayBlock>  $leaves
@@ -166,7 +194,12 @@ final readonly class PageLayout
 
         foreach ($items as $item) {
             if ($item instanceof GridBlock) {
-                $this->checkGrid($item, $where, $inDisplay ? 'piece' : 'block');
+                // A display only brings its record: a section gives the columns there, and a row puts side by side.
+                if ($inDisplay) {
+                    throw new LogicException("{$where} has a grid. A display has no grid: it arranges nothing by itself. For columns, write \$display->section([...])->columns(3), which draws the box too; for items side by side with no box, \$display->row([...]).");
+                }
+
+                $this->checkGrid($item, $where);
                 $this->walk($item->items, $pageClass, $inDisplay, $withPage || $item->comesWithPage, $leaves);
 
                 continue;
@@ -183,6 +216,7 @@ final readonly class PageLayout
                     throw new LogicException("{$where} has a section written flush(). flush() takes the frame off the blocks a section holds; inside a display a section holds pieces, which have none: remove flush().");
                 }
 
+                $this->checkColumns($item->columns, $item->items, $where, $inDisplay ? 'piece' : 'block', 'section');
                 $this->walk($item->items, $pageClass, $inDisplay, $withPage || $item->comesWithPage, $leaves);
 
                 continue;
@@ -248,13 +282,13 @@ final readonly class PageLayout
         if ($item instanceof PieceBlock) {
             $kind = strtolower(Names::shortClass($item::class, 'Block'));
 
-            return new LogicException("A display of the page [{$pageClass}] holds a {$kind}, a piece of a page. Inside a display, grids and sections hold the pieces of the display: place the {$kind} on the page, beside the display.");
+            return new LogicException("A display of the page [{$pageClass}] holds a {$kind}, a piece of a page. Inside a display, sections, rows and stacks hold the pieces of the display: place the {$kind} on the page, beside the display.");
         }
 
         if ($item instanceof TableBlock || $item instanceof DisplayBlock) {
             $kind = $item instanceof TableBlock ? 'table' : 'display';
 
-            return new LogicException("A display of the page [{$pageClass}] holds a {$kind}. Inside a display, grids and sections hold the pieces of the display, and no block: place the {$kind} on the page, beside the display.");
+            return new LogicException("A display of the page [{$pageClass}] holds a {$kind}. Inside a display, sections, rows and stacks hold the pieces of the display, and no block: place the {$kind} on the page, beside the display.");
         }
 
         return self::notPieces($pageClass);
@@ -263,45 +297,59 @@ final readonly class PageLayout
     /** The function of a display answered something that is not its pieces. */
     public static function notPieces(string $pageClass): LogicException
     {
-        return new LogicException("A display of the page [{$pageClass}] answered something that is not a list of pieces. Its function returns [\$display->text(...)->label('...'), ...], laid out, when it wants, in \$display->grid([...]) and \$display->section([...]).");
+        return new LogicException("A display of the page [{$pageClass}] answered something that is not a list of pieces. Its function returns [\$display->text(...)->label('...'), ...], arranged, when it wants, in \$display->section([...]), \$display->row([...]) and \$display->stack([...]).");
     }
 
     /**
-     * Refuses a grid with nothing in it, columns under 1, and an item that
-     * takes more columns, or begins further, than the grid ever has. A grid
-     * holds blocks on a page and pieces in a display and in a cell: $what
-     * names them, and $where says the place, in the message.
+     * Refuses a grid of a page with nothing in it, and what a grid refuses
+     * of its columns.
      *
-     * @param  string  $where  the place of the grid, as a message names it: "The page [...]" or "A cell of the column [...]"
+     * @param  string  $where  the place of the grid, as a message names it: "The page [...]"
      */
-    public function checkGrid(GridBlock $grid, string $where, string $what = 'block'): void
+    private function checkGrid(GridBlock $grid, string $where): void
     {
         if ($grid->items === []) {
-            throw new LogicException("{$where} has a grid with no {$what}. A grid places at least one {$what}.");
+            throw new LogicException("{$where} has a grid with no block. A grid places at least one block.");
         }
 
-        $columns = array_values($grid->columns->written());
+        $this->checkColumns($grid->columns, $grid->items, $where, 'block', 'grid');
+    }
+
+    /**
+     * Refuses columns under 1, and an item that takes more columns, or
+     * begins further, than its grid or its section ever has: the one check
+     * of the columns of both.
+     *
+     * @param  ByScreen<?int>  $columns
+     * @param  list<mixed>  $items
+     * @param  string  $where  the place, as a message names it
+     * @param  string  $what  what it holds there: "block" or "piece"
+     * @param  string  $container  "grid" or "section"
+     */
+    public function checkColumns(ByScreen $columns, array $items, string $where, string $what, string $container): void
+    {
+        $columns = array_values($columns->written());
 
         foreach ($columns as $count) {
             if ($count < 1) {
-                throw new LogicException("{$where} has a grid of {$count} columns. A grid has at least one column: ->columns(3, from: Screen::Medium).");
+                throw new LogicException("{$where} has a {$container} of {$count} columns. A {$container} has at least one column: ->columns(3, from: Screen::Medium).");
             }
         }
 
         $most = max([1, ...$columns]);
 
-        foreach ($grid->items as $item) {
+        foreach ($items as $item) {
             $placement = self::placementOf($item);
 
             foreach ($placement->spans->written() as $span) {
                 if ($span < 1 || $span > $most) {
-                    throw new LogicException("{$where} has a {$what} of a grid that takes {$span} columns, and the grid has at most {$most}. A {$what} takes from 1 column to the most the grid has: write ->span({$most}) or fewer, or give the grid more columns.");
+                    throw new LogicException("{$where} has a {$what} of a {$container} that takes {$span} columns, and the {$container} has at most {$most}. A {$what} takes from 1 column to the most the {$container} has: write ->span({$most}) or fewer, or give the {$container} more columns.");
                 }
             }
 
             foreach ($placement->starts->written() as $start) {
                 if ($start < 1 || $start > $most) {
-                    throw new LogicException("{$where} has a {$what} of a grid that begins at the column {$start}, and the grid has at most {$most}. A {$what} begins at a column from 1 to the most the grid has.");
+                    throw new LogicException("{$where} has a {$what} of a {$container} that begins at the column {$start}, and the {$container} has at most {$most}. A {$what} begins at a column from 1 to the most the {$container} has.");
                 }
             }
         }

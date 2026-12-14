@@ -8,8 +8,9 @@ use Trama\Tests\Fixtures\Displays\DisplaysPanel;
 
 /*
  * A display in a real browser, against the demo API, on a fixture page: the
- * demo has no page with a display yet. Its values stand side by side while
- * they fit, and one a line on a narrow screen, the large ones still readable.
+ * demo has no page with a display yet. Its values stand in the columns of
+ * its section from the screen the section says, and one a line under it, the
+ * large ones still readable.
  */
 
 beforeEach(function (): void {
@@ -43,7 +44,7 @@ function displayLaidOut(mixed $page): array
     JS);
 }
 
-it('stands the values side by side on a wide screen and one a line on a narrow one, each with its label above it', function (): void {
+it('stands the values of a section with columns side by side from the screen it says and one a line under it, each with its label above it', function (): void {
     $page = visit('/displays/card')
         ->resize(1280, 900)
         ->assertPathIs('/displays/login')
@@ -56,7 +57,8 @@ it('stands the values side by side on a wide screen and one a line on a narrow o
 
     $wide = displayLaidOut($page);
 
-    expect($wide['rows'])->toBeLessThan(6)
+    // Six values in the three columns of their section.
+    expect($wide['rows'])->toBe(2)
         ->and($wide['fits'])->toBeTrue()
         ->and($wide['labelsAbove'])->toBeTrue();
 

@@ -12,7 +12,6 @@ use Trama\Screen\Size;
 use Trama\Screen\VerticalAlignment;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
-use Trama\Tests\Fixtures\Layout\GridCellTable;
 use Trama\Tests\Fixtures\Layout\LayoutPanel;
 use Trama\Tests\Fixtures\Pages\CustomerTable;
 
@@ -143,16 +142,17 @@ it('draws every grid with no alignment, or at the left, box by box as with the l
     ]);
 
     $page = openTheLayout('/layout/any', $width);
-    until($page, 'document.querySelectorAll(".trama-grid").length === 8 && document.querySelectorAll(".fi-ta-row").length > 0 && document.querySelector(".trama-display")?.innerText.includes("Ada Lovelace") === true && '.everythingLoaded(), 'the eight grids, the table and the display loaded');
+    // The eight grids, and the body of the section, which is a grid too, of one column, and places nothing.
+    until($page, 'document.querySelectorAll(".trama-grid").length === 9 && document.querySelectorAll(".fi-ta-row").length > 0 && document.querySelector(".trama-display")?.innerText.includes("Ada Lovelace") === true && '.everythingLoaded(), 'the eight grids, the table and the display loaded');
 
-    $witness = static fn (): array => gridsAcross($page)[7]['items'][0];
+    $witness = static fn (): array => gridsAcross($page)[8]['items'][0];
 
     $limited = boxesOfTheGridsThatPlaceNothing($page);
     $witnessLimited = $witness();
 
     expect(limitsOfTheItems($page))->toBe(['100%'])
-        // Seven grids place nothing; the one at the center is left out.
-        ->and(count(array_unique(array_map(static fn (string $box): string => explode(' ', $box)[0], $limited))))->toBe(7)
+        // Seven grids and the body of the section place nothing; the one at the center is left out.
+        ->and(count(array_unique(array_map(static fn (string $box): string => explode(' ', $box)[0], $limited))))->toBe(8)
         ->and(count($limited))->toBeGreaterThan(60);
 
     takeTheLimitOut($page);
@@ -165,33 +165,12 @@ it('draws every grid with no alignment, or at the left, box by box as with the l
     $page->assertNoJavaScriptErrors();
 })->with(['a wide screen' => [1280], 'between Screen::Medium and Screen::Large' => [800], 'a phone' => [390]]);
 
-it('draws a grid with no alignment in a cell of a table box by box as with the limit of its items taken out', function (): void {
-    config()->set('layout-blocks', static fn ($block): array => [$block->table(GridCellTable::class)]);
-
-    $page = openTheLayout('/layout/any');
-    until($page, 'document.querySelectorAll(".fi-ta-row .trama-grid").length >= 3 && '.everythingLoaded(), 'the rows of the table and their pictures');
-
-    $limited = boxesOfTheGridsThatPlaceNothing($page);
-
-    // One grid with no alignment in each row, a picture and a text in it.
-    expect(limitsOfTheItems($page))->toBe(['100%'])
-        ->and(count($limited))->toBeGreaterThanOrEqual(5)
-        ->and((int) $page->script('document.querySelectorAll(".fi-ta-row").length'))->toBe(count(array_unique(array_map(static fn (string $box): string => explode(' ', $box)[0], $limited))));
-
-    takeTheLimitOut($page);
-
-    expect(limitsOfTheItems($page))->toBe(['none'])
-        ->and(boxesOfTheGridsThatPlaceNothing($page))->toBe($limited);
-
-    $page->assertNoJavaScriptErrors();
-});
-
 it('shrinks a picture larger than its cell to its cell in an aligned grid, as wide as in a grid with no alignment, and nothing of it out of the screen', function (HorizontalAlignment $alignment, int $width): void {
     $pictures = static fn (DisplayFactory $display): array => array_map(static fn (): mixed => $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::ExtraLarge), range(1, 3));
 
     $page = aDisplayOfGrids(static fn (DisplayFactory $display): array => [
-        $display->grid($pictures($display))->columns(3),
-        $display->grid($pictures($display))->columns(3)->horizontalAlignment($alignment),
+        $display->section($pictures($display))->columns(3),
+        $display->section($pictures($display))->columns(3)->horizontalAlignment($alignment),
     ], $width);
     until($page, 'document.querySelectorAll(".trama-grid").length === 2 && '.everythingLoaded(), 'the two grids and their pictures');
 
@@ -288,8 +267,8 @@ it('limits an item to its cell under and over the screen its grid is aligned fro
     $pair = static fn (DisplayFactory $display): array => [$display->text(aWordWiderThanAnyCell()), $display->text('Acme')];
 
     $page = aDisplayOfGrids(static fn (DisplayFactory $display): array => [
-        $display->grid($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Center, from: Screen::Medium),
-        $display->grid($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Right)->horizontalAlignment(HorizontalAlignment::Left, from: Screen::Large),
+        $display->section($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Center, from: Screen::Medium),
+        $display->section($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Right)->horizontalAlignment(HorizontalAlignment::Left, from: Screen::Large),
     ], $width);
     until($page, 'document.querySelectorAll(".trama-grid").length === 2 && '.everythingLoaded(), 'the two grids');
 
@@ -322,7 +301,7 @@ it('limits an item to its cell under and over the screen its grid is aligned fro
 
 it('limits an item of an aligned grid that spans columns, takes the whole row or begins at a column to the room it takes, and not to one column', function (HorizontalAlignment $alignment): void {
     $page = aDisplayOfGrids(static fn (DisplayFactory $display): array => [
-        $display->grid([
+        $display->section([
             $display->text(aWordWiderThanAnyCell())->span(2),
             $display->text('Acme'),
             $display->text(aWordWiderThanAnyCell())->spanFull(),
@@ -359,7 +338,8 @@ it('keeps in an aligned grid that stretches a table, a section and a stack insid
     ]);
 
     $page = openTheLayout('/layout/any', $width);
-    until($page, 'document.querySelectorAll(".trama-grid").length === 1 && document.querySelectorAll(".fi-ta-row").length > 0 && document.querySelector(".trama-display")?.innerText.includes("Ada Lovelace") === true && '.everythingLoaded(), 'the grid, the table and the display loaded');
+    // The grid, and the body of the section, which is a grid too.
+    until($page, 'document.querySelectorAll(".trama-grid").length === 2 && document.querySelectorAll(".fi-ta-row").length > 0 && document.querySelector(".trama-display")?.innerText.includes("Ada Lovelace") === true && '.everythingLoaded(), 'the grid, the table and the display loaded');
 
     [$grid] = gridsAcross($page);
 
@@ -384,8 +364,8 @@ it('keeps in an aligned grid that stretches a table, a section and a stack insid
 
 it('keeps an aligned grid inside a cell of an aligned grid within that cell, and its own items within theirs', function (HorizontalAlignment $outside, HorizontalAlignment $inside): void {
     $page = aDisplayOfGrids(static fn (DisplayFactory $display): array => [
-        $display->grid([
-            $display->grid([$display->text(aWordWiderThanAnyCell()), $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::ExtraLarge)])->columns(2)->horizontalAlignment($inside),
+        $display->section([
+            $display->section([$display->text(aWordWiderThanAnyCell()), $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::ExtraLarge)])->columns(2)->horizontalAlignment($inside),
             $display->text('Acme'),
         ])->columns(2)->horizontalAlignment($outside),
     ], 800);
@@ -393,8 +373,8 @@ it('keeps an aligned grid inside a cell of an aligned grid within that cell, and
 
     [$outer, $inner] = gridsAcross($page);
 
-    // The grid inside holds what does not fit: it takes the cell whole, and no more.
-    expect(takesWhole([$inner['left'], $inner['right']], $outer['tracks'][0]))->toBeTrue()
+    // The section inside holds what does not fit: its box takes the cell whole, and no more.
+    expect(takesWhole($inner['box'], $outer['tracks'][0]))->toBeTrue()
         ->and(within([$outer['items'][0]['left'], $outer['items'][0]['right']], $outer['tracks'][0]))->toBeTrue();
 
     foreach ($inner['items'] as $position => $item) {

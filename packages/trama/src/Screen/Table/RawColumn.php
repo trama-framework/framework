@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Answered;
+use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Piece\Place;
 use Trama\Screen\Piece\Places;
@@ -63,6 +64,10 @@ final class RawColumn extends Column
         $html = '';
 
         foreach ($pieces as $position => $piece) {
+            if ($piece instanceof GridBlock) {
+                throw GridBlock::notOfACell();
+            }
+
             if (! $piece instanceof Piece) {
                 throw new LogicException("The column [{$this->name}] has, at position {$position} of its cell, ".Answered::describe($piece).', which is not a piece. A cell holds pieces only, and never HTML: write $cell->text(...) for a text.');
             }

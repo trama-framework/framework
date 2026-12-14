@@ -1,11 +1,11 @@
 {{--
-    A display: its values, laid out in grids and sections drawn with the view of the blocks of a page, the values
-    in them drawn already. A display that holds a section draws no frame of its own: its sections are its cards. The
-    skeleton of a display that loads apart is laid out the same, with a grey bar where each text will be.
+    A display: the pieces of its record one under the other, and the sections, rows and stacks that arrange them,
+    drawn with the view of the blocks of a page, the pieces in them drawn already. It draws no frame: a section is the
+    box. The skeleton of a display that loads apart is laid out the same, with a grey bar where each text will be.
 --}}
 @php /** @var \Trama\Screen\Display\DisplayViewData $data */ @endphp
 
-<div @class(['trama-display', 'trama-skeleton' => $data->loading !== null, 'trama-display-unframed' => ! $data->framed, $data->verticalAlignment => $data->verticalAlignment !== '']) @if ($data->loading !== null) aria-busy="true" @endif>
+<div @class(['trama-display', 'trama-skeleton' => $data->loading !== null, $data->verticalAlignment => $data->verticalAlignment !== '']) @if ($data->loading !== null) aria-busy="true" @endif>
     @if ($data->loading !== null)
         <x-trama::loading :loading="$data->loading" />
     @endif

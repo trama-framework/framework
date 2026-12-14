@@ -43,7 +43,7 @@ it('draws no label for a piece with none, and its label above it, with the class
 
     expect($display->text('12')->draw())->toBe('12')
         ->and($display->text('12')->label('Open', fn (LabelStyle $label) => $label->size(Size::Small)->color(Color::Primary)->weight(Weight::Bold)->horizontalAlignment(HorizontalAlignment::Center, from: Screen::Medium))->draw())
-        ->toMatch('#<div class="trama-display-value">\s*<dt class="trama-display-label trama-display-size-small trama-display-color-primary trama-display-weight-bold trama-medium-align-center">Open</dt>\s*<dd class="trama-display-text">12</dd>#');
+        ->toMatch('#<dl class="trama-display-value">\s*<dt class="trama-display-label trama-display-size-small trama-display-color-primary trama-display-weight-bold trama-medium-align-center">Open</dt>\s*<dd class="trama-display-text">12</dd>#');
 });
 
 it('draws a hidden label for a screen reader alone, and the icon of a label before its text', function (): void {

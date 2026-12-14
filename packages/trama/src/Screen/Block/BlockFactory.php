@@ -22,6 +22,25 @@ use Trama\Screen\Table\Table;
 final readonly class BlockFactory extends PieceFactory
 {
     /**
+     * A grid: its items in columns, in the order written, as a grid of CSS,
+     * with no box around them. ->columns(3) has three columns on every
+     * screen, ->columns(3, from: Screen::Medium) from that screen up;
+     * without columns(), one column, as a grid of CSS with no template. Each
+     * item says how many columns it takes with ->span() and where it begins
+     * with ->start(), on every screen or from a screen. horizontalAlignment()
+     * places each item in its cell and aligns their text; a text that says
+     * its own stands at that side of its cell. It holds blocks and pieces,
+     * and is of a page only: a display and a cell of a table have none. For
+     * columns in a box, a section has columns() too.
+     *
+     * @param  list<mixed>  $items
+     */
+    public function grid(array $items): GridBlock
+    {
+        return new GridBlock($items);
+    }
+
+    /**
      * A table: the list of records a Table class describes.
      *
      * @param  class-string<Table>  $tableClass
@@ -33,12 +52,13 @@ final readonly class BlockFactory extends PieceFactory
 
     /**
      * A display: the pieces of one record, each with its label when it has
-     * one. The function receives a factory of pieces and the record, and
-     * returns the pieces in the order they are drawn, laid out, when it
-     * wants, in grids, rows, stacks and sections: they hold pieces there, and
-     * no block. Which
-     * record is said with record(). A display that loads apart is first
-     * called with null, for its skeleton.
+     * one. It only brings the record: it draws no frame and arranges
+     * nothing. The function receives a factory of pieces and the record,
+     * and returns the pieces in the order they are drawn, one under the
+     * other, and the sections, rows and stacks that arrange them: a section
+     * is the box, and has the columns; they hold pieces there, and no
+     * block. A display has no grid. Which record is said with record(). A
+     * display that loads apart is first called with null, for its skeleton.
      *
      * @param  Closure(DisplayFactory, ?Model): list<Piece>  $values
      */

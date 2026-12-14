@@ -21,14 +21,14 @@ it('places the label under the piece, keeping it first for a screen reader, the 
         $display->text('5')->label('Followers'),
     ])->render();
 
-    expect($html)->toMatch('#<div class="trama-display-value trama-label-below">\s*<dt class="trama-display-label">Reviews asked of me</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-color-warning">2</dd>#')
+    expect($html)->toMatch('#<dl class="trama-display-value trama-label-below">\s*<dt class="trama-display-label">Reviews asked of me</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-color-warning">2</dd>#')
         // A piece without it keeps its label above.
-        ->and($html)->toMatch('#<div class="trama-display-value">\s*<dt class="trama-display-label">Followers</dt>#');
+        ->and($html)->toMatch('#<dl class="trama-display-value">\s*<dt class="trama-display-label">Followers</dt>#');
 });
 
 it('keeps the short dash of a missing text and the grey bar of a skeleton, the label under them', function (): void {
     $display = new DisplayFactory;
-    $grid = $display->grid([$display->text(null)->size(Size::ExtraLarge)->label('Open pull requests', fn (LabelStyle $label) => $label->below())])->columns(1, from: Screen::Medium);
+    $grid = $display->section([$display->text(null)->size(Size::ExtraLarge)->label('Open pull requests', fn (LabelStyle $label) => $label->below())])->columns(1, from: Screen::Medium);
 
     expect(app(DisplayRenderer::class)->render([$grid])->render())->toMatch('#trama-label-below">\s*<dt class="trama-display-label">Open pull requests</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-color-muted"><span aria-hidden="true">#')
         ->and(app(DisplayRenderer::class)->skeleton([$grid], 'Loading')->render())->toMatch('#trama-label-below">\s*<dt class="trama-display-label">Open pull requests</dt>\s*<dd[^>]*><span class="trama-skeleton-bar"#');

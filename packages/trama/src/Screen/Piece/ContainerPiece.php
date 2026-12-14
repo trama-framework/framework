@@ -8,6 +8,7 @@ use LogicException;
 use Trama\Answered;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Block\ComesWithPage;
+use Trama\Screen\Block\GridBlock;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
@@ -23,8 +24,8 @@ use Trama\Screen\Weight;
 
 /**
  * Items side by side, a row, or one under the other, a stack, with no box
- * around them: pieces, grids and other containers, and on a page its
- * blocks. A row written from a screen is a row from that screen up and a
+ * around them: pieces, sections and other containers, and on a page its
+ * blocks and its grids. A row written from a screen is a row from that screen up and a
  * stack under it.
  *
  * horizontalAlignment() places the group in the room it has and sets the
@@ -82,7 +83,7 @@ final readonly class ContainerPiece extends Block implements Piece
     /**
      * @internal A project builds a container with the factory of its place: row() or stack().
      *
-     * @param  list<mixed>  $items  pieces, grids and containers; on a page blocks too, inside a display values too
+     * @param  list<mixed>  $items  pieces, sections and containers; on a page blocks and grids too
      * @param  bool  $isRow  whether its items stand side by side
      * @param  ?Screen  $from  for a row, the screen it is a row from; a stack under it
      * @param  bool  $comesWithPage  whether everything inside is ready with the page
@@ -154,6 +155,10 @@ final readonly class ContainerPiece extends Block implements Piece
         foreach ($this->items as $position => $item) {
             if ($item instanceof NewLinePiece) {
                 throw self::holdsANewLine();
+            }
+
+            if ($item instanceof GridBlock) {
+                throw GridBlock::notOfACell();
             }
 
             if (! $item instanceof Piece) {

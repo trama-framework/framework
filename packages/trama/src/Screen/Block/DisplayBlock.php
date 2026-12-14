@@ -20,9 +20,12 @@ use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\VerticalAlignment;
 
 /**
- * A block that shows the values of one record, read-only: each value a label
- * and a text the project wrote. The block reads its record through a source,
- * and asks it again each time it is drawn.
+ * A block that shows the pieces of one record, read-only. It only brings
+ * the record: it reads it through a source, and asks it again each time it
+ * is drawn. It draws no frame and arranges nothing: what its function
+ * writes stands one under the other, and a section, a row and a stack give
+ * it its structure. A section is the box, and has the columns; a display
+ * has no grid.
  *
  * A display loads when it is seen, and draws its skeleton meanwhile by
  * calling its function with null for the record: the labels come out as they
@@ -30,10 +33,9 @@ use Trama\Screen\VerticalAlignment;
  * function takes a record that may be null, and writes ?-> to read it. A
  * display that comes with its page (withPage()) never receives null.
  *
- * Its function may lay its values out in grids of the display factory and
- * sections of the block factory, nested at any depth: they hold values there, and no block. It is
- * still one block: one call for its record, one skeleton, and it fails as a
- * whole.
+ * Its sections, rows and stacks nest at any depth: they hold pieces there,
+ * and no block. It is still one block: one call for its record, one
+ * skeleton, and it fails as a whole.
  */
 final readonly class DisplayBlock extends Block
 {

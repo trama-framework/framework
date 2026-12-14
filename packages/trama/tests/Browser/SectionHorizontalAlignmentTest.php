@@ -252,9 +252,10 @@ it('draws a section at the left as one with no alignment, each item filling the 
 
     expect(count($limited))->toBeGreaterThan(100);
 
-    $page->script('(() => { const style = document.createElement("style"); style.textContent = "@layer components { :where(.trama-section-content) > * { max-width: revert-layer } }"; document.head.append(style); return true })()');
+    $page->script('(() => { const style = document.createElement("style"); style.textContent = ".trama-section-content > .trama-grid-item { max-width: none }"; document.head.append(style); return true })()');
 
-    expect($page->script('getComputedStyle(document.querySelector(".trama-section-content > .fi-ta")).maxWidth'))->toBe('none')
+    // The item of a section is the item of a grid: the limit is the one of that item.
+    expect($page->script('[...new Set([...document.querySelectorAll(".trama-section-content > .trama-grid-item")].map((item) => getComputedStyle(item).maxWidth))]'))->toBe(['none'])
         ->and(boxesOfTheSections($page))->toBe($limited);
 
     $page->assertNoJavaScriptErrors();

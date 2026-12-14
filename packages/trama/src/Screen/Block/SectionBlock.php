@@ -4,48 +4,57 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use LogicException;
 use Trama\Answered;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
-use Trama\Screen\Page\BlockViewData;
-use Trama\Screen\Page\ContainerViewData;
-use Trama\Screen\Page\GridViewData;
-use Trama\Screen\Page\SectionViewData;
+use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Part\HasTitle;
 use Trama\Screen\Part\Title;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Service\AlignsInHeight;
+use Trama\Screen\Service\HasColumns;
 use Trama\Screen\Service\HasGap;
-use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Service\StylesText;
 use Trama\Screen\Size;
 use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Weight;
 
 /**
- * Items in a box, one under the other: blocks on a page, pieces in a display
- * and in a cell. It has a head with its title only when title() is written.
+ * Items in a box: blocks on a page, pieces in a display and in a cell. It
+ * has a head with its title only when title() is written. It is the same
+ * section in every place: columns in a box, where a grid is columns with
+ * no box.
  *
- * horizontalAlignment() places each item across its body and sets the
- * alignment of its text, as a grid of one column does: at the center or at
- * the right an item is as wide as what it holds, in a flush() section too,
- * and never wider than the body; at the left, or with none written, it
- * fills the body. An item that says its own stands at that side.
+ * Its body is a grid of CSS of as many columns as columns() says, on every
+ * screen or from a screen, and of one column when it says none: its items
+ * one under the other. Each item says how many columns it takes with
+ * span(), the whole row with spanFull(), and where it begins with start().
+ *
+ * horizontalAlignment() places each item across its cell and sets the
+ * alignment of its text, as a grid does: at the center or at the right an
+ * item is as wide as what it holds, in a flush() section too, and never
+ * wider than its cell; at the left, or with none written, it fills its
+ * cell. An item that says its own stands at that side.
+ * verticalAlignment() places what it holds in the height the section has
+ * left and, where two items share a row, each in the height of its row.
  */
 final readonly class SectionBlock extends Block implements Piece
 {
     use AlignsInHeight;
     use ComesWithPage;
+    use HasColumns;
     use HasGap;
     use HasTitle;
     use StylesText;
 
     /** @var ByScreen<VerticalAlignment> where what it holds stands in the height it has left */
     public ByScreen $verticalAlignment;
+
+    /** @var ByScreen<?int> the columns of its body on every screen and from each screen written; null on every screen is one */
+    public ByScreen $columns;
 
     /** @var ByScreen<?Size> the space between what it holds; null is its own */
     public ByScreen $gap;
@@ -79,6 +88,9 @@ final readonly class SectionBlock extends Block implements Piece
         /** @var ByScreen<VerticalAlignment> $alignment */
         $alignment = new ByScreen(VerticalAlignment::Top);
         $this->verticalAlignment = $alignment;
+        /** @var ByScreen<?int> $columns */
+        $columns = new ByScreen(null);
+        $this->columns = $columns;
         /** @var ByScreen<?Size> $gap */
         $gap = new ByScreen(null);
         $this->gap = $gap;
@@ -100,25 +112,12 @@ final readonly class SectionBlock extends Block implements Piece
      * The blocks fill the body of the section from edge to edge: no padding
      * around them, and no frame and no corners of their own. With more than
      * one block, a line parts them. For blocks that have a frame of their
-     * own, a table and a display. Inside a display, where a section holds
-     * pieces and they have no frame, it is refused.
+     * own, such as a table. Inside a display, where a section holds pieces
+     * and they have no frame, it is refused.
      */
     public function flush(): self
     {
         return clone ($this, ['isFlush' => true]);
-    }
-
-    /**
-     * What the view of the blocks receives for the section.
-     *
-     * @internal
-     *
-     * @param  list<mixed>  $drawn  what each item draws, in the order of the items
-     */
-    public function viewData(array $drawn): SectionViewData
-    {
-        /** @var list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable> $drawn */
-        return new SectionViewData($this->title?->viewData(), $drawn, $this->isFlush, StyleClasses::verticalAlignment($this->verticalAlignment), trim(StyleClasses::gap($this->gap).' '.$this->textClasses()));
     }
 
     /**
@@ -127,9 +126,17 @@ final readonly class SectionBlock extends Block implements Piece
      */
     public function draw(): string
     {
+        $layout = new PageLayout;
+        // Refused here as on a page: columns under 1, an item wider than the section ever is.
+        $layout->checkColumns($this->columns, $this->items, 'A cell', 'piece', 'section');
+
         $drawn = [];
 
         foreach ($this->items as $position => $item) {
+            if ($item instanceof GridBlock) {
+                throw GridBlock::notOfACell();
+            }
+
             if (! $item instanceof Piece) {
                 throw new LogicException("A section of a cell has, at position {$position}, ".Answered::describe($item).', which is not a piece. In a cell, a section holds pieces only: write $cell->text(...) for a text.');
             }
@@ -140,6 +147,6 @@ final readonly class SectionBlock extends Block implements Piece
         /** @var view-string $view */
         $view = 'trama::page.blocks';
 
-        return view($view, ['blocks' => [$this->viewData($drawn)]])->render();
+        return view($view, ['blocks' => [$layout->drawnSection($this, $drawn)]])->render();
     }
 }

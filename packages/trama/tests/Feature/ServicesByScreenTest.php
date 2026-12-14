@@ -52,7 +52,7 @@ it('hides a label and places it below from a screen', function (): void {
 
     $html = $display->text('12')->label('Open', fn (LabelStyle $label) => $label->hide(from: Screen::Medium)->below(from: Screen::Large)->color(Color::Primary, from: Screen::Small))->draw();
 
-    expect($html)->toMatch('#<div class="trama-display-value trama-large-label-below">\s*<dt class="trama-display-label trama-small-display-color-primary trama-medium-hidden">Open</dt>#');
+    expect($html)->toMatch('#<dl class="trama-display-value trama-large-label-below">\s*<dt class="trama-display-label trama-small-display-color-primary trama-medium-hidden">Open</dt>#');
 });
 
 it('sizes an icon on the scale of the panel, by screen, and its style the same way', function (): void {
@@ -93,7 +93,7 @@ it('gives a grid, a section and a display the gap of every container, and a grid
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
     expect(classesOf($html, 'trama-grid')[0])->toBe('trama-grid trama-grid-medium trama-large-vertical-align-stretch trama-gap-large')
-        ->and(classesOf($html, 'trama-section-content'))->toBe(['fi-section-content trama-section-content trama-gap-small'])
+        ->and(classesOf($html, 'trama-section-content'))->toBe(['fi-section-content trama-section-content trama-grid trama-gap-small'])
         ->and(classesOf($html, 'trama-display-content'))->toBe(['trama-display-content trama-medium-gap-extra-large']);
 });
 
@@ -109,9 +109,9 @@ it('wraps and colours the cells of a column from a screen, and draws a badge col
         ->toMatch('#<span class="trama-badge trama-badge-success trama-piece-badge" title="Open"><svg[^>]*trama-badge-icon[^>]*>.*?</svg>Open</span>#s');
 });
 
-it('refuses in a cell a grid that makes no sense, as on a page', function (): void {
+it('refuses in a cell a section whose columns make no sense, as on a page', function (): void {
     $column = new ColumnFactory;
 
-    expect(fn () => aTableOf([$column->raw('name', fn (CellFactory $cell): array => [$cell->grid([$cell->text('A')->span(4)])->columns(2)])], [['id' => '1', 'name' => 'Ada']]))
-        ->toThrow('A cell has a piece of a grid that takes 4 columns, and the grid has at most 2.');
+    expect(fn () => aTableOf([$column->raw('name', fn (CellFactory $cell): array => [$cell->section([$cell->text('A')->span(4)])->columns(2)])], [['id' => '1', 'name' => 'Ada']]))
+        ->toThrow('A cell has a piece of a section that takes 4 columns, and the section has at most 2.');
 });

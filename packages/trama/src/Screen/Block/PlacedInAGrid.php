@@ -7,8 +7,9 @@ namespace Trama\Screen\Block;
 use Trama\Screen\Screen;
 
 /**
- * What an item of a grid says of its place: a block of a page, a value or a
- * piece of a display. Outside a grid it changes nothing.
+ * What an item of a grid, or of a section, which has columns as a grid has,
+ * says of its place: a block or a piece of a page, a piece of a display.
+ * Outside a grid and a section it changes nothing.
  */
 trait PlacedInAGrid
 {
@@ -16,7 +17,7 @@ trait PlacedInAGrid
     public readonly Placement $placement;
 
     /**
-     * How many columns the item takes in its grid, on every screen with no
+     * How many columns the item takes in its grid or section, on every screen with no
      * screen (col-span-n), or from that screen up (md:col-span-n). Written
      * several times, the widest screen that applies wins. Without it, an item
      * takes one column. Wider than its grid on a screen, the grid gains a
@@ -27,7 +28,7 @@ trait PlacedInAGrid
         return clone ($this, ['placement' => $this->placement()->withSpan($columns, $from)]);
     }
 
-    /** The item takes the whole row of its grid, on every screen. */
+    /** The item takes the whole row of its grid or section, on every screen. */
     public function spanFull(): static
     {
         return clone ($this, ['placement' => $this->placement()->full()]);

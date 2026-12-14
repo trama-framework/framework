@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Trama\Record\Recording;
+use Trama\Screen\Page\PageLayout;
+use Trama\Screen\Page\PieceRenderer;
 use Trama\Tests\TestCase;
 
 pest()->extend(TestCase::class)->in('Feature', 'Browser', 'Bench');
@@ -13,6 +15,24 @@ pest()->extend(TestCase::class)->in('Feature', 'Browser', 'Bench');
 function aRecording(): Recording
 {
     return new Recording('4bf92f3577b34da6a3ce929d0e0e4736', 'GET', '/somewhere', null, null, null, app(LoggerInterface::class));
+}
+
+/**
+ * Pieces of a page and the organisers that place them, a grid, a section, a
+ * row and a stack, drawn as a page draws them, with no request around them.
+ *
+ * @param  list<mixed>  $blocks  built with the block factory; no table and no display
+ */
+function drawnOnAPage(array $blocks): string
+{
+    $place = static function (array $items) use (&$place): array {
+        return array_map(static fn (mixed $item): mixed => app(PageLayout::class)->organiser($item, $place) ?? app(PieceRenderer::class)->render($item), $items);
+    };
+
+    /** @var view-string $view */
+    $view = 'trama::page.blocks';
+
+    return view($view, ['blocks' => $place($blocks)])->render();
 }
 
 /**

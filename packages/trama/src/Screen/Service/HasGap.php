@@ -17,7 +17,7 @@ trait HasGap
      * The space between its items, on the scale of the panel, from that
      * screen up, or on every screen with no screen; written several times,
      * the widest screen that applies wins. By default, the space its place
-     * keeps between what it holds: the blocks of a page, the values of a
+     * keeps between what it holds: the blocks of a page, the pieces of a
      * display, the pieces of a cell.
      */
     public function gap(Size $gap, ?Screen $from = null): static

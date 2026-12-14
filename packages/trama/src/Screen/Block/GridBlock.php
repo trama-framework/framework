@@ -4,16 +4,12 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
-use Illuminate\Support\HtmlString;
 use LogicException;
-use Trama\Answered;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Color;
 use Trama\Screen\HorizontalAlignment;
-use Trama\Screen\Page\PageLayout;
-use Trama\Screen\Piece\Piece;
-use Trama\Screen\Screen;
 use Trama\Screen\Service\AlignsInHeight;
+use Trama\Screen\Service\HasColumns;
 use Trama\Screen\Service\HasGap;
 use Trama\Screen\Service\StylesText;
 use Trama\Screen\Size;
@@ -21,18 +17,21 @@ use Trama\Screen\VerticalAlignment;
 use Trama\Screen\Weight;
 
 /**
- * Items laid out in a grid: blocks of a page, values and pieces of a
- * display, pieces of a cell. It behaves as a grid of CSS does: columns(n) on
+ * Items laid out in a grid, with no box around them: blocks and pieces of a
+ * page. It is of a page only. A display has none: there, a section gives
+ * the columns. A cell of a table has none: there, a row and a stack
+ * arrange. It behaves as a grid of CSS does: columns(n) on
  * every screen, as grid-cols-n, and columns(n, from: Screen::Medium) from
  * that screen up, as md:grid-cols-n; each item says how many columns it
  * takes and where it begins the same way. Under the smallest screen written,
  * a grid with no columns on every screen is one column, its items in the
  * written order.
  */
-final readonly class GridBlock extends Block implements Piece
+final readonly class GridBlock extends Block
 {
     use AlignsInHeight;
     use ComesWithPage;
+    use HasColumns;
     use HasGap;
     use StylesText;
 
@@ -58,9 +57,9 @@ final readonly class GridBlock extends Block implements Piece
     public ByScreen $weight;
 
     /**
-     * @internal A project builds a grid with the factory of its place: $block->grid(), $display->grid() or $cell->grid().
+     * @internal A project builds a grid with the block factory: $block->grid().
      *
-     * @param  list<mixed>  $items  blocks on a page, values and pieces inside a display, pieces in a cell
+     * @param  list<mixed>  $items  blocks and pieces of a page
      * @param  bool  $comesWithPage  whether everything inside is ready with the page
      */
     public function __construct(
@@ -91,41 +90,12 @@ final readonly class GridBlock extends Block implements Piece
     }
 
     /**
-     * How many columns the grid has on every screen with no screen
-     * (grid-cols-n), or from that screen up (md:grid-cols-n). Written several
-     * times, the widest screen that applies wins. Without it, a grid has one
-     * column, as a grid of CSS with no template.
+     * A grid was written in a cell of a table, which has none.
+     *
+     * @internal
      */
-    public function columns(int $columns, ?Screen $from = null): self
+    public static function notOfACell(): LogicException
     {
-        return clone ($this, ['columns' => $this->columns->at($columns, $from)]);
-    }
-
-    /**
-     * The grid in a cell, where it holds pieces only, drawn as a page draws
-     * a grid.
-     */
-    public function draw(): string
-    {
-        $layout = new PageLayout;
-        // Refused here as on a page: columns under 1, an item wider than the grid ever is.
-        $layout->checkGrid($this, 'A cell', 'piece');
-
-        $contents = [];
-
-        foreach ($this->items as $position => $item) {
-            if (! $item instanceof Piece) {
-                $kind = Answered::describe($item);
-
-                throw new LogicException("A grid of a cell has, at position {$position}, {$kind}, which is not a piece. In a cell, a grid holds pieces only: write \$cell->text(...) for a text.");
-            }
-
-            $contents[] = new HtmlString($item->draw());
-        }
-
-        /** @var view-string $view */
-        $view = 'trama::page.blocks';
-
-        return view($view, ['blocks' => [$layout->drawnGrid($this, $contents)]])->render();
+        return new LogicException('A cell of a table has a grid. A cell has no grid: a grid is of a page only. For items side by side, write $cell->row([...]); one under the other, $cell->stack([...]).');
     }
 }

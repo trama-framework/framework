@@ -12,7 +12,6 @@ use Trama\Screen\Size;
 use Trama\Screen\VerticalAlignment;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
-use Trama\Tests\Fixtures\Layout\GridCellTable;
 use Trama\Tests\Fixtures\Layout\LayoutPanel;
 use Trama\Tests\Fixtures\Pages\CustomerTable;
 
@@ -34,23 +33,28 @@ beforeEach(function (): void {
 });
 
 /**
- * Every grid of the page, in the order of the document: its box, its
- * alignments as computed, the left and right edge of each of its column
+ * Every grid of the page, and every body of a section, which is a grid, in
+ * the order of the document: the room of its items, its alignments as
+ * computed, the left and right edge of each of its column
  * tracks, and each item with its box, its picture and each line of its text.
  *
- * @return list<array{left: float, right: float, width: float, justifyItems: string, textAlign: string, tracks: list<array{0: float, 1: float}>, items: list<array{left: float, right: float, top: float, bottom: float, width: float, picture: ?array{0: float, 1: float}, lines: list<array{0: float, 1: float}>}>}>
+ * @return list<array{box: array{0: float, 1: float}, left: float, right: float, width: float, justifyItems: string, textAlign: string, tracks: list<array{0: float, 1: float}>, items: list<array{left: float, right: float, top: float, bottom: float, width: float, picture: ?array{0: float, 1: float}, lines: list<array{0: float, 1: float}>}>}>
  */
 function gridsAcross(mixed $page, string $within = 'body'): array
 {
     return (array) $page->script(<<<JS
         [...document.querySelector('{$within}').querySelectorAll('.trama-grid')].map((grid) => {
             const style = getComputedStyle(grid)
-            const box = grid.getBoundingClientRect()
+            const outer = grid.getBoundingClientRect()
+            // The room of the items: the body of a section keeps a padding around them, a grid none.
+            const box = { left: outer.left + parseFloat(style.paddingLeft), right: outer.right - parseFloat(style.paddingRight) }
+            box.width = box.right - box.left
             const gap = parseFloat(style.columnGap) || 0
             let at = box.left
             const tracks = style.gridTemplateColumns.split(' ').map((width) => { const track = [at, at + parseFloat(width)]; at += parseFloat(width) + gap; return track })
 
             return {
+                box: [outer.left, outer.right],
                 left: box.left,
                 right: box.right,
                 width: box.width,
@@ -137,9 +141,9 @@ it('places an item that spans columns, takes the whole row or begins at a column
     $picture = static fn (DisplayFactory $display) => $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small);
 
     $page = aDisplayOfGrids(static fn (DisplayFactory $display): array => [
-        $display->grid([$picture($display)->spanFull(), $display->text('Acme'), $display->text('Loom')])->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
-        $display->grid([$picture($display)->span(2), $display->text('Acme')])->columns(3)->horizontalAlignment(HorizontalAlignment::Right),
-        $display->grid([$display->text('Acme'), $picture($display)->start(3)])->columns(3)->horizontalAlignment(HorizontalAlignment::Center),
+        $display->section([$picture($display)->spanFull(), $display->text('Acme'), $display->text('Loom')])->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
+        $display->section([$picture($display)->span(2), $display->text('Acme')])->columns(3)->horizontalAlignment(HorizontalAlignment::Right),
+        $display->section([$display->text('Acme'), $picture($display)->start(3)])->columns(3)->horizontalAlignment(HorizontalAlignment::Center),
     ]);
     until($page, 'document.querySelectorAll(".trama-grid").length === 3 && '.picturesLoaded(), 'the three grids and their pictures');
 
@@ -163,10 +167,10 @@ it('places an item that spans columns, takes the whole row or begins at a column
 });
 
 it('passes to a grid inside an aligned grid or an aligned stack the alignment of its text, and not the placing of its items', function (): void {
-    $inner = static fn (DisplayFactory $display) => $display->grid([$display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small), $display->text('Acme Loom and Shuttle Company')])->columns(2);
+    $inner = static fn (DisplayFactory $display) => $display->section([$display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small), $display->text('Acme Loom and Shuttle Company')])->columns(2);
 
     $page = aDisplayOfGrids(static fn (DisplayFactory $display): array => [
-        $display->grid([$inner($display), $display->text('Acme')])->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
+        $display->section([$inner($display), $display->text('Acme')])->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
         $display->stack([$inner($display)])->horizontalAlignment(HorizontalAlignment::Center),
     ]);
     until($page, 'document.querySelectorAll(".trama-grid").length === 3 && '.picturesLoaded(), 'the three grids and their pictures');
@@ -196,11 +200,11 @@ it('places the items of a grid by the widest screen written that applies, a Left
     $pair = static fn (DisplayFactory $display): array => [$display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small), $display->text('Acme')];
 
     $page = aDisplayOfGrids(static fn (DisplayFactory $display): array => [
-        $display->grid($pair($display))->columns(2)
+        $display->section($pair($display))->columns(2)
             ->horizontalAlignment(HorizontalAlignment::Right)
             ->horizontalAlignment(HorizontalAlignment::Center, from: Screen::Small)
             ->horizontalAlignment(HorizontalAlignment::Left, from: Screen::Large),
-        ...array_map(static fn (Screen $screen) => $display->grid($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Center, from: $screen), Screen::cases()),
+        ...array_map(static fn (Screen $screen) => $display->section($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Center, from: $screen), Screen::cases()),
     ], $width);
     until($page, 'document.querySelectorAll(".trama-grid").length === 5 && '.picturesLoaded(), 'the five grids and their pictures');
 
@@ -232,7 +236,7 @@ it('places the items of a grid by the widest screen written that applies, a Left
 
 it('keeps in an aligned grid that stretches the height of the tallest item, and each item where its alignment places it', function (): void {
     $page = aDisplayOfGrids(static fn (DisplayFactory $display): array => [
-        $display->grid([
+        $display->section([
             $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small),
             $display->stack([$display->text('Acme'), $display->text('Loom'), $display->text('Shuttle')]),
         ])->columns(2)->horizontalAlignment(HorizontalAlignment::Center)->verticalAlignment(VerticalAlignment::Stretch),
@@ -258,8 +262,8 @@ it('places one item alone, many items over several rows and a missing text, each
     $picture = static fn (DisplayFactory $display) => $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small);
 
     $page = aDisplayOfGrids(static fn (DisplayFactory $display): array => [
-        $display->grid([$picture($display)])->horizontalAlignment(HorizontalAlignment::Center),
-        $display->grid([$picture($display), $display->text('Acme'), $display->text(null), $picture($display), $display->text('')])->columns(2)->horizontalAlignment(HorizontalAlignment::Right),
+        $display->section([$picture($display)])->horizontalAlignment(HorizontalAlignment::Center),
+        $display->section([$picture($display), $display->text('Acme'), $display->text(null), $picture($display), $display->text('')])->columns(2)->horizontalAlignment(HorizontalAlignment::Right),
     ]);
     until($page, 'document.querySelectorAll(".trama-grid").length === 2 && '.picturesLoaded(), 'the two grids and their pictures');
 
@@ -287,7 +291,7 @@ it('places one item alone, many items over several rows and a missing text, each
 
 it('keeps a long text of an aligned grid inside its cell, each of its lines where the alignment says', function (HorizontalAlignment $alignment): void {
     $page = aDisplayOfGrids(static fn (DisplayFactory $display): array => [
-        $display->grid([
+        $display->section([
             $display->text('The shuttle jams on a long thread when the loom runs for hours, and the weaver stops it by hand, cuts the thread, ties it again and starts the loom once more, which takes most of a morning'),
             $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small),
         ])->columns(2)->horizontalAlignment($alignment),
@@ -319,7 +323,7 @@ it('keeps a long text of an aligned grid inside its cell, each of its lines wher
 
 it('never begins an item of an aligned grid before the left edge of its cell, where nothing scrolls to it: a word longer than the cell too', function (HorizontalAlignment $alignment): void {
     $page = aDisplayOfGrids(static fn (DisplayFactory $display): array => [
-        $display->grid([
+        $display->section([
             $display->text(str_repeat('AcmeLoomAndShuttle', 12)),
             $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small),
         ])->columns(2)->horizontalAlignment($alignment),
@@ -345,7 +349,8 @@ it('places the blocks of a page in an aligned grid, a table and a section as wid
     ]);
 
     $page = openTheLayout('/layout/any', $width);
-    until($page, 'document.querySelectorAll(".trama-grid").length === 2 && document.querySelectorAll(".fi-ta-row").length > 0 && document.querySelector(".trama-skeleton") === null && document.querySelector(".trama-display")?.innerText.includes("Ada Lovelace") === true && '.picturesLoaded(), 'the two grids, the table and the display loaded');
+    // The two grids, and the body of the section, which is a grid too.
+    until($page, 'document.querySelectorAll(".trama-grid").length === 3 && document.querySelectorAll(".fi-ta-row").length > 0 && document.querySelector(".trama-skeleton") === null && document.querySelector(".trama-display")?.innerText.includes("Ada Lovelace") === true && '.picturesLoaded(), 'the two grids, the table and the display loaded');
 
     [$pieces, $blocks] = gridsAcross($page);
 
@@ -372,36 +377,3 @@ it('places the blocks of a page in an aligned grid, a table and a section as wid
 
     $page->assertNoJavaScriptErrors();
 })->with(['a wide screen' => [1280], 'a phone' => [390]]);
-
-it('places the items of a grid in a cell of a table by its horizontal alignment, a picture too', function (string $scheme): void {
-    config()->set('layout-blocks', static fn ($block): array => [$block->table(GridCellTable::class)]);
-
-    $page = visit('/layout/any', ['colorScheme' => $scheme])
-        ->resize(1280, 900)
-        ->assertPathIs('/layout/login')
-        ->fill('email', 'ana@example.com')
-        ->fill('password', 'trama-demo')
-        ->click('button[type=submit]')
-        ->assertPathIs('/layout/any');
-    until($page, 'document.querySelectorAll(".fi-ta-row .trama-grid").length >= 3 && '.picturesLoaded(), 'the rows of the table and their pictures');
-
-    [$center, $right, $none] = gridsAcross($page, '.fi-ta-row');
-
-    foreach ([$center, $right, $none] as $grid) {
-        // One column, as wide as the text under the picture, which is wider than the picture.
-        expect($grid['tracks'])->toHaveCount(1)
-            ->and($grid['items'])->toHaveCount(2)
-            ->and($grid['width'])->toBeGreaterThan($grid['items'][0]['picture'][1] - $grid['items'][0]['picture'][0] + 40);
-    }
-
-    expect(inTheMiddleOf($center['items'][0]['picture'], [$center['left'], $center['right']]))->toBeTrue()
-        ->and($center['items'][0]['width'])->toBeLessThan($center['width'] - 20)
-        ->and($center['textAlign'])->toBe('center')
-        ->and(atTheRightOf($right['items'][0]['picture'], [$right['left'], $right['right']]))->toBeTrue()
-        ->and($right['items'][0]['width'])->toBeLessThan($right['width'] - 20)
-        ->and($right['textAlign'])->toBeIn(['end', 'right'])
-        ->and(atTheLeftOf($none['items'][0]['picture'], [$none['left'], $none['right']]))->toBeTrue()
-        ->and(abs($none['items'][0]['width'] - $none['width']))->toBeLessThan(1);
-
-    $page->assertNoJavaScriptErrors();
-})->with(['light', 'dark']);

@@ -31,56 +31,87 @@ final class DisplayStory extends Story
 
     public function description(): string
     {
-        return 'The pieces of one record, each with its label above it, or below it with label(\'...\', fn (LabelStyle $label) => $label->below()), for a number that reads first. A text is what the project already wrote; its size, its weight and the meaning of its colour can be said. The pieces may be laid out in grids, rows, stacks and sections; a display with a section draws no frame of its own, its sections are its cards. On a narrow screen everything stacks, in the written order.';
+        return 'The pieces of one record. A display only brings its record: it draws no frame and arranges nothing, and what it holds stands one under the other. A section gives the box, with a title when it wants, and the columns: columns() says how many, on every screen or from a screen, and each item how many it takes with span(). A row puts its items side by side and a stack one under the other, with no box, straight in the display or inside a section. A display has no grid. A piece has its label above it, or below it with label(\'...\', fn (LabelStyle $label) => $label->below()), for a number that reads first. A text is what the project already wrote; its size, its weight and the meaning of its colour can be said.';
     }
 
     public function cases(): array
     {
         return [
-            StoryCase::display('Each size', fn () => [
-                $this->display->text('1,204')->size(Size::Small)->label('Small'),
-                $this->display->text('1,204')->label('Medium, the default'),
-                $this->display->text('1,204')->size(Size::Large)->label('Large'),
-                $this->display->text('1,204')->size(Size::ExtraLarge)->label('Extra large'),
+            StoryCase::display('With no section: no frame, and its pieces one under the other', fn () => [
+                $this->display->text('Ada Lovelace')->size(Size::Large)->weight(Weight::Bold)->label('Signed in as'),
+                $this->display->text('ada')->color(Color::Muted)->label('Login'),
+                $this->display->text('1,204')->label('Followers'),
             ]),
-            StoryCase::display('Each weight', fn () => [
-                $this->display->text('Acme Loom')->label('Normal, the default'),
-                $this->display->text('Acme Loom')->weight(Weight::Medium)->label('Medium'),
-                $this->display->text('Acme Loom')->weight(Weight::Bold)->label('Bold'),
+            StoryCase::display('In a section: the section is the box, its pieces one under the other', fn () => [
+                $this->display->section([
+                    $this->display->text('Ada Lovelace')->size(Size::Large)->weight(Weight::Bold)->label('Signed in as'),
+                    $this->display->text('ada')->color(Color::Muted)->label('Login'),
+                ])->title('Account'),
             ]),
-            StoryCase::display('Each colour', fn () => [
-                $this->display->text('Active')->label('Default'),
-                $this->display->text('Archived')->color(Color::Muted)->label('Muted'),
-                $this->display->text('Team plan')->color(Color::Primary)->label('Primary'),
-                $this->display->text('Paid')->color(Color::Success)->label('Success'),
-                $this->display->text('Due in 3 days')->color(Color::Warning)->label('Warning'),
-                $this->display->text('Overdue')->color(Color::Danger)->label('Danger'),
-                $this->display->text('In review')->color(Color::Info)->label('Info'),
-            ]),
-            StoryCase::display('Texts in a grid: a name with twice the room of the login', fn () => [
-                $this->display->grid([
+            StoryCase::display('A section with columns: a name with twice the room of the login, from Screen::Medium, and a text straight in the display under it', fn () => [
+                $this->display->section([
                     $this->display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)->span(2, from: Screen::Medium)->label('Signed in as'),
                     $this->display->text('ada')->color(Color::Muted)->label('Login'),
                 ])->columns(3, from: Screen::Medium),
                 $this->display->text('1,204')->size(Size::ExtraLarge)->label('Followers'),
             ]),
-            StoryCase::display('Texts in sections, side by side: the sections are the cards', fn () => [
-                $this->display->grid([
-                    $this->display->section([
-                        $this->display->grid([
-                            $this->display->text('Ada Lovelace')->size(Size::Large)->weight(Weight::Bold)->span(2, from: Screen::Small)->label('Signed in as'),
-                            $this->display->text('ada')->color(Color::Muted)->label('Login'),
-                        ])->columns(3, from: Screen::Small),
-                    ])->title('Account')->span(2, from: Screen::Medium),
-                    $this->display->section([
-                        $this->display->text('12')->size(Size::ExtraLarge)->label('Public repositories'),
-                        $this->display->text('1,204')->size(Size::ExtraLarge)->label('Followers'),
-                        $this->display->text('38')->size(Size::ExtraLarge)->label('Following'),
-                    ])->title('Numbers')->span(3, from: Screen::Medium),
-                ])->columns(5, from: Screen::Medium),
+            StoryCase::display('Two sections, one under the other: each is a box, with its own columns', fn () => [
+                $this->display->section([
+                    $this->display->text('Ada Lovelace')->size(Size::Large)->weight(Weight::Bold)->span(2, from: Screen::Small)->label('Signed in as'),
+                    $this->display->text('ada')->color(Color::Muted)->label('Login'),
+                ])->columns(3, from: Screen::Small)->title('Account'),
+                $this->display->section([
+                    $this->display->text('12')->size(Size::ExtraLarge)->label('Public repositories'),
+                    $this->display->text('1,204')->size(Size::ExtraLarge)->label('Followers'),
+                    $this->display->text('38')->size(Size::ExtraLarge)->label('Following'),
+                ])->columns(3, from: Screen::Small)->title('Numbers'),
+            ]),
+            StoryCase::display('A row and a stack straight in a display, with no box, and a section that holds a row that wraps', fn () => [
+                $this->display->row([
+                    $this->display->avatar(null, 'Ada Lovelace')->size(Size::Large),
+                    $this->display->stack([
+                        $this->display->text('Ada Lovelace')->size(Size::Large)->weight(Weight::Bold),
+                        $this->display->text('ada@acme.example')->color(Color::Muted),
+                    ])->gap(Size::Small),
+                ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Medium),
+                $this->display->section([
+                    $this->display->text('#1042')->label('Number'),
+                    $this->display->text('€ 1,204.00')->label('Total'),
+                    $this->display->text('12 Loom Street, Lisbon')->span(2, from: Screen::Medium)->label('Address'),
+                    $this->display->row([
+                        $this->display->badge('Paid', Color::Success),
+                        $this->display->badge('Web', Color::Info),
+                    ])->wrap()->gap(Size::Small),
+                ])->columns(4, from: Screen::Medium)->title('Order'),
+            ]),
+            StoryCase::display('Each size', fn () => [
+                $this->display->section([
+                    $this->display->text('1,204')->size(Size::Small)->label('Small'),
+                    $this->display->text('1,204')->label('Medium, the default'),
+                    $this->display->text('1,204')->size(Size::Large)->label('Large'),
+                    $this->display->text('1,204')->size(Size::ExtraLarge)->label('Extra large'),
+                ])->columns(4, from: Screen::Medium),
+            ]),
+            StoryCase::display('Each weight', fn () => [
+                $this->display->section([
+                    $this->display->text('Acme Loom')->label('Normal, the default'),
+                    $this->display->text('Acme Loom')->weight(Weight::Medium)->label('Medium'),
+                    $this->display->text('Acme Loom')->weight(Weight::Bold)->label('Bold'),
+                ])->columns(3, from: Screen::Medium),
+            ]),
+            StoryCase::display('Each colour', fn () => [
+                $this->display->section([
+                    $this->display->text('Active')->label('Default'),
+                    $this->display->text('Archived')->color(Color::Muted)->label('Muted'),
+                    $this->display->text('Team plan')->color(Color::Primary)->label('Primary'),
+                    $this->display->text('Paid')->color(Color::Success)->label('Success'),
+                    $this->display->text('Due in 3 days')->color(Color::Warning)->label('Warning'),
+                    $this->display->text('Overdue')->color(Color::Danger)->label('Danger'),
+                    $this->display->text('In review')->color(Color::Info)->label('Info'),
+                ])->columns(4, from: Screen::Medium),
             ]),
             StoryCase::display('A long name in a row with its avatar: the name breaks beside the avatar, never under it, and the row places the avatar at the top, in the middle or at the bottom', fn () => [
-                $this->display->grid([
+                $this->display->section([
                     $this->display->row([$this->display->avatar(null, 'Ada Lovelace')->size(Size::Large), $this->display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)->label('At the top')])->gap(Size::Small),
                     $this->display->row([$this->display->avatar(null, 'Ada Lovelace')->size(Size::Large), $this->display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)->label('In the middle')])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Center),
                     $this->display->row([$this->display->avatar(null, 'Ada Lovelace')->size(Size::Large), $this->display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)->weight(Weight::Bold)->label('At the bottom')])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Bottom),
@@ -101,13 +132,15 @@ final class DisplayStory extends Story
                 ])->horizontalAlignment(HorizontalAlignment::Center),
             ]),
             StoryCase::display('A text that is missing', fn () => [
-                $this->display->text('Ada Lovelace')->weight(Weight::Bold)->label('Name'),
-                $this->display->text(null)->label('Phone'),
-                $this->display->text('')->label('Notes'),
-                $this->display->text('12')->size(Size::Large)->color(Color::Warning)->label('Open issues'),
+                $this->display->section([
+                    $this->display->text('Ada Lovelace')->weight(Weight::Bold)->label('Name'),
+                    $this->display->text(null)->label('Phone'),
+                    $this->display->text('')->label('Notes'),
+                    $this->display->text('12')->size(Size::Large)->color(Color::Warning)->label('Open issues'),
+                ])->columns(4, from: Screen::Medium),
             ]),
-            StoryCase::display('Numbers with their label under them, in a grid: a colour, the center, and one missing', fn () => [
-                $this->display->grid([
+            StoryCase::display('Numbers with their label under them, in a section with columns: a colour, the center, and one missing', fn () => [
+                $this->display->section([
                     $this->display->text('4')->size(Size::ExtraLarge)->label('Open pull requests', fn (LabelStyle $label) => $label->below()),
                     $this->display->text('2')->size(Size::ExtraLarge)->color(Color::Warning)->label('Reviews asked of me', fn (LabelStyle $label) => $label->below()),
                     $this->display->text('17')->size(Size::ExtraLarge)->label('Commits in 7 days', fn (LabelStyle $label) => $label->below()),
@@ -115,14 +148,16 @@ final class DisplayStory extends Story
                 ])->columns(4, from: Screen::Medium)->horizontalAlignment(HorizontalAlignment::Center),
             ]),
             StoryCase::display('A line across the texts: with no space of its own, and with spacing(Size::Medium)', fn () => [
-                $this->display->text('Ada Lovelace')->weight(Weight::Bold)->label('Name'),
-                $this->display->separator(),
-                $this->display->text('London')->label('City'),
-                $this->display->separator()->spacing(Size::Medium),
-                $this->display->text('+44 20 0000 0000')->label('Phone'),
+                $this->display->section([
+                    $this->display->text('Ada Lovelace')->weight(Weight::Bold)->label('Name'),
+                    $this->display->separator(),
+                    $this->display->text('London')->label('City'),
+                    $this->display->separator()->spacing(Size::Medium),
+                    $this->display->text('+44 20 0000 0000')->label('Phone'),
+                ]),
             ]),
             StoryCase::displaySkeleton('Numbers with their label under them, while they load', fn () => [
-                $this->display->grid([
+                $this->display->section([
                     $this->display->text(null)->size(Size::ExtraLarge)->label('Open pull requests', fn (LabelStyle $label) => $label->below()),
                     $this->display->text(null)->size(Size::ExtraLarge)->label('Reviews asked of me', fn (LabelStyle $label) => $label->below()),
                 ])->columns(2, from: Screen::Medium),

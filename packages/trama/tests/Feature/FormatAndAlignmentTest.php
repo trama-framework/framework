@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
@@ -137,11 +138,11 @@ it('places a text and its label at the left by default, or in the center or at t
 ]);
 
 it('aligns the text of the items of a grid, as text-align is inherited, and the label of a piece on its own', function (): void {
-    $display = new DisplayFactory;
+    $block = new BlockFactory;
 
-    $html = app(DisplayRenderer::class)->render([
-        $display->grid([$display->text('12')->label('Open', fn (LabelStyle $label) => $label->horizontalAlignment(HorizontalAlignment::Right, from: Screen::Medium))])->columns(1, from: Screen::Medium)->horizontalAlignment(HorizontalAlignment::Center),
-    ])->render();
+    $html = drawnOnAPage([
+        $block->grid([$block->text('12')->label('Open', fn (LabelStyle $label) => $label->horizontalAlignment(HorizontalAlignment::Right, from: Screen::Medium))])->columns(1, from: Screen::Medium)->horizontalAlignment(HorizontalAlignment::Center),
+    ]);
 
     expect(classesOf($html, 'trama-grid')[0])->toContain('trama-align-center')
         ->and($html)->toContain('<dt class="trama-display-label trama-medium-align-right">Open</dt>');

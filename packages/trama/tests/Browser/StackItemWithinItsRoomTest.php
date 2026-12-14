@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Trama\Screen\Block\BlockFactory;
+use Trama\Screen\Block\GridBlock;
+use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Gallery\GalleryPictures;
 use Trama\Screen\HorizontalAlignment;
@@ -189,6 +192,18 @@ function expectScrolledWithin(?array $scrolled, array $room): void
         ->and(abs($scrolled['back'][0] - $scrolled['before']['first'][0]))->toBeLessThan(0.5);
 }
 
+/**
+ * Columns as each place writes them: a grid on a page, and in a display,
+ * which has no grid, a section, which is the box too. The body of a section
+ * is a grid, and is measured as one.
+ *
+ * @param  list<mixed>  $items
+ */
+function columnsIn(mixed $factory, array $items): GridBlock|SectionBlock
+{
+    return $factory instanceof BlockFactory ? $factory->grid($items) : $factory->section($items);
+}
+
 /** A page of the layout, or a display on it, that holds what the function answers from the factory of that place. */
 function onAPageOrInADisplay(string $place, Closure $items, int $width): mixed
 {
@@ -352,6 +367,56 @@ it('draws a row and a stack in a cell of a table box by box as with the limit ta
 
     $page->assertNoJavaScriptErrors();
 })->with(['a stack', 'a row']);
+
+it('places the items of a stack in a cell of a table by its horizontal alignment, a picture too', function (string $scheme): void {
+    config()->set('layout-blocks', static fn ($block): array => [$block->table(ConfiguredCellTable::class)]);
+    config()->set('layout-cell', static function (CellFactory $cell, Customer $customer, string $column): array {
+        // A picture over a text wider than it.
+        $stack = $cell->stack([
+            $cell->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small),
+            $cell->text($customer->name.' of the Acme Loom and Shuttle Company'),
+        ]);
+
+        return [match ($column) {
+            'name' => $stack->horizontalAlignment(HorizontalAlignment::Center),
+            'email' => $stack->horizontalAlignment(HorizontalAlignment::Right),
+            default => $stack,
+        }];
+    });
+
+    $page = visit('/layout/any', ['colorScheme' => $scheme])
+        ->resize(1280, 900)
+        ->assertPathIs('/layout/login')
+        ->fill('email', 'ana@example.com')
+        ->fill('password', 'trama-demo')
+        ->click('button[type=submit]')
+        ->assertPathIs('/layout/any');
+    until($page, 'document.querySelectorAll(".fi-ta-row .trama-container").length >= 3 && '.contentLoaded(), 'the rows of the table and their pictures');
+
+    // The three stacks of the first row: the room of each, its picture, and how its text is aligned.
+    [$center, $right, $none] = (array) $page->script(<<<'JS'
+        [...document.querySelector('.fi-ta-row').querySelectorAll('.trama-container')].map((stack) => {
+            const box = stack.getBoundingClientRect()
+            const picture = stack.querySelector('img').getBoundingClientRect()
+
+            return { room: [box.left, box.right], picture: [picture.left, picture.right], textAlign: getComputedStyle(stack).textAlign }
+        })
+    JS);
+
+    foreach ([$center, $right] as $stack) {
+        // As wide as the text under the picture, which is wider than the picture.
+        expect($stack['room'][1] - $stack['room'][0])->toBeGreaterThan($stack['picture'][1] - $stack['picture'][0] + 40);
+    }
+
+    // With no alignment a stack places nothing: its text begins at the left.
+    expect(inTheMiddleOf($center['picture'], $center['room']))->toBeTrue()
+        ->and($center['textAlign'])->toBe('center')
+        ->and(atTheRightOf($right['picture'], $right['room']))->toBeTrue()
+        ->and($right['textAlign'])->toBeIn(['end', 'right'])
+        ->and($none['textAlign'])->toBeIn(['start', 'left']);
+
+    $page->assertNoJavaScriptErrors();
+})->with(['light', 'dark']);
 
 it('keeps a table too wide for its stack within the stack on a narrow phone, scrolling inside itself, its first column in sight and its last one reached by the scroll', function (?HorizontalAlignment $alignment): void {
     config()->set('layout-blocks', static function ($block) use ($alignment): array {

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Gallery\Stories;
 
-use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Gallery\GalleryCity;
 use Trama\Screen\Gallery\Story;
@@ -22,7 +21,6 @@ final class LoadingApartStory extends Story
     public function __construct(
         private ColumnFactory $column,
         private DisplayFactory $display,
-        private BlockFactory $block,
     ) {}
 
     public function title(): string
@@ -47,15 +45,14 @@ final class LoadingApartStory extends Story
                 $this->display->text($city?->name)->size(Size::Large)->weight(Weight::Bold)->label('City'),
                 $this->display->text($city?->id)->size(Size::Small)->label('Id'),
             ]),
-            StoryCase::displaySkeleton('A display with sections: its cards and their titles, laid out as they will be', fn (?GalleryCity $city) => [
-                $this->block->grid([
-                    $this->block->section([
-                        $this->display->text($city?->name)->size(Size::Large)->weight(Weight::Bold)->label('Name'),
-                    ])->title('City'),
-                    $this->block->section([
-                        $this->display->text($city?->id)->size(Size::Small)->label('Id'),
-                    ])->title('Record'),
-                ])->columns(2, from: Screen::Medium),
+            StoryCase::displaySkeleton('A display with sections: its boxes, their titles and their columns, laid out as they will be', fn (?GalleryCity $city) => [
+                $this->display->section([
+                    $this->display->text($city?->name)->size(Size::Large)->weight(Weight::Bold)->span(2, from: Screen::Medium)->label('Name'),
+                    $this->display->text($city?->id)->size(Size::Small)->label('Id'),
+                ])->columns(3, from: Screen::Medium)->title('City'),
+                $this->display->section([
+                    $this->display->text($city?->id)->size(Size::Small)->label('In an address'),
+                ])->title('Record'),
             ]),
         ];
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Screen;
@@ -55,7 +56,7 @@ it('draws an aligned section with the elements of one with no alignment, in the 
     $aligned = fromTheFirstSection(static fn ($block): array => [$section($block)->horizontalAlignment($alignment)]);
 
     expect($aligned)->not->toBe($plain)
-        ->and(str_replace('fi-section-content trama-section-content '.$class, 'fi-section-content trama-section-content', $aligned))->toBe($plain);
+        ->and(str_replace('fi-section-content trama-section-content trama-grid '.$class, 'fi-section-content trama-section-content trama-grid', $aligned))->toBe($plain);
 })->with([
     'at the left' => [HorizontalAlignment::Left, 'trama-align-left', false],
     'in the center' => [HorizontalAlignment::Center, 'trama-align-center', false],
@@ -76,14 +77,15 @@ it('writes a class on the body of a section for each screen it says an alignment
     ]);
 
     expect(classesOf($html, 'trama-section-content'))->toBe([
-        'fi-section-content trama-section-content trama-align-right trama-small-align-center trama-large-align-left',
-        'fi-section-content trama-section-content trama-medium-align-center',
+        'fi-section-content trama-section-content trama-grid trama-align-right trama-small-align-center trama-large-align-left',
+        'fi-section-content trama-section-content trama-grid trama-medium-align-center',
     ]);
 });
 
-it('adds nothing around an item that says its own alignment: its classes are on the piece, in a grid, a stack, a row and a section', function (): void {
+it('adds nothing around an item that says its own alignment: its classes are on the piece, in a grid of a page, a stack, a row and a section', function (): void {
     $items = static fn ($place, ?HorizontalAlignment $own): array => [
-        $place->grid([$own === null ? $place->text('In a grid') : $place->text('In a grid')->horizontalAlignment($own, from: Screen::Medium)])->horizontalAlignment(HorizontalAlignment::Center),
+        // A grid is of a page only.
+        ...($place instanceof BlockFactory ? [$place->grid([$own === null ? $place->text('In a grid') : $place->text('In a grid')->horizontalAlignment($own, from: Screen::Medium)])->horizontalAlignment(HorizontalAlignment::Center)] : []),
         $place->stack([$own === null ? $place->text('In a stack') : $place->text('In a stack')->horizontalAlignment($own)])->horizontalAlignment(HorizontalAlignment::Center),
         $place->row([$own === null ? $place->text('In a row') : $place->text('In a row')->horizontalAlignment($own)])->horizontalAlignment(HorizontalAlignment::Center),
         $place->section([$own === null ? $place->text('In a section') : $place->text('In a section')->horizontalAlignment($own)])->horizontalAlignment(HorizontalAlignment::Center),
@@ -99,6 +101,6 @@ it('adds nothing around an item that says its own alignment: its classes are on 
     // The piece becomes a box of its own with its alignment; every other element is as it was.
     $without = (string) preg_replace(['#<span class="trama-text-aligned trama-(?:medium-)?align-left">([^<]*)</span>#', '# class="trama-text-aligned trama-(?:medium-)?align-left"#'], ['$1', ''], $said);
 
-    expect(substr_count($said, 'trama-text-aligned'))->toBe(8)
+    expect(substr_count($said, 'trama-text-aligned'))->toBe(7)
         ->and($without)->toBe((string) preg_replace('# class=""#', '', $plain));
 });

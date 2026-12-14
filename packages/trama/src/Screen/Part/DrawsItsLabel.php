@@ -15,7 +15,7 @@ trait DrawsItsLabel
     /** The piece, with its label above it or below it when it has one. */
     public function draw(): string
     {
-        return $this->label === null ? $this->drawn() : LabelledView::draw([LabelledView::value($this->label, $this->labelledContent(), $this->labelledClasses())]);
+        return $this->label === null ? $this->drawn() : LabelledView::draw($this->label, $this->labelledContent(), $this->labelledClasses());
     }
 
     /**

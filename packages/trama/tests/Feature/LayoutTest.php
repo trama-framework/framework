@@ -112,8 +112,11 @@ it('writes a grid and its items as CSS writes them: with no screen on every scre
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect($html)->toContain('<div class="'.$gridClasses.'" style="'.$gridStyle.'">')
-        ->toContain('<div class="'.$itemClasses.'" style="'.$itemStyle.'">');
+    // What says nothing writes no style: the attribute is not there.
+    $style = static fn (string $written): string => $written === '' ? '' : ' style="'.$written.'"';
+
+    expect($html)->toContain('<div class="'.$gridClasses.'"'.$style($gridStyle).'>')
+        ->toContain('<div class="'.$itemClasses.'"'.$style($itemStyle).'>');
 })->with([
     // grid-cols-3, and a span of col-span-2.
     'columns and a span on every screen' => [

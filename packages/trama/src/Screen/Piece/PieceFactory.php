@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Piece;
 
-use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Color;
 use Trama\Screen\Icon\IconSet;
@@ -15,7 +14,8 @@ use Trama\Screen\Shape;
  * The pieces every place shares: a cell of a raw column, a display and a
  * page. Each place has a factory of its own that extends this one,
  * CellFactory, DisplayFactory and BlockFactory, and a piece written here is
- * in each of them. A project writes the factory of its place, never this one.
+ * in each of them. A grid is not here: it is of a page only, in BlockFactory.
+ * A project writes the factory of its place, never this one.
  */
 abstract readonly class PieceFactory
 {
@@ -97,28 +97,14 @@ abstract readonly class PieceFactory
     }
 
     /**
-     * A grid: its items in columns, in the order written, as a grid of CSS.
-     * ->columns(3) has three columns on every screen, ->columns(3, from:
-     * Screen::Medium) from that screen up; without columns(), one column,
-     * as a grid of CSS with no template. Each
-     * item says how many columns it takes with ->span() and where it begins
-     * with ->start(), on every screen or from a screen. horizontalAlignment()
-     * places each item in its cell and aligns their text; a text that says
-     * its own stands at that side of its cell. It holds blocks on a page,
-     * pieces in a display and in a cell.
-     *
-     * @param  list<mixed>  $items
-     */
-    public function grid(array $items): GridBlock
-    {
-        return new GridBlock($items);
-    }
-
-    /**
-     * A section: its items one under the other, in a box. It has a head only
-     * when title() is written. horizontalAlignment() places each item across
-     * its body and aligns their text, as a grid of one column does. It holds
-     * blocks on a page, pieces in a display and in a cell, and at least one.
+     * A section: its items in a box, one under the other, or in as many
+     * columns as ->columns(3) says, on every screen or from a screen, as a
+     * grid of CSS; each item says how many it takes with ->span(), the
+     * whole row with ->spanFull(), and where it begins with ->start(). It
+     * has a head only when title() is written. horizontalAlignment() places
+     * each item across its cell and aligns their text, as a grid does. It
+     * holds blocks on a page, pieces in a display and in a cell, and at
+     * least one.
      *
      * @param  list<mixed>  $items
      */
@@ -128,8 +114,8 @@ abstract readonly class PieceFactory
     }
 
     /**
-     * Items side by side, in the order written: pieces, grids, other
-     * containers, and on a page its blocks. From a screen, a row from that
+     * Items side by side, in the order written: pieces, sections, other
+     * containers, and on a page its blocks and its grids. From a screen, a row from that
      * screen up and a stack under it. horizontalAlignment() places the group
      * and aligns its text, which its items inherit; verticalAlignment()
      * aligns the items with one another; gap() is the space between them.
@@ -142,8 +128,8 @@ abstract readonly class PieceFactory
     }
 
     /**
-     * Items one under the other, with no box around them: pieces, grids,
-     * other containers, and on a page its blocks. In a grid that
+     * Items one under the other, with no box around them: pieces, sections,
+     * other containers, and on a page its blocks and its grids. In a grid that
      * stretches, verticalAlignment(VerticalAlignment::Stretch), the stack is as tall as the tallest of its row, and each
      * block in it shares that height. horizontalAlignment() places the
      * items and aligns their text, and a text that says its own stands at

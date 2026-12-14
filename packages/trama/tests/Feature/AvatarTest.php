@@ -83,7 +83,7 @@ it('draws an avatar in a row with its name, the name with its label, in each sha
         ['rounded', 'A', null],
         ['square', 'LM', 'https://pictures.example.com/team.png'],
     ])
-        ->and(withoutMarks($html))->toMatch('#<div class="trama-container trama-row">\s*<div class="trama-display-piece"><span class="trama-display-size-large"><span class="trama-avatar trama-avatar-circle" aria-hidden="true">.*?</span></span></div>\s*<dl class="trama-display-values">\s*<div class="trama-display-value">\s*<dt class="trama-display-label">Person</dt>\s*<dd class="trama-display-text">Ada Lovelace</dd>#s');
+        ->and(withoutMarks($html))->toMatch('#<div class="trama-container trama-row">\s*<div class="trama-display-piece"><span class="trama-display-size-large"><span class="trama-avatar trama-avatar-circle" aria-hidden="true">.*?</span></span></div>\s*<dl class="trama-display-value">\s*<dt class="trama-display-label">Person</dt>\s*<dd class="trama-display-text">Ada Lovelace</dd>#s');
 });
 
 it('draws no avatar in the skeleton of a display, and a grey bar for the text under its label', function (): void {

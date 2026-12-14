@@ -28,7 +28,7 @@ final readonly class PieceRenderer
         $drawn = $this->drawn($piece);
 
         // With its label, the piece is drawn as on a page, under the label every place draws.
-        return new HtmlString($label === null ? $drawn : LabelledView::draw([LabelledView::value($label, $drawn, '')]));
+        return new HtmlString($label === null ? $drawn : LabelledView::draw($label, $drawn, ''));
     }
 
     private function drawn(Piece|PieceBlock $piece): string

@@ -18,8 +18,8 @@ trait AlignsInHeight
      * Where what it holds stands in the height it has left, when it is
      * taller than what it holds: at the top, the default, in the middle, at
      * the bottom, or stretched, as tall as that height. A grid stretched
-     * gives each item the height of the tallest of its row. In a grid, and in a row,
-     * each item stands so in the height of its row. With no room left it
+     * gives each item the height of the tallest of its row. In a grid, in a
+     * section and in a row, each item stands so in the height of its row. With no room left it
      * shows no difference, and it is not refused: the same container may
      * stretch on a wide screen and stack on a phone. It is of this component
      * alone: what it holds does not inherit it. From that screen up, or on

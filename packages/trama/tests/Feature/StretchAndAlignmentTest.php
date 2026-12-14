@@ -68,7 +68,11 @@ it('does not pass stretch to the grids inside: each one chooses', function (): v
 
     $html = (string) $this->get('/layout/any')->assertOk()->getContent();
 
-    expect(classesOf($html, 'trama-grid'))->toBe(['trama-grid trama-grid-medium trama-vertical-align-stretch', 'trama-grid trama-grid-medium', 'trama-grid trama-grid-medium trama-vertical-align-stretch']);
+    // The grids alone: the body of a section is a grid too, and says nothing here.
+    $grids = array_values(array_filter(classesOf($html, 'trama-grid'), static fn (string $classes): bool => str_starts_with($classes, 'trama-grid')));
+
+    expect($grids)->toBe(['trama-grid trama-grid-medium trama-vertical-align-stretch', 'trama-grid trama-grid-medium', 'trama-grid trama-grid-medium trama-vertical-align-stretch'])
+        ->and(classesOf($html, 'trama-section-content'))->toBe(array_fill(0, 2, 'fi-section-content trama-section-content trama-grid'));
 });
 
 it('keeps stretch when the grid comes with its page, and comes with the page when it stretches', function (): void {
@@ -83,21 +87,40 @@ it('keeps stretch when the grid comes with its page, and comes with the page whe
         ->and(lazyBlocksOf($html))->toBe([]);
 });
 
-it('stretches a grid inside a display, in its skeleton as once it loaded', function (): void {
+it('stretches what a display holds when the display says so, in its skeleton as once it loaded, and a section gives the height it is given to its body', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
-        $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
-            $block->grid([
-                $block->section([$display->text($customer?->name)->label('Name')])->title('Customer'),
-                $block->section([$display->text($customer?->email)->label('Email'), $display->text($customer?->id)->label('Id')])->title('Contact'),
-            ])->columns(2, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch),
-        ])->record(CustomerSource::class, '1'),
+        $block->grid([
+            $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
+                $display->section([$display->text($customer?->name)->label('Name')])->title('Customer')->verticalAlignment(VerticalAlignment::Center),
+            ])->record(CustomerSource::class, '1')->verticalAlignment(VerticalAlignment::Stretch),
+            $block->table(CustomerTable::class),
+        ])->columns(2, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch),
     ]);
 
     $skeleton = (string) $this->get('/layout/any')->assertOk()->getContent();
     $loaded = (string) load(lazyBlocksOf($skeleton)[0])->json('components.0.effects.html');
 
-    expect($skeleton)->toContain('trama-skeleton', '<div class="trama-grid trama-grid-medium trama-vertical-align-stretch"')
-        ->and($loaded)->toContain('<div class="trama-grid trama-grid-medium trama-vertical-align-stretch"', 'Ada Lovelace');
+    foreach ([$skeleton, $loaded] as $html) {
+        expect(classesOf($html, 'trama-display')[0])->toEndWith('trama-vertical-align-stretch')
+            ->and(classesOf($html, 'fi-section'))->toBe(['fi-section fi-section-has-header trama-section trama-vertical-align-center']);
+    }
+
+    $built = (string) file_get_contents(dirname(__DIR__, 2).'/dist/panel.css');
+
+    // The display gives its height to what it holds, and a section the height it has to its body, wherever it stands.
+    expect($built)->toMatch('#\.trama-display\.trama-vertical-align-stretch\s*>\s*\.trama-display-content\s*\{[^}]*align-content:\s*stretch[^}]*align-items:\s*stretch#')
+        ->toMatch('#(?<![\w-])\.trama-section\s*>\s*\.fi-section-content-ctn\s*>\s*\.fi-section-content\s*\{\s*flex:\s*(?:1 1 )?auto#')
+        ->toMatch('#(?<![\w-])\.trama-section\s*>\s*\.fi-section-content-ctn\s*\{[^}]*flex:\s*(?:1 1 )?auto#');
+});
+
+it('places each item of a section with columns in the height of its row as its vertical alignment says, on every screen and from each screen', function (): void {
+    $built = (string) file_get_contents(dirname(__DIR__, 2).'/dist/panel.css');
+
+    foreach (['', ...array_map(static fn (Screen $screen): string => $screen->key().'-', Screen::cases())] as $screen) {
+        foreach (['top' => 'start', 'center' => 'center', 'bottom' => 'end', 'stretch' => 'stretch'] as $alignment => $place) {
+            expect($built)->toMatch('#\.trama-'.$screen.'vertical-align-'.$alignment.'\s*>\s*\.fi-section-content-ctn\s*>\s*\.trama-section-content[^{]*\{\s*align-content:\s*'.$place.';\s*align-items:\s*'.$place.';?\s*\}#');
+        }
+    }
 });
 
 it('places what a section of the page holds at the top by default, or where it says', function (?VerticalAlignment $alignment, string $class): void {

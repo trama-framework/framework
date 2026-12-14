@@ -92,8 +92,8 @@ it('shows on the dashboard, once each part is seen, the account, the repositorie
     // account, in a row that stretches; the repositories and the organisations, three to two; the commits and the pull
     // requests, half and half. Every section of the page holds its block flush.
     expect($html)->toMatch('#<div class="trama-grid trama-grid-medium trama-vertical-align-stretch" style="--trama-grid-medium: 3">.*?Login.*?<div class="trama-grid-item trama-span-medium" style="--trama-span-medium: 2">\s*<div class="trama-container trama-stack">.*?Open pull requests.*?Public repositories#s')
-        // The numbers of the account, three in a row from Screen::Small; the repositories and the organisations, three to two; the commits and the pull requests, half and half.
-        ->toContain('<div class="trama-grid trama-grid-small trama-align-center" style="--trama-grid-small: 3">', '--trama-grid-medium: 5', '--trama-span-medium: 3', '--trama-span-medium: 2', '<div class="trama-grid trama-grid-medium" style="--trama-grid-medium: 2">')
+        // The numbers of the account, in a section of three columns from Screen::Small; the repositories and the organisations, three to two; the commits and the pull requests, half and half.
+        ->toContain('<div class="fi-section-content trama-section-content trama-grid trama-grid-small trama-align-center" style="--trama-grid-small: 3">', '--trama-grid-medium: 5', '--trama-span-medium: 3', '--trama-span-medium: 2', '<div class="trama-grid trama-grid-medium" style="--trama-grid-medium: 2">')
         ->and(substr_count($html, 'trama-section-flush'))->toBe(4);
 });
 
@@ -144,14 +144,14 @@ it('draws each owner and each organisation with its avatar: rounded for an organ
 
     expect($html)->toContain('<span class="trama-avatar trama-avatar-rounded" aria-hidden="true"><span class="trama-avatar-initials">A</span><img src="https://avatars.example.com/u/7000"')
         ->toContain('<span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span><img src="https://avatars.example.com/u/9001"')
-        // The picture of the account, large, at the left of its name in a grid of three; its name over two columns, large and extra large from a large screen, aligned left; a line; its login and since when.
+        // The picture of the account, large, at the left of its name in a section of three columns; its name over two columns, large and extra large from a large screen, aligned left; a line; its login and since when.
         ->toMatch('#<div class="trama-display-piece"><img class="trama-picture trama-picture-large" src="https://avatars.example.com/u/9001" alt="Ana of Acme"[^>]*></div>.*?<div class="trama-grid-item trama-span-base" style="--trama-span-base: 2">\s*.*?<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-normal trama-text-aligned trama-align-left">Ana of Acme</span></div>.*?<hr class="trama-piece-separator trama-separator-space-medium">.*?Login#s')
         // Since when it is on GitHub, muted.
         ->and(valuesDrawn($html)['Since'])->toBe(['trama-display-color-muted', 'Mar 2025'])
-        // Every text of the account and of the activity in the center of its grid, which its texts inherit: three
-        // grids, in the skeleton and once loaded; the six numbers with their label under them.
+        // Every text of the account and of the activity in the center of its section, which its texts inherit: three
+        // sections, in the skeleton and once loaded; the six numbers with their label under them.
         ->and(substr_count($html, 'trama-align-center" style="--trama-grid-'))->toBe(6)
-        ->and(substr_count($html, '<div class="trama-display-value trama-label-below">'))->toBe(12);
+        ->and(substr_count($html, '<dl class="trama-display-value trama-label-below">'))->toBe(12);
 });
 
 it('loads the commits of the person in every repository, found by the search of GitHub, each with its repository', function (): void {

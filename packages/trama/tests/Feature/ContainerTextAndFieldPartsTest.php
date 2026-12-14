@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
+use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
@@ -49,7 +50,6 @@ it('gives a row, a stack, a grid and a section the colour, size and weight of th
         $display->stack([$display->text('Inherits')->label('A'), $display->text('Its own')->color(Color::Danger)->label('B')])
             ->color(Color::Muted)->size(Size::Large, from: Screen::Medium)->weight(Weight::Bold),
         $display->row([$display->text('C')])->color(Color::Primary)->wrap(from: Screen::Small),
-        $display->grid([$display->text('D')])->size(Size::Small),
         $display->section([$display->text('E')])->weight(Weight::Medium),
     ])->render();
 
@@ -58,8 +58,9 @@ it('gives a row, a stack, a grid and a section the colour, size and weight of th
         ->toMatch('#<dt class="trama-display-label">A</dt>\s*<dd class="trama-display-text">Inherits</dd>#')
         ->toMatch('#<dd class="trama-display-text trama-display-color-danger">Its own</dd>#')
         ->toContain('<div class="trama-container trama-row trama-display-color-primary trama-small-wrap">')
-        ->toContain('<div class="trama-grid trama-display-size-small"')
-        ->toContain('<div class="fi-section-content trama-section-content trama-display-weight-medium">');
+        ->toContain('<div class="fi-section-content trama-section-content trama-grid trama-display-weight-medium">')
+        // A grid is of a page.
+        ->and(drawnOnAPage([(new BlockFactory)->grid([(new BlockFactory)->text('D')])->size(Size::Small)]))->toContain('<div class="trama-grid trama-display-size-small">');
 });
 
 it('stretches through the vertical alignment of every component that has one, from a screen', function (): void {
@@ -78,10 +79,10 @@ it('stretches through the vertical alignment of every component that has one, fr
 });
 
 it('draws a grid with no columns as one column, as CSS: no class and no style of columns', function (): void {
-    $display = new DisplayFactory;
+    $block = new BlockFactory;
 
-    expect(app(DisplayRenderer::class)->render([$display->grid([$display->text('A'), $display->text('B')])])->render())
-        ->toContain('<div class="trama-grid" style="">');
+    expect(drawnOnAPage([$block->grid([$block->text('A'), $block->text('B')])]))
+        ->toContain('<div class="trama-grid">')->not->toContain('style=');
 });
 
 it('draws the affixes of a field as one part each, text or icon, with their colour and size, two calls for two', function (): void {
@@ -113,10 +114,10 @@ it('builds an empty state from the Title part: its icon, description and text cl
         ->and($data->titleClasses)->toBe('trama-display-color-danger');
 });
 
-it('has no label on a row or a stack: they are structure, and a label belongs to the piece it names', function (): void {
+it('has no label on a row, a stack or a grid: they are structure, and a label belongs to the piece it names', function (): void {
     $display = new DisplayFactory;
 
     expect(method_exists($display->row([]), 'label'))->toBeFalse()
         ->and(method_exists($display->stack([]), 'label'))->toBeFalse()
-        ->and(method_exists($display->grid([]), 'label'))->toBeFalse();
+        ->and(method_exists((new BlockFactory)->grid([]), 'label'))->toBeFalse();
 });

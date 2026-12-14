@@ -229,10 +229,10 @@ it('shows the dashboard on a wide screen: the account at the left as tall as the
 
     // The rows of the page: the account and the stack at its right, two to three; the repositories and the
     // organisations, three to two; the commits and the pull requests, half and half.
-    $columns = $page->script('[...document.querySelectorAll(".trama-grid")].filter((grid) => grid.closest(".trama-display") === null).map((grid) => [...grid.children].map((item) => item.getBoundingClientRect().width))');
+    $columns = $page->script('[...document.querySelectorAll(".trama-grid-box > .trama-grid")].map((grid) => [...grid.children].map((item) => item.getBoundingClientRect().width))');
     $first = $page->script(<<<'JS'
         (() => {
-            const row = [...document.querySelectorAll('.trama-grid')].find((grid) => grid.closest('.trama-display') === null)
+            const row = document.querySelector('.trama-grid-box > .trama-grid')
             const [account, stack] = [...row.children].map((item) => item.firstElementChild)
             const picture = account.querySelector('.trama-picture').getBoundingClientRect()
             const name = [...account.querySelectorAll('.trama-display-piece')].find((piece) => piece.innerText === 'Ana of Acme').getBoundingClientRect()
@@ -263,7 +263,7 @@ it('shows the dashboard on a wide screen: the account at the left as tall as the
         ])
         // Every section of the page holds its table flush, and nothing of a table is cut: what is long breaks in lines.
         ->and($page->script('document.querySelectorAll(".trama-section-flush").length'))->toBe(4)
-        ->and($page->script('[...[...document.querySelectorAll(".trama-grid")].filter((grid) => grid.closest(".trama-display") === null)[2].querySelectorAll(".fi-ta-content-ctn")].map((table) => table.scrollWidth <= table.clientWidth + 1)'))->toBe([true, true])
+        ->and($page->script('[...document.querySelectorAll(".trama-grid-box > .trama-grid")[2].querySelectorAll(".fi-ta-content-ctn")].map((table) => table.scrollWidth <= table.clientWidth + 1)'))->toBe([true, true])
         ->and($page->script('document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
 
     untilEveryPartLoaded($page);
@@ -296,14 +296,16 @@ it('stacks the dashboard on a phone, in the written order, with nothing wider th
         })($tops))
         ->and($page->script('document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
 
-    // The card of the account, a grid of three in the center: the picture in the center of its column, and the
-    // name, which says Left and is narrower than its two columns, where they begin, at the right of the picture.
+    // The card of the account, a section of three columns in the center: the picture in the center of its column, and
+    // the name, which says Left and is narrower than its two columns, where they begin, at the right of the picture.
     $card = $page->script(<<<'JS'
         (() => {
             const card = document.querySelector('.trama-display .trama-grid')
             const style = getComputedStyle(card)
             const column = parseFloat(style.gridTemplateColumns)
-            const left = card.getBoundingClientRect().left
+            // The room of the items: the body of the section keeps a padding around them.
+            const left = card.getBoundingClientRect().left + parseFloat(style.paddingLeft)
+            const right = card.getBoundingClientRect().right - parseFloat(style.paddingRight)
             const second = left + column + parseFloat(style.columnGap)
             const picture = card.querySelector('.trama-picture').getBoundingClientRect()
             const range = document.createRange()
@@ -312,7 +314,7 @@ it('stacks the dashboard on a phone, in the written order, with nothing wider th
 
             return {
                 pictureInTheCenterOfItsColumn: Math.abs((picture.left - left) - (left + column - picture.right)) < 2,
-                nameNarrowerThanItsColumns: name.width < card.getBoundingClientRect().right - second - 10,
+                nameNarrowerThanItsColumns: name.width < right - second - 10,
                 nameWhereItsColumnsBegin: Math.abs(name.left - second) < 1.5,
             }
         })()
@@ -585,5 +587,5 @@ it('stacks the grids of the dashboard on a phone, in the written order', functio
     untilEveryPartLoaded($page);
     untilOnGitHub($page, 'document.body.innerText.includes("Public repositories")', 'the account loaded');
 
-    expect($page->script('[...document.querySelectorAll(".trama-grid")].filter((grid) => grid.closest(".trama-display") === null).map((grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length)'))->toBe([1, 1, 1]);
+    expect($page->script('[...document.querySelectorAll(".trama-grid-box > .trama-grid")].map((grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length)'))->toBe([1, 1, 1]);
 });

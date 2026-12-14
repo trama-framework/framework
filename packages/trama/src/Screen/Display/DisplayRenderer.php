@@ -22,10 +22,10 @@ use Trama\Screen\Piece\Places;
 use Trama\Screen\Service\StyleClasses;
 
 /**
- * Draws the pieces of a display, laid out in its grids, rows, stacks and
- * sections with the views a page draws them with: builds what its view
- * receives and hands it over as $data. A piece with a label is drawn with
- * it, as in every place.
+ * Draws the pieces of a display, one under the other, and its sections,
+ * rows and stacks with the views a page draws them with: builds what its
+ * view receives and hands it over as $data. A piece with a label is drawn
+ * with it, as in every place. It draws no frame: a section is the box.
  *
  * @internal
  */
@@ -75,8 +75,7 @@ final readonly class DisplayRenderer
         $view = 'trama::display.index';
 
         return $this->view->make($view, ['data' => new DisplayViewData(
-            content: $this->placed($content, false, $loading !== null),
-            framed: ! DisplayContent::holdsASection($content),
+            content: $this->placed($content, $loading !== null),
             loading: $loading,
             verticalAlignment: $block === null ? '' : StyleClasses::verticalAlignment($block->verticalAlignment),
             gap: $block === null ? '' : StyleClasses::gap($block->gap),
@@ -84,48 +83,34 @@ final readonly class DisplayRenderer
     }
 
     /**
-     * The content as the view of the blocks of a page places it. Pieces with
-     * a label written one after the other are drawn together, side by side
-     * as many as fit; in a grid, a row or a stack, each is in its own place.
+     * The content as the view of the blocks of a page places it: each item
+     * in a place of its own, a piece drawn already, a section, a row or a
+     * stack with what it holds.
      *
      * @param  list<Piece>  $content
      * @return list<GridViewData|SectionViewData|ContainerViewData|Htmlable>
      */
-    private function placed(array $content, bool $oneAPlace, bool $skeleton): array
+    private function placed(array $content, bool $skeleton): array
     {
         $placed = [];
-        $labelled = [];
 
         foreach ($content as $item) {
-            $label = $item instanceof Labelled ? $item->labelPart() : null;
-
-            if ($item instanceof Labelled && $label !== null) {
-                $labelled[] = LabelledView::value($label, $skeleton ? '' : $item->labelledContent(), $item->labelledClasses());
-
-                if ($oneAPlace) {
-                    $placed[] = new HtmlString(LabelledView::draw($labelled, $skeleton));
-                    $labelled = [];
-                }
-
-                continue;
-            }
-
-            if ($labelled !== []) {
-                $placed[] = new HtmlString(LabelledView::draw($labelled, $skeleton));
-                $labelled = [];
-            }
-
-            // Each item of a grid, a row or a stack in its own place; a section, with its pieces together.
-            $placed[] = $this->layout->organiser($item, function (array $inside, bool $oneAPlace) use ($skeleton): array {
+            $placed[] = $this->layout->organiser($item, function (array $inside) use ($skeleton): array {
                 /** @var list<Piece> $inside checked already */
-                return $this->placed($inside, $oneAPlace, $skeleton);
-            }) ?? new HtmlString(Places::draw($item, Place::Display, waiting: $skeleton));
-        }
-
-        if ($labelled !== []) {
-            $placed[] = new HtmlString(LabelledView::draw($labelled, $skeleton));
+                return $this->placed($inside, $skeleton);
+            }) ?? new HtmlString($this->piece($item, $skeleton));
         }
 
         return $placed;
+    }
+
+    /** One piece of a display: under its label when it has one, a grey bar in its place in a skeleton. */
+    private function piece(Piece $piece, bool $skeleton): string
+    {
+        $label = $piece instanceof Labelled ? $piece->labelPart() : null;
+
+        return $piece instanceof Labelled && $label !== null
+            ? LabelledView::draw($label, $skeleton ? '' : $piece->labelledContent(), $piece->labelledClasses(), $skeleton)
+            : Places::draw($piece, Place::Display, waiting: $skeleton);
     }
 }

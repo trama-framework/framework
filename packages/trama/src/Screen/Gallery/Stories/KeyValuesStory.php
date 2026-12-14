@@ -33,7 +33,7 @@ final class KeyValuesStory extends Story
     {
         return [
             StoryCase::display('A map, a long one cut after three lines, and an empty one', fn () => [
-                $this->display->grid([
+                $this->display->section([
                     $this->display->keyValues(['Content-Type' => 'application/json', 'Cache-Control' => 'no-store', 'X-Request-Id' => '4bf92f3577b34da6', 'Retry-After' => null])->label('Headers'),
                     $this->display->keyValues(['plan' => 'team', 'seats' => 12, 'trial' => false, 'region' => 'eu-west', 'owner' => 'acme-ana', 'created' => '2026-12-01'], shown: 3)->label('Metadata'),
                     $this->display->keyValues([])->label('Labels'),

@@ -75,7 +75,7 @@ it('refuses a list of a page inside a display, naming the page', function (): vo
     ]);
 
     expect(thrownBy(fn () => $this->withoutExceptionHandling()->get('/layout/any'))?->getMessage())
-        ->toBe('A display of the page ['.ConfiguredLayoutPage::class.'] holds a list, a piece of a page. Inside a display, grids and sections hold the pieces of the display: place the list on the page, beside the display.');
+        ->toBe('A display of the page ['.ConfiguredLayoutPage::class.'] holds a list, a piece of a page. Inside a display, sections, rows and stacks hold the pieces of the display: place the list on the page, beside the display.');
 });
 
 it('draws the pieces of a display among the others, a separator as a line across, and code with its label hidden', function (): void {

@@ -50,7 +50,7 @@ function itemsInTheirContainers(mixed $page): array
 
 it('places in a grid in the center a picture in the center of its column and a name that says Left at the left edge of its two columns, at the right of the picture', function (string $place, int $width): void {
     $page = onAPageOrInADisplay($place, static fn ($factory): array => [
-        $factory->grid([
+        columnsIn($factory, [
             $factory->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small),
             $factory->text('Acme Loom')->span(2)->horizontalAlignment(HorizontalAlignment::Left),
         ])->columns(3)->horizontalAlignment(HorizontalAlignment::Center),
@@ -87,7 +87,7 @@ it('places in a grid in the center a picture in the center of its column and a n
 
 it('places an item of a grid at the side it says, whatever the grid says, and one that says none where the grid says', function (string $place, ?HorizontalAlignment $ofTheGrid, HorizontalAlignment $own): void {
     $page = onAPageOrInADisplay($place, static function ($factory) use ($ofTheGrid, $own): array {
-        $grid = $factory->grid([$factory->text('Says its own')->horizontalAlignment($own), $factory->text('Says none')])->columns(2);
+        $grid = columnsIn($factory, [$factory->text('Says its own')->horizontalAlignment($own), $factory->text('Says none')])->columns(2);
 
         return [$ofTheGrid === null ? $grid : $grid->horizontalAlignment($ofTheGrid)];
     }, 1280);
@@ -152,7 +152,7 @@ it('places at its side in a stack and in a grid of a display a text with its lab
             $display->text('Says none')->label('Other'),
         ];
 
-        return [($container === 'a stack' ? $display->stack($items) : $display->grid($items))->horizontalAlignment(HorizontalAlignment::Center)];
+        return [($container === 'a stack' ? $display->stack($items) : $display->section($items))->horizontalAlignment(HorizontalAlignment::Center)];
     });
     until($page, 'document.querySelectorAll(".fi-page-content '.($container === 'a stack' ? '.trama-container' : '.trama-grid').'").length === 1 && '.contentLoaded(), 'the container');
 
@@ -179,15 +179,17 @@ it('places at its side in a stack and in a grid of a display a text with its lab
 
 it('follows its container under the screen an item says its own alignment from, and stands at its side from that screen', function (string $place, int $width, bool $said): void {
     $page = onAPageOrInADisplay($place, static fn ($factory): array => [
-        $factory->grid([$factory->text('In a grid')->horizontalAlignment(HorizontalAlignment::Right, from: Screen::Medium)])->horizontalAlignment(HorizontalAlignment::Center),
+        columnsIn($factory, [$factory->text('In a grid')->horizontalAlignment(HorizontalAlignment::Right, from: Screen::Medium)])->horizontalAlignment(HorizontalAlignment::Center),
         $factory->stack([$factory->text('In a stack')->horizontalAlignment(HorizontalAlignment::Left, from: Screen::Medium)])->horizontalAlignment(HorizontalAlignment::Center),
         $factory->section([$factory->text('In a section')->horizontalAlignment(HorizontalAlignment::Right, from: Screen::Medium)])->horizontalAlignment(HorizontalAlignment::Center),
     ], $width);
-    until($page, 'document.querySelectorAll(".fi-page-content .trama-grid").length === 1 && document.querySelectorAll(".fi-page-content .trama-container").length === 1 && document.querySelectorAll(".fi-page-content .trama-section-content").length === 1 && '.contentLoaded(), 'the grid, the stack and the section');
+    // The grid, which in a display is a section with its columns, and the body of the section, which is a grid too.
+    until($page, 'document.querySelectorAll(".fi-page-content .trama-grid").length === 2 && document.querySelectorAll(".fi-page-content .trama-container").length === 1 && '.contentLoaded(), 'the grid, the stack and the section');
 
     [$grid] = gridsAcross($page, '.fi-page-content');
     [$stack] = containersAcross($page);
-    [$section] = sectionsAcross($page);
+    $sections = sectionsAcross($page);
+    $section = $sections[count($sections) - 1];
 
     foreach ([[$grid, HorizontalAlignment::Right], [$stack, HorizontalAlignment::Left], [$section, HorizontalAlignment::Right]] as [$container, $own]) {
         $room = [$container['left'], $container['right']];
@@ -303,7 +305,7 @@ it('keeps an item that says its own alignment within its cell and within its sta
     $page = aDisplayOfGrids(static function (DisplayFactory $display) use ($container, $own): array {
         $items = [$display->text(aWordWiderThanAnyCell())->horizontalAlignment($own), $display->text('Acme')];
 
-        return [($container === 'a stack' ? $display->stack($items) : $display->grid($items)->columns(2))->horizontalAlignment(HorizontalAlignment::Center)];
+        return [($container === 'a stack' ? $display->stack($items) : $display->section($items)->columns(2))->horizontalAlignment(HorizontalAlignment::Center)];
     }, $width);
     until($page, 'document.querySelectorAll(".fi-page-content '.($container === 'a stack' ? '.trama-container' : '.trama-grid').'").length === 1 && '.contentLoaded(), 'the container');
 

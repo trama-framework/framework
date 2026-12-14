@@ -34,7 +34,7 @@ it('places the items of a grid and of the body of a section by their horizontal 
     foreach (['', ...array_map(static fn (Screen $screen): string => $screen->key().'-', Screen::cases())] as $screen) {
         foreach ($places as $alignment => $place) {
             expect($built)
-                ->toMatch('#(?<![\w.-]):is\(\.trama-grid,\s*\.trama-section-content\)\.trama-'.$screen.'align-'.$alignment.'\s*\{\s*justify-items:\s*'.$place.';?\s*\}#')
+                ->toMatch('#(?<![\w.-])\.trama-grid\.trama-'.$screen.'align-'.$alignment.'\s*\{\s*justify-items:\s*'.$place.';?\s*\}#')
                 ->toMatch('#(?<![\w.-])\.trama-'.$screen.'align-'.$alignment.'\s*\{\s*text-align:\s*'.$texts[$alignment].';?\s*\}#');
         }
     }
@@ -51,8 +51,9 @@ it('places at its side an item that says its own alignment, in a stack, a grid a
             expect($built)
                 // In a stack, across it: the piece itself, or the box that holds it. A row takes it back.
                 ->toMatch('#\.trama-container\s*>\s*'.$said.',[^{]*:has\('.$said.'\)\s*\{\s*align-self:\s*var\(--trama-own,\s*'.$inAStack.'\);?\s*\}#')
-                // In a section and in a grid, in its cell.
-                ->toMatch('#\.trama-section-content\s*>\s*'.$said.',[^{]*\.trama-grid-item:has\([^{]*'.$said.'\)\s*\{\s*justify-self:\s*'.$inACell.';?\s*\}#');
+                // In a grid and in a section, whose body is a grid, in its cell: one rule for both.
+                ->toMatch('#(?<![\w.>-])\.trama-grid-item:has\([^{]*'.$said.'\)\s*\{\s*justify-self:\s*'.$inACell.';?\s*\}#')
+                ->not->toMatch('#\.trama-section-content\s*>\s*'.$said.'#');
         }
 
         // A row, on every screen and from the screen it is a row from, places its items itself.

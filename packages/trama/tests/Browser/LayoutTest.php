@@ -89,7 +89,7 @@ it('places the items of a grid side by side by their spans on a wide screen, and
     until($page, 'document.querySelectorAll(".fi-ta-row").length > 0', 'the tables drew their rows');
 
     [$customers, $display, $events] = blocksPlaced($page);
-    $columns = $page->script('[...document.querySelectorAll(".trama-grid > .trama-grid-item")].map((column) => column.getBoundingClientRect().width)');
+    $columns = $page->script('[...document.querySelectorAll(".trama-grid-box > .trama-grid > .trama-grid-item")].map((column) => column.getBoundingClientRect().width)');
 
     // Two columns, the first twice as wide as the second, apart by the gap; the last table under both, as wide as the page.
     expect($customers['top'])->toBe($display['top'])
@@ -397,7 +397,7 @@ it('draws a flush section with its block from edge to edge: no padding, no frame
     $flush = $page->script(<<<'JS'
         (() => {
             const sections = [...document.querySelectorAll('.trama-section-flush')]
-            const body = sections[2].querySelector('.fi-section-content')
+            const body = sections[1].querySelector('.fi-section-content')
             const table = sections[0].querySelector('.fi-ta-ctn')
 
             return {
@@ -410,7 +410,7 @@ it('draws a flush section with its block from edge to edge: no padding, no frame
         })()
     JS);
 
-    expect($flush)->toBe(['count' => 3, 'padding' => '0px', 'tableEdges' => true, 'tableShadow' => 'none', 'line' => '1px']);
+    expect($flush)->toBe(['count' => 2, 'padding' => '0px', 'tableEdges' => true, 'tableShadow' => 'none', 'line' => '1px']);
 
     if (is_dir(__DIR__.'/Screenshots/9b6')) {
         $page->page()->screenshot(fullPage: true, filename: '9b6/flush-sections');
@@ -546,10 +546,134 @@ it('gives the items of a grid that stretches the height of the tallest, frames a
     $page->assertNoJavaScriptErrors();
 })->with(['stretched' => [true], 'by default' => [false]]);
 
+it('draws no box around a display with no section, its values one under the other and a row straight in it, and one box, the one of the section, around a display in a section', function (int $width): void {
+    config()->set('layout-blocks', static fn ($block): array => [
+        $block->display(fn (DisplayFactory $display, Customer $customer): array => [
+            $display->text($customer->name)->label('Name'),
+            $display->text($customer->email)->label('Email'),
+            $display->row([$display->text('Lives in'), $display->text($customer->billingAddress->city)]),
+            $display->stack([$display->text('Customer'), $display->text('Since 2026')]),
+        ])->record(CustomerSource::class, '1')->withPage(),
+        $block->section([
+            $block->display(fn (DisplayFactory $display, Customer $customer): array => [$display->text($customer->name)->label('Name')])->record(CustomerSource::class, '1')->withPage(),
+        ])->title('In a section'),
+    ]);
+
+    $page = openTheLayout('/layout/any', $width);
+    until($page, 'document.querySelectorAll(".trama-display-value").length === 3', 'the two displays');
+
+    $drawn = $page->script(<<<'JS'
+        (() => {
+            const [alone, inASection] = [...document.querySelectorAll('.trama-display')]
+            // Whether an element draws a box of its own: a background, a shadow, a line around it, or room kept inside it.
+            const box = (element) => { const style = getComputedStyle(element); return style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.boxShadow !== 'none' || style.outlineStyle !== 'none' || parseFloat(style.borderTopWidth) > 0 || parseFloat(style.paddingTop) > 0 || parseFloat(style.paddingLeft) > 0 }
+            const content = alone.querySelector('.trama-display-content')
+            const items = [...content.children].map((item) => item.getBoundingClientRect())
+            const row = content.querySelector(':scope > .trama-row')
+            const stack = content.querySelector(':scope > .trama-stack')
+            const sides = (container) => [...container.children].map((item) => { const at = item.getBoundingClientRect(); return [Math.round(at.left), Math.round(at.top)] })
+
+            return {
+                boxes: [alone, content, inASection, inASection.querySelector('.trama-display-content')].map(box),
+                // What draws a box from the display in the section up to the page: the section, once.
+                boxesAround: (() => { let count = 0; for (let at = inASection.parentElement; at !== null && !at.matches('.fi-page-content'); at = at.parentElement) { if (getComputedStyle(at).boxShadow !== 'none' || getComputedStyle(at).backgroundColor !== 'rgba(0, 0, 0, 0)') { count++ } } return count })(),
+                sections: document.querySelectorAll('.trama-section').length,
+                kinds: [...content.children].map((item) => item.className.split(' ')[0] + (item.matches('.trama-row') ? ' row' : item.matches('.trama-stack') ? ' stack' : '')),
+                sameLeft: items.every((item) => Math.abs(item.left - items[0].left) < 1),
+                oneUnderTheOther: items.every((item, position) => position === 0 || item.top >= items[position - 1].bottom),
+                gap: items[1].top - items[0].bottom,
+                row: sides(row),
+                stack: sides(stack),
+            }
+        })()
+    JS);
+
+    expect($drawn['boxes'])->toBe([false, false, false, false])
+        ->and($drawn['boxesAround'])->toBe(1)
+        ->and($drawn['sections'])->toBe(1)
+        // Two values, each an item of its own, then the row and the stack, straight in the display.
+        ->and($drawn['kinds'])->toBe(['trama-display-value', 'trama-display-value', 'trama-container row', 'trama-container stack'])
+        ->and($drawn['sameLeft'])->toBeTrue()
+        ->and($drawn['oneUnderTheOther'])->toBeTrue()
+        // The space a stack gives in a display.
+        ->and(round($drawn['gap']))->toBe(24.0)
+        // The row side by side, the stack one under the other.
+        ->and($drawn['row'][1][0])->toBeGreaterThan($drawn['row'][0][0])
+        ->and($drawn['row'][1][1])->toBe($drawn['row'][0][1])
+        ->and($drawn['stack'][1][0])->toBe($drawn['stack'][0][0])
+        ->and($drawn['stack'][1][1])->toBeGreaterThan($drawn['stack'][0][1]);
+
+    $page->assertNoJavaScriptErrors();
+})->with(['a wide screen' => [1280], 'a narrow phone' => [320]]);
+
+it('gives a section its columns from the screen it says, on a page and in a display: an item over two of them, and one column under that screen', function (string $place, int $width, bool $columns): void {
+    $page = onAPageOrInADisplay($place, static fn ($factory): array => [
+        $factory->section([
+            $factory->text('Acme Loom')->span(2, from: Screen::Medium),
+            $factory->text('Lisbon'),
+            $factory->text('Since 1890')->start(3, from: Screen::Medium),
+        ])->columns(3, from: Screen::Medium)->title('Customer'),
+    ], $width);
+    until($page, 'document.querySelectorAll(".fi-page-content .trama-section-content > .trama-grid-item").length === 3 && '.contentLoaded(), 'the section and its three items');
+
+    [$section] = gridsAcross($page, '.fi-page-content');
+    [$name, $city, $since] = $section['items'];
+
+    if ($columns) {
+        expect($section['tracks'])->toHaveCount(3)
+            // Three equal columns.
+            ->and(abs(($section['tracks'][0][1] - $section['tracks'][0][0]) - ($section['tracks'][2][1] - $section['tracks'][2][0])))->toBeLessThan(1)
+            // The name over the first two, the city in the third, beside it; what begins at the third stands under the city.
+            ->and(takesWhole([$name['left'], $name['right']], [$section['tracks'][0][0], $section['tracks'][1][1]]))->toBeTrue()
+            ->and(takesWhole([$city['left'], $city['right']], $section['tracks'][2]))->toBeTrue()
+            ->and(abs($city['top'] - $name['top']))->toBeLessThan(1)
+            ->and(takesWhole([$since['left'], $since['right']], $section['tracks'][2]))->toBeTrue()
+            ->and($since['top'])->toBeGreaterThan($name['bottom'] - 1);
+    } else {
+        // One column: each item the whole of it, one under the other, in the written order.
+        expect($section['tracks'])->toHaveCount(1);
+
+        foreach ([$name, $city, $since] as $item) {
+            expect(takesWhole([$item['left'], $item['right']], $section['tracks'][0]))->toBeTrue();
+        }
+
+        expect($city['top'])->toBeGreaterThan($name['bottom'] - 1)
+            ->and($since['top'])->toBeGreaterThan($city['bottom'] - 1);
+    }
+
+    // The section is the box, in both places: its body keeps room around what it holds.
+    expect($section['left'] - $section['box'][0])->toBeGreaterThan(8);
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'in a display, on a wide screen' => ['a display', 1280, true],
+    'in a display, on a narrow phone' => ['a display', 320, false],
+    'on a page, on a wide screen' => ['a page', 1280, true],
+    'on a page, on a narrow phone' => ['a page', 320, false],
+]);
+
+it('draws a line across the whole of its place in a section and in a stack at the center or at the right, where an item is as wide as what it holds', function (string $place, HorizontalAlignment $alignment): void {
+    $page = onAPageOrInADisplay($place, static fn ($factory): array => [
+        $factory->section([$factory->text('Acme'), $factory->separator()->spanFull(), $factory->text('Loom')])->columns(2)->horizontalAlignment($alignment),
+        $factory->stack([$factory->text('Acme'), $factory->separator(), $factory->text('Loom')])->horizontalAlignment($alignment),
+    ], 800);
+    until($page, 'document.querySelectorAll(".fi-page-content .trama-piece-separator").length === 2 && '.contentLoaded(), 'the two lines');
+
+    [$section] = gridsAcross($page, '.fi-page-content');
+    [$stack] = containersAcross($page);
+    $lines = (array) $page->script('[...document.querySelectorAll(".fi-page-content .trama-piece-separator")].map((line) => { const box = line.getBoundingClientRect(); return [box.left, box.right] })');
+
+    expect(takesWhole($lines[0], [$section['left'], $section['right']]))->toBeTrue()
+        ->and(takesWhole($lines[1], [$stack['left'], $stack['right']]))->toBeTrue()
+        ->and($lines[0][1] - $lines[0][0])->toBeGreaterThan(200);
+
+    $page->assertNoJavaScriptErrors();
+})->with(['in a display' => ['a display'], 'on a page' => ['a page']])->with(['in the center' => [HorizontalAlignment::Center], 'at the right' => [HorizontalAlignment::Right]]);
+
 it('places a long name beside its avatar in a row, never under it, the avatar at its first line, in its middle or at its last line as the row says', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-            $display->grid([
+            $display->section([
                 $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small),
                 $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Center),
                 $display->row([$display->avatar(null, 'Ada Lovelace')->size(Size::Large), $display->text('Ada Augusta King, Countess of Lovelace')->size(Size::Large)])->gap(Size::Small)->verticalAlignment(VerticalAlignment::Bottom),
@@ -581,7 +705,7 @@ it('places a long name beside its avatar in a row, never under it, the avatar at
 it('places a text and its label in the center of its room by its stack, and each line of a text that breaks', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, Customer $customer): array => [
-            $display->grid([
+            $display->section([
                 $display->stack([$display->text('Ada')->label('A short text')])->horizontalAlignment(HorizontalAlignment::Center),
                 $display->stack([$display->text('The shuttle jams on a long thread when the loom runs for hours')->label('A text that breaks')])->horizontalAlignment(HorizontalAlignment::Center),
                 $display->stack([$display->text('Acme')->label('At the right')])->horizontalAlignment(HorizontalAlignment::Right),
@@ -617,7 +741,7 @@ it('draws the grey bar of a text that loads where it will be, at the left, in th
     }]);
     config()->set('layout-blocks', static fn ($block): array => [
         $block->display(fn (DisplayFactory $display, ?Customer $customer): array => [
-            $display->grid([
+            $display->section([
                 $display->stack([$display->text($customer?->name)->label('At the left')]),
                 $display->stack([$display->text($customer?->name)->label('In the center')])->horizontalAlignment(HorizontalAlignment::Center),
                 $display->stack([$display->text($customer?->name)->label('At the right')])->horizontalAlignment(HorizontalAlignment::Right),
@@ -645,9 +769,10 @@ it('draws the grey bar of a text that loads where it will be, at the left, in th
 });
 
 /**
- * A page with grids of two columns, a picture in the first cell and a text in
- * the second: one on the page itself, the others in a display, each with the
- * horizontal alignment its key says.
+ * A page with columns in twos, a picture in the first cell and a text in
+ * the second: a grid on the page itself, and in a display, which has no
+ * grid, sections of two columns, each with the horizontal alignment its key
+ * says. The body of a section is a grid, and is measured as one.
  *
  * @return array<string, array{cell: float, items: list<array{left: float, right: float, width: float}>, picture: array{left: float, right: float}, lines: list<float>, textAlign: string}>
  */
@@ -658,12 +783,12 @@ function gridsByAlignment(int $width): array
     config()->set('layout-blocks', static fn ($block): array => [
         $block->grid($pair($block))->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
         $block->display(fn (DisplayFactory $display): array => [
-            $display->grid($pair($display))->columns(2),
-            $display->grid($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Left),
-            $display->grid($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
-            $display->grid($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Right),
-            $display->grid($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Center, from: Screen::Medium),
-            $display->grid([$display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small), $display->text('Acme Loom')->horizontalAlignment(HorizontalAlignment::Right)])
+            $display->section($pair($display))->columns(2),
+            $display->section($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Left),
+            $display->section($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
+            $display->section($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Right),
+            $display->section($pair($display))->columns(2)->horizontalAlignment(HorizontalAlignment::Center, from: Screen::Medium),
+            $display->section([$display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small), $display->text('Acme Loom')->horizontalAlignment(HorizontalAlignment::Right)])
                 ->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
         ])->record(CustomerSource::class, '1')->withPage(),
     ]);
@@ -673,8 +798,12 @@ function gridsByAlignment(int $width): array
 
     $measured = $page->script(<<<'JS'
         [...document.querySelectorAll('.trama-grid')].map((grid) => {
-            const box = grid.getBoundingClientRect()
-            const gap = parseFloat(getComputedStyle(grid).columnGap)
+            const style = getComputedStyle(grid)
+            const outer = grid.getBoundingClientRect()
+            // The room of the items: the body of a section keeps a padding around them, a grid none.
+            const box = { left: outer.left + parseFloat(style.paddingLeft), right: outer.right - parseFloat(style.paddingRight) }
+            box.width = box.right - box.left
+            const gap = parseFloat(style.columnGap)
             const cell = (box.width - gap) / 2
             const text = grid.children[1]
             const range = document.createRange()

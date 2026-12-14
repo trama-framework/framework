@@ -20,7 +20,7 @@ trait AlignsAcross
      * none written, it has the one it inherits from what holds it; written,
      * it has its own. On a row or a stack it places the group too, and on a
      * grid or a section each item in its cell, the body of a section being
-     * a grid of one column. At the center or at the right, an item of a
+     * a grid. At the center or at the right, an item of a
      * stack, of a grid or of a section is as wide as what it holds, and
      * never wider than the stack or than its cell: what does not fit stays
      * as with none written, a table scrolling inside itself. At the left or

@@ -29,13 +29,13 @@ use Trama\Screen\Screen;
  * is seen, and fails alone; the two parts of the account read it once, with
  * GET /user, through one reference, and load together.
  *
- * On a wide screen, the first row: the account at the left (its avatar, and
- * its name under it, in the center, then its login and since when it is on
- * GitHub), and at its right, one under the other, the numbers of its
- * activity counted by the search of GitHub (open pull requests, reviews
- * asked of it, commits of the last seven days) and the numbers of the
- * account; in a grid of three, the account one
- * column and as tall as the two, which take two. Under them: the
+ * On a wide screen, the first row: the account at the left (its picture at
+ * the left of its name, then its login and since when it is on GitHub), and
+ * at its right, one under the other, the numbers of its activity counted by
+ * the search of GitHub (open pull requests, reviews asked of it, commits of
+ * the last seven days) and the numbers of the account; in a grid of three,
+ * the account one column, and the two, which take two. A display draws no
+ * box: in each, a section is the box and has the columns. Under them: the
  * repositories and the organisations side by side, three to two; the
  * commits and the pull requests side by side, half and half. Every section
  * of the page holds its block flush. Each grid follows the screen: under the
@@ -58,23 +58,25 @@ final class DashboardPage extends Page
             // and the numbers of the account, one under the other; the account as tall as the two.
             $block->grid([
                 $block->display(fn (DisplayFactory $display, ?Account $account): array => [
-                    // The picture at the left of the name, in a grid of three: the picture in one column, the name over two. The name large on a phone, extra large from a large screen.
+                    // The picture at the left of the name, in a section of three columns: the picture in one column, the name over two. The name large on a phone, extra large from a large screen.
+                    // The section is the box of the card: the line and the login and since when stand in it too, each the whole row.
                     $display->stack([
-                        $display->grid([
+                        $display->section([
                             $display->image($account?->avatarUrl, $account->name ?? '')->size(Size::Large),
                             $display->text($account->name ?? '')->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)->weight(Weight::Normal)->span(2)->horizontalAlignment(HorizontalAlignment::Left),
+                            $display->separator()->spacing(Size::Medium)->spanFull(),
+                            $display->row([
+                                $display->text($account?->login)->color(Color::Muted)->label('Login'),
+                                $display->text($account?->since)->color(Color::Muted)->label('Since'),
+                            ])->horizontalAlignment(HorizontalAlignment::Center)->gap(Size::ExtraLarge)->spanFull(),
                         ])->columns(3)->horizontalAlignment(HorizontalAlignment::Center)->verticalAlignment(VerticalAlignment::Center)
                     ]),
-                    $display->separator()->spacing(Size::Medium),
-                    $display->grid([
-                        $display->text($account?->login)->color(Color::Muted)->label('Login'),
-                        $display->text($account?->since)->color(Color::Muted)->label('Since'),
-                    ])->columns(2)->horizontalAlignment(HorizontalAlignment::Center),
                 ])->record($account),
                 $block->stack([
                     // The numbers of the activity, each a search of GitHub: the number first, its label under it.
+                    // The section is the box: the display stretches it to the height it shares, and the section centers its numbers in it.
                     $block->display(fn (DisplayFactory $display, ?Activity $activity): array => [
-                        $display->grid([
+                        $display->section([
                             $display->text($activity === null ? null : (string) $activity->openPullRequests)->size(Size::ExtraLarge)
                                 ->label('Open pull requests', fn (LabelStyle $label) => $label->below()),
                             $display->text($activity === null ? null : (string) $activity->reviewsAskedOfMe)->size(Size::ExtraLarge)
@@ -82,18 +84,18 @@ final class DashboardPage extends Page
                                 ->label('Reviews asked of me', fn (LabelStyle $label) => $label->below()),
                             $display->text($activity === null ? null : (string) $activity->commitsInSevenDays)->size(Size::ExtraLarge)
                                 ->label('Commits in 7 days', fn (LabelStyle $label) => $label->below()),
-                        ])->columns(3, from: Screen::Small)->horizontalAlignment(HorizontalAlignment::Center),
-                    ])->record(ActivitySource::class, 'me')->verticalAlignment(VerticalAlignment::Center),
+                        ])->columns(3, from: Screen::Small)->horizontalAlignment(HorizontalAlignment::Center)->verticalAlignment(VerticalAlignment::Center),
+                    ])->record(ActivitySource::class, 'me')->verticalAlignment(VerticalAlignment::Stretch),
                     $block->display(fn (DisplayFactory $display, ?Account $account): array => [
-                        $display->grid([
+                        $display->section([
                             $display->text($account === null ? null : (string) $account->publicRepositories)->size(Size::ExtraLarge)
                                 ->label('Public repositories', fn (LabelStyle $label) => $label->below()),
                             $display->text($account === null ? null : (string) $account->followers)->size(Size::ExtraLarge)
                                 ->label('Followers', fn (LabelStyle $label) => $label->below()),
                             $display->text($account === null ? null : (string) $account->following)->size(Size::ExtraLarge)
                                 ->label('Following', fn (LabelStyle $label) => $label->below()),
-                        ])->columns(3, from: Screen::Small)->horizontalAlignment(HorizontalAlignment::Center),
-                    ])->record($account)->verticalAlignment(VerticalAlignment::Center),
+                        ])->columns(3, from: Screen::Small)->horizontalAlignment(HorizontalAlignment::Center)->verticalAlignment(VerticalAlignment::Center),
+                    ])->record($account)->verticalAlignment(VerticalAlignment::Stretch),
                 ])->span(2, from: Screen::Medium),
             ])->columns(3, from: Screen::Medium)->verticalAlignment(VerticalAlignment::Stretch),
             $block->grid([

@@ -9,6 +9,7 @@ use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Page\Page;
+use Trama\Screen\Screen;
 use Trama\Screen\Size;
 use Trama\Screen\Weight;
 use Trama\Tests\Fixtures\Data\Customer;
@@ -29,13 +30,16 @@ final class CustomerCardPage extends Page
                 // What the function received, for the test to look at.
                 config()->set('display-record', $customer);
 
+                // A display draws no box and arranges nothing: the section is the box, and has the columns.
                 return [
-                    $display->text($customer->name)->size(Size::Large)->weight(Weight::Bold)->label('Name'),
-                    $display->text($customer->email)->label('Email'),
-                    $display->text($customer->billingAddress->city)->label('City'),
-                    $display->text($customer->group?->label)->color(Color::Primary)->label('Group'),
-                    $display->text($customer->blocked ? 'Blocked' : 'Active')->color($customer->blocked ? Color::Danger : Color::Success)->label('Status'),
-                    $display->text($customer->createdAt->format('M Y'))->size(Size::Small)->color(Color::Muted)->label('Customer since'),
+                    $display->section([
+                        $display->text($customer->name)->size(Size::Large)->weight(Weight::Bold)->label('Name'),
+                        $display->text($customer->email)->label('Email'),
+                        $display->text($customer->billingAddress->city)->label('City'),
+                        $display->text($customer->group?->label)->color(Color::Primary)->label('Group'),
+                        $display->text($customer->blocked ? 'Blocked' : 'Active')->color($customer->blocked ? Color::Danger : Color::Success)->label('Status'),
+                        $display->text($customer->createdAt->format('M Y'))->size(Size::Small)->color(Color::Muted)->label('Customer since'),
+                    ])->columns(3, from: Screen::Medium),
                 ];
             })->record(CustomerSource::class, '1')->withPage(),
         ];

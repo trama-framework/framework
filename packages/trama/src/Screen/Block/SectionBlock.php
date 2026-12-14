@@ -29,6 +29,12 @@ use Trama\Screen\Weight;
 /**
  * Items in a box, one under the other: blocks on a page, pieces in a display
  * and in a cell. It has a head with its title only when title() is written.
+ *
+ * horizontalAlignment() places each item across its body and sets the
+ * alignment of its text, as a grid of one column does: at the center or at
+ * the right an item is as wide as what it holds, in a flush() section too,
+ * and never wider than the body; at the left, or with none written, it
+ * fills the body. An item that says its own stands at that side.
  */
 final readonly class SectionBlock extends Block implements Piece
 {
@@ -53,7 +59,7 @@ final readonly class SectionBlock extends Block implements Piece
     /** @var ByScreen<?Weight> the weight of the text of what it holds, which inherits it; null is the one of its place */
     public ByScreen $weight;
 
-    /** @var ByScreen<?HorizontalAlignment> the alignment of the text of what it holds, which inherits it; null is the one of its place */
+    /** @var ByScreen<?HorizontalAlignment> where each item stands across its body, and the alignment of its text, which the text of its items inherits; null fills the body, with the alignment of its place */
     public ByScreen $horizontalAlignment;
 
     /**

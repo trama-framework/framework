@@ -29,10 +29,23 @@ use Trama\Screen\Weight;
  *
  * horizontalAlignment() places the group in the room it has and sets the
  * alignment of its text, which the text of its items inherits, as CSS
- * text-align is inherited; an item that says its own keeps it.
+ * text-align is inherited. In a stack, a text, code or keys and values
+ * that say their own stand at that side of the stack, and their lines too;
+ * in a row an item stands where the row places it, its own alignment being
+ * of its lines alone.
  * verticalAlignment() is of the container alone: in a row it aligns the
  * items with one another, in a stack it places them in the height left.
  * gap() is the space between the items.
+ *
+ * An item of a stack fills the stack, or is as wide as what it holds when
+ * the stack is at the center or at the right, and is never wider than the
+ * stack: what does not fit stays as with no alignment, a table scrolling
+ * inside itself. An item with a width of its own keeps it: an avatar and a
+ * picture are not stretched, and a text or a list of a page keeps its
+ * measure of 70 characters, also where one word of it is longer than a
+ * stack narrower than that. A row never stretches its items: each is as
+ * wide as what it holds, and those that can shrink do, to share the row,
+ * when they do not fit in it together.
  *
  * In a grid that stretches, a stack is as tall as the tallest of its row,
  * and each block in it shares that height.

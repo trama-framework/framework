@@ -1502,22 +1502,24 @@
     /* @end-by-screen */
 
     /*
-     * Where each item stands across its cell. At the center or at the right
+     * Where each item stands across its cell, in a grid and in the body of a
+     * section, which is a grid of one column. At the center or at the right
      * an item is as wide as what it holds, up to its cell and never wider,
-     * by the limit of trama-grid-item; at the left, or with nothing
-     * written, it fills its cell. The alignment of the text, which the text
-     * of the items inherits, is the rule of trama-align-*.
+     * by the limit of trama-grid-item and of the items of a section; at the
+     * left, or with nothing written, it fills its cell. The alignment of the
+     * text, which the text of the items inherits, is the rule of
+     * trama-align-*.
      */
     /* @by-screen align-* */
-    .trama-grid.trama-align-left {
+    :is(.trama-grid, .trama-section-content).trama-align-left {
         justify-items: normal;
     }
 
-    .trama-grid.trama-align-center {
+    :is(.trama-grid, .trama-section-content).trama-align-center {
         justify-items: center;
     }
 
-    .trama-grid.trama-align-right {
+    :is(.trama-grid, .trama-section-content).trama-align-right {
         justify-items: end;
     }
     /* @end-by-screen */
@@ -1534,6 +1536,7 @@
     .trama-container {
         --trama-across: initial;
         --trama-down: initial;
+        --trama-own: initial;
         display: flex;
         flex-direction: column;
         align-items: var(--trama-across, stretch);
@@ -1546,11 +1549,41 @@
         min-width: 0;
     }
 
+    /*
+     * An item of a stack is never wider than the room of the stack, whatever
+     * its alignment: at the center or at the right it is as wide as what it
+     * holds, up to that room. What does not fit stays as in a stack with no
+     * alignment, a table scrolling inside itself and nothing beginning
+     * before the left edge of the stack. An item that fills the stack is
+     * already that wide: the limit changes nothing there. The limit gives
+     * way to a width a piece says for itself: its selector weighs nothing.
+     * So a text and a list of a page keep their measure, also where one
+     * word of theirs is longer than a stack narrower than that measure.
+     *
+     * The values of a display with their labels are left out: they are a
+     * grid of as many columns as fit, which with a limit would count them
+     * in the whole stack and take it all, and their texts break by
+     * themselves where they do not fit.
+     */
+    :where(.trama-container) > :where(:not(.trama-display-values)) {
+        max-width: 100%;
+    }
+
+    /*
+     * A row gives its items no limit: they shrink to share its room, and the
+     * whole row is the room of none of them. Its items are as wide as they
+     * would be with the limit of the stack never written.
+     */
     /* @by-screen row */
     .trama-row {
+        --trama-own: auto;
         flex-direction: row;
         justify-content: var(--trama-across, flex-start);
         align-items: var(--trama-down, flex-start);
+    }
+
+    :where(.trama-row) > * {
+        max-width: revert-layer;
     }
     /* @end-by-screen */
 
@@ -1583,6 +1616,51 @@
     .trama-container.trama-align-right {
         --trama-across: flex-end;
         text-align: end;
+    }
+    /* @end-by-screen */
+
+    /*
+     * An item that says its own alignment stands at that side of its room,
+     * whatever its container says: of its cell in a grid and in a section,
+     * of the stack in a stack. It is as wide as what it holds, as an item
+     * placed by its container is, and its lines align as it says. The item
+     * is the piece itself, the box a display or a page draws it in, or the
+     * values with their labels that hold it. Not in a row, where the
+     * alignment is of the group along the line: there an item stands as the
+     * row places it.
+     */
+    /* @by-screen align-* */
+    .trama-container > .trama-text-aligned.trama-align-left,
+    .trama-container > :is(.trama-display-piece, .trama-page-piece, .trama-piece-text, .trama-display-values):has(.trama-text-aligned.trama-align-left) {
+        align-self: var(--trama-own, flex-start);
+    }
+
+    .trama-section-content > .trama-text-aligned.trama-align-left,
+    .trama-section-content > :is(.trama-display-piece, .trama-page-piece, .trama-piece-text, .trama-display-values):has(.trama-text-aligned.trama-align-left),
+    .trama-grid-item:has(> .trama-text-aligned.trama-align-left, > :is(.trama-display-piece, .trama-page-piece, .trama-piece-text, .trama-display-values) .trama-text-aligned.trama-align-left) {
+        justify-self: start;
+    }
+
+    .trama-container > .trama-text-aligned.trama-align-center,
+    .trama-container > :is(.trama-display-piece, .trama-page-piece, .trama-piece-text, .trama-display-values):has(.trama-text-aligned.trama-align-center) {
+        align-self: var(--trama-own, center);
+    }
+
+    .trama-section-content > .trama-text-aligned.trama-align-center,
+    .trama-section-content > :is(.trama-display-piece, .trama-page-piece, .trama-piece-text, .trama-display-values):has(.trama-text-aligned.trama-align-center),
+    .trama-grid-item:has(> .trama-text-aligned.trama-align-center, > :is(.trama-display-piece, .trama-page-piece, .trama-piece-text, .trama-display-values) .trama-text-aligned.trama-align-center) {
+        justify-self: center;
+    }
+
+    .trama-container > .trama-text-aligned.trama-align-right,
+    .trama-container > :is(.trama-display-piece, .trama-page-piece, .trama-piece-text, .trama-display-values):has(.trama-text-aligned.trama-align-right) {
+        align-self: var(--trama-own, flex-end);
+    }
+
+    .trama-section-content > .trama-text-aligned.trama-align-right,
+    .trama-section-content > :is(.trama-display-piece, .trama-page-piece, .trama-piece-text, .trama-display-values):has(.trama-text-aligned.trama-align-right),
+    .trama-grid-item:has(> .trama-text-aligned.trama-align-right, > :is(.trama-display-piece, .trama-page-piece, .trama-piece-text, .trama-display-values) .trama-text-aligned.trama-align-right) {
+        justify-self: end;
     }
     /* @end-by-screen */
 
@@ -1622,6 +1700,18 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: calc(var(--spacing) * 6);
+    }
+
+    /*
+     * An item of a section is never wider than its body, as an item of a
+     * grid is never wider than its cell: placed at the center or at the
+     * right it is as wide as what it holds, up to the body, a table
+     * scrolling inside itself. An item that fills the body is already that
+     * wide. The limit weighs nothing and leaves out the values of a display
+     * with their labels, as the one of a stack does.
+     */
+    :where(.trama-section-content) > :where(:not(.trama-display-values)) {
+        max-width: 100%;
     }
 
     /* On a phone the box of a section keeps less room around what it holds: a table inside has the width it needs. */

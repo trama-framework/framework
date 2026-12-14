@@ -103,8 +103,9 @@ abstract readonly class PieceFactory
      * as a grid of CSS with no template. Each
      * item says how many columns it takes with ->span() and where it begins
      * with ->start(), on every screen or from a screen. horizontalAlignment()
-     * places each item in its cell and aligns their text. It holds blocks on
-     * a page, pieces in a display and in a cell.
+     * places each item in its cell and aligns their text; a text that says
+     * its own stands at that side of its cell. It holds blocks on a page,
+     * pieces in a display and in a cell.
      *
      * @param  list<mixed>  $items
      */
@@ -115,8 +116,9 @@ abstract readonly class PieceFactory
 
     /**
      * A section: its items one under the other, in a box. It has a head only
-     * when title() is written. It holds blocks on a page, pieces in a display
-     * and in a cell, and at least one.
+     * when title() is written. horizontalAlignment() places each item across
+     * its body and aligns their text, as a grid of one column does. It holds
+     * blocks on a page, pieces in a display and in a cell, and at least one.
      *
      * @param  list<mixed>  $items
      */
@@ -144,7 +146,8 @@ abstract readonly class PieceFactory
      * other containers, and on a page its blocks. In a grid that
      * stretches, verticalAlignment(VerticalAlignment::Stretch), the stack is as tall as the tallest of its row, and each
      * block in it shares that height. horizontalAlignment() places the
-     * items and aligns their text; gap() is the space between them.
+     * items and aligns their text, and a text that says its own stands at
+     * that side of the stack; gap() is the space between them.
      *
      * @param  list<mixed>  $items
      */

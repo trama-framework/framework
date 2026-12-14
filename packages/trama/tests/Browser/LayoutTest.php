@@ -736,12 +736,15 @@ it('places each item of a grid in its cell by its horizontal alignment, a pictur
         ->and($grids['right']['lines'][1])->toBeLessThan(1);
 });
 
-it('leaves in the middle of its cell an item that aligns its own lines at the right: it does not place itself', function (): void {
+it('places at the right of its cell an item of a grid in the center that says Right, as wide as what it holds, and leaves the picture beside it in the middle of its own', function (): void {
     $grid = gridsByAlignment(1280)['center, a text at the right'];
 
     expect($grid['textAlign'])->toBeIn(['right', 'end'])
         ->and($grid['items'][1]['width'])->toBeLessThan($grid['cell'] / 2)
-        ->and(abs($grid['items'][1]['left'] - $grid['items'][1]['right']))->toBeLessThan(2);
+        ->and($grid['items'][1]['right'])->toBeLessThan(1)
+        ->and($grid['items'][1]['left'])->toBeGreaterThan(100)
+        // The picture says nothing: the grid places it.
+        ->and(abs($grid['items'][0]['left'] - $grid['items'][0]['right']))->toBeLessThan(2);
 });
 
 it('places the items of a grid from the screen its horizontal alignment says, and not under it', function (int $width, bool $centered): void {

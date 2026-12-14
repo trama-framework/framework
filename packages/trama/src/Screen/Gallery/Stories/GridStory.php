@@ -35,7 +35,7 @@ final class GridStory extends Story
 
     public function description(): string
     {
-        return 'A grid places the blocks of a page, and the pieces of a display: columns() says how many columns it has from a screen up, and each item how many it takes with span() and where it begins with start(); spanFull() takes the whole row. Without columns(), one column, as a grid of CSS. Under the narrowest screen written, everything stacks in the written order. horizontalAlignment() places each item in its cell, a picture too, and aligns their text: at the center or at the right an item is as wide as what it holds, up to its cell and never wider; at the left, or with nothing written, it fills its cell. How things look may change with the screen too: size(), spacing() and horizontalAlignment() take from: Screen. A grid stretched, verticalAlignment(VerticalAlignment::Stretch), gives each item the height of the tallest of its row; stack() puts blocks one under the other as one item. A section groups blocks in a box, with a head when it has a title. They nest.';
+        return 'A grid places the blocks of a page, and the pieces of a display: columns() says how many columns it has from a screen up, and each item how many it takes with span() and where it begins with start(); spanFull() takes the whole row. Without columns(), one column, as a grid of CSS. Under the narrowest screen written, everything stacks in the written order. horizontalAlignment() places each item in its cell, a picture too, and aligns their text: at the center or at the right an item is as wide as what it holds, up to its cell and never wider; at the left, or with nothing written, it fills its cell. A text that says its own horizontalAlignment() stands at that side of its cell, whatever its grid says; a picture has none and follows the grid. How things look may change with the screen too: size(), spacing() and horizontalAlignment() take from: Screen. A grid stretched, verticalAlignment(VerticalAlignment::Stretch), gives each item the height of the tallest of its row; stack() puts blocks one under the other as one item. A section groups blocks in a box, with a head when it has a title; its horizontalAlignment() places each of its blocks across its body, as a grid of one column does. They nest.';
     }
 
     public function cases(): array
@@ -90,6 +90,17 @@ final class GridStory extends Story
                     $display->text('Acme Loom')->label('In the center from Screen::Medium'),
                 ])->columns(2)->horizontalAlignment(HorizontalAlignment::Center, from: Screen::Medium),
             ])),
+            StoryCase::layout('horizontalAlignment() of an item: in a grid in the center, a picture in the center of its column and a name that says Left at the left of its two; in a stack in the center, a text that says Left at the left and one that says nothing in the center', fn () => $this->block->display(fn (DisplayFactory $display): array => [
+                $display->grid([
+                    $display->image(GalleryPictures::LOGO, 'Acme')->size(Size::Small),
+                    $display->text('Acme Loom')->size(Size::Large)->span(2)->horizontalAlignment(HorizontalAlignment::Left),
+                ])->columns(3)->horizontalAlignment(HorizontalAlignment::Center)->verticalAlignment(VerticalAlignment::Center),
+                $display->separator()->spacing(Size::Medium),
+                $display->stack([
+                    $display->text('Says Left')->horizontalAlignment(HorizontalAlignment::Left),
+                    $display->text('Says nothing'),
+                ])->horizontalAlignment(HorizontalAlignment::Center),
+            ])),
             StoryCase::layout('Screens over screens: two columns from Screen::Small, four from Screen::Large, an item two wide from Screen::Large', fn () => $this->block->grid([
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('12')->size(Size::ExtraLarge)->label('Open')])->span(2, from: Screen::Large),
                 $this->block->display(fn (DisplayFactory $display): array => [$display->text('4')->size(Size::ExtraLarge)->label('In review')]),
@@ -125,6 +136,16 @@ final class GridStory extends Story
             StoryCase::layout('A flush section with a table: the table fills it from edge to edge', fn () => $this->block->section([
                 $this->block->table(GalleryCityTable::class),
             ])->title('Cities')->flush()),
+            StoryCase::layout('horizontalAlignment() of a section: in the center and at the right each block is as wide as what it holds, a text and a table', fn () => $this->block->grid([
+                $this->block->section([
+                    $this->block->text('The cities Acme Loom ships to.'),
+                    $this->block->table(GalleryCityTable::class),
+                ])->title('In the center')->horizontalAlignment(HorizontalAlignment::Center),
+                $this->block->section([
+                    $this->block->text('The cities Acme Loom ships to.'),
+                    $this->block->table(GalleryCityTable::class),
+                ])->title('At the right')->horizontalAlignment(HorizontalAlignment::Right),
+            ])->columns(2, from: Screen::Large)),
             StoryCase::layout('A flush section with a display', fn () => $this->block->section([
                 $this->block->display(fn (DisplayFactory $display): array => [
                     $display->text('Team')->color(Color::Primary)->label('Plan'),

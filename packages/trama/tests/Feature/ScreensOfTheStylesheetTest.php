@@ -26,7 +26,7 @@ it('builds a rule of each family for each screen, its class renamed for the scre
     }
 });
 
-it('places the items of a grid by its horizontal alignment on every screen and from each screen, beside the alignment of its text', function (): void {
+it('places the items of a grid and of the body of a section by their horizontal alignment with one rule, on every screen and from each screen, beside the alignment of their text', function (): void {
     $built = (string) file_get_contents(dirname(__DIR__, 2).'/dist/panel.css');
     $places = ['left' => 'normal', 'center' => 'center', 'right' => 'end'];
     $texts = ['left' => 'start', 'center' => 'center', 'right' => 'end'];
@@ -34,8 +34,31 @@ it('places the items of a grid by its horizontal alignment on every screen and f
     foreach (['', ...array_map(static fn (Screen $screen): string => $screen->key().'-', Screen::cases())] as $screen) {
         foreach ($places as $alignment => $place) {
             expect($built)
-                ->toMatch('#\.trama-grid\.trama-'.$screen.'align-'.$alignment.'\s*\{\s*justify-items:\s*'.$place.';?\s*\}#')
+                ->toMatch('#(?<![\w.-]):is\(\.trama-grid,\s*\.trama-section-content\)\.trama-'.$screen.'align-'.$alignment.'\s*\{\s*justify-items:\s*'.$place.';?\s*\}#')
                 ->toMatch('#(?<![\w.-])\.trama-'.$screen.'align-'.$alignment.'\s*\{\s*text-align:\s*'.$texts[$alignment].';?\s*\}#');
         }
     }
+});
+
+it('places at its side an item that says its own alignment, in a stack, a grid and a section, on every screen and from each screen, and never in a row', function (): void {
+    $built = (string) file_get_contents(dirname(__DIR__, 2).'/dist/panel.css');
+    $sides = ['left' => ['flex-start', 'start'], 'center' => ['center', 'center'], 'right' => ['flex-end', 'end']];
+
+    foreach (['', ...array_map(static fn (Screen $screen): string => $screen->key().'-', Screen::cases())] as $screen) {
+        foreach ($sides as $alignment => [$inAStack, $inACell]) {
+            $said = '\.trama-text-aligned\.trama-'.$screen.'align-'.$alignment;
+
+            expect($built)
+                // In a stack, across it: the piece itself, or the box that holds it. A row takes it back.
+                ->toMatch('#\.trama-container\s*>\s*'.$said.',[^{]*:has\('.$said.'\)\s*\{\s*align-self:\s*var\(--trama-own,\s*'.$inAStack.'\);?\s*\}#')
+                // In a section and in a grid, in its cell.
+                ->toMatch('#\.trama-section-content\s*>\s*'.$said.',[^{]*\.trama-grid-item:has\([^{]*'.$said.'\)\s*\{\s*justify-self:\s*'.$inACell.';?\s*\}#');
+        }
+
+        // A row, on every screen and from the screen it is a row from, places its items itself.
+        expect($built)->toMatch('#\.trama-'.$screen.'row\s*\{\s*--trama-own:\s*auto;#');
+    }
+
+    // Every row and stack starts again: a stack inside a row places its own items.
+    expect($built)->toMatch('#\.trama-container\s*\{[^}]*--trama-own:\s*initial;#');
 });

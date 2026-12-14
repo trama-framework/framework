@@ -38,7 +38,7 @@ final class RowAndStackStory extends Story
 
     public function description(): string
     {
-        return 'row() puts its items side by side, stack() one under the other, with no box: pieces, grids, other rows and stacks, and on a page its blocks. A row written from a screen is a row from that screen up and a stack under it. horizontalAlignment() places the group in its room and aligns its text, which the text of its items inherits, as CSS text-align does; verticalAlignment() aligns the items of a row with one another; gap() is the space between the items. Each takes from: Screen. They are in a display, on a page and in a cell.';
+        return 'row() puts its items side by side, stack() one under the other, with no box: pieces, grids, other rows and stacks, and on a page its blocks. A row written from a screen is a row from that screen up and a stack under it. horizontalAlignment() places the group in its room and aligns its text, which the text of its items inherits, as CSS text-align does; a text of a stack that says its own stands at that side of the stack, and in a row where the row places it; verticalAlignment() aligns the items of a row with one another; gap() is the space between the items. Each takes from: Screen. They are in a display, on a page and in a cell.';
     }
 
     public function cases(): array

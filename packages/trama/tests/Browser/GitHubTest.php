@@ -296,6 +296,30 @@ it('stacks the dashboard on a phone, in the written order, with nothing wider th
         })($tops))
         ->and($page->script('document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
 
+    // The card of the account, a grid of three in the center: the picture in the center of its column, and the
+    // name, which says Left and is narrower than its two columns, where they begin, at the right of the picture.
+    $card = $page->script(<<<'JS'
+        (() => {
+            const card = document.querySelector('.trama-display .trama-grid')
+            const style = getComputedStyle(card)
+            const column = parseFloat(style.gridTemplateColumns)
+            const left = card.getBoundingClientRect().left
+            const second = left + column + parseFloat(style.columnGap)
+            const picture = card.querySelector('.trama-picture').getBoundingClientRect()
+            const range = document.createRange()
+            range.selectNodeContents(card.children[1])
+            const name = range.getBoundingClientRect()
+
+            return {
+                pictureInTheCenterOfItsColumn: Math.abs((picture.left - left) - (left + column - picture.right)) < 2,
+                nameNarrowerThanItsColumns: name.width < card.getBoundingClientRect().right - second - 10,
+                nameWhereItsColumnsBegin: Math.abs(name.left - second) < 1.5,
+            }
+        })()
+    JS);
+
+    expect($card)->toBe(['pictureInTheCenterOfItsColumn' => true, 'nameNarrowerThanItsColumns' => true, 'nameWhereItsColumnsBegin' => true]);
+
     $page->script('window.scrollTo(0, 0)');
     keepPicture($page, "dashboard-390-{$scheme}");
 

@@ -42,7 +42,7 @@ it('draws the size of code, an avatar and a picture, and the space of a separato
 
     expect($cell->code('Command', 'make check')->size(Size::Small)->size(Size::Large, from: Screen::ExtraLarge)->draw())->toStartWith('<span class="trama-piece-code trama-display-size-small trama-extra-large-display-size-large">')
         ->and($cell->avatar(null, 'Ada Lovelace')->size(Size::Large, from: Screen::Medium)->draw())->toStartWith('<span class="trama-medium-display-size-large"><span class="trama-avatar')
-        ->and($cell->image('https://example.com/a.png', 'A')->size(Size::Large, from: Screen::Large)->draw())->toContain('class="trama-picture trama-picture-small trama-large-picture-large"')
+        ->and($cell->image('https://example.com/a.png', 'A')->size(Size::Large, from: Screen::Large)->draw())->toContain('class="trama-picture trama-loading trama-picture-small trama-large-picture-large"')
         ->and($cell->separator()->spacing(Size::Large, from: Screen::Large)->draw())->toBe('<hr class="trama-piece-separator trama-large-separator-space-large">')
         // No space from a screen undoes the space of every screen.
         ->and($cell->separator()->spacing(Size::Medium)->draw())->toBe('<hr class="trama-piece-separator trama-separator-space-medium">');

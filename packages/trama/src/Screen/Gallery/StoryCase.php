@@ -36,6 +36,7 @@ final readonly class StoryCase
      * @param  bool  $skeleton  for a table or a display: whether it is shown in its skeleton, as it loads
      * @param  list<int>  $sizes  for a table cut in pages: the sizes of a page the person may choose, or none
      * @param  bool  $labelsInside  for a table with filters: whether their labels stand inside the boxes
+     * @param  bool  $waiting  for a display: whether its pictures are kept waiting for their file, to show their skeleton
      */
     private function __construct(
         public string $name,
@@ -51,6 +52,7 @@ final readonly class StoryCase
         public bool $skeleton = false,
         public array $sizes = [],
         public bool $labelsInside = false,
+        public bool $waiting = false,
     ) {}
 
     /**
@@ -121,6 +123,18 @@ final readonly class StoryCase
     public static function tableSkeleton(string $name, Closure $columns, int $pageSize): self
     {
         return new self($name, StoryCaseKind::Table, $columns, pageSize: $pageSize, skeleton: true);
+    }
+
+    /**
+     * A display whose pictures are kept waiting for their file: the script
+     * of the panel never ends their wait here, so the skeleton each one
+     * shows while it loads stays to be looked at.
+     *
+     * @param  Closure(): list<Piece>  $build
+     */
+    public static function displayWaiting(string $name, Closure $build): self
+    {
+        return new self($name, StoryCaseKind::Display, $build, waiting: true);
     }
 
     /**

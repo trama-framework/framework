@@ -142,6 +142,7 @@ final class GalleryStory extends Component
                 name: $case->name,
                 component: $component,
                 code: $this->highlighter->highlight($this->code->of($case->filters ?? $case->build)),
+                waiting: $case->waiting,
             );
         }
 

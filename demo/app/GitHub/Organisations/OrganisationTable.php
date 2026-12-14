@@ -30,7 +30,7 @@ final class OrganisationTable extends Table
         return [
             $column->raw('login', fn (CellFactory $cell, Organisation $organisation): array => [
                 $cell->row([
-                    $cell->avatar($organisation->avatarUrl, $organisation->login, Shape::Rounded),
+                    $cell->avatar($organisation->avatarUrl, $organisation->login)->shape(Shape::Rounded),
                     $cell->text($organisation->login),
                 ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
             ])->label('Organisation'),

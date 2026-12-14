@@ -9,7 +9,8 @@ use Illuminate\Support\HtmlString;
 
 /**
  * One state of a component, as the view of a story receives it: its name,
- * the component drawn, and the code that draws it, already coloured.
+ * the component drawn, the code that draws it, already coloured, and whether
+ * its pictures are kept waiting for their file, to show their skeleton.
  *
  * @internal
  */
@@ -19,5 +20,6 @@ final readonly class StoryCaseViewData
         public string $name,
         public View $component,
         public HtmlString $code,
+        public bool $waiting = false,
     ) {}
 }

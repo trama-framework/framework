@@ -234,7 +234,8 @@ it('shows the dashboard on a wide screen: the account at the left as tall as the
         (() => {
             const row = document.querySelector('.trama-grid-box > .trama-grid')
             const [account, stack] = [...row.children].map((item) => item.firstElementChild)
-            const picture = account.querySelector('.trama-picture').getBoundingClientRect()
+            const avatar = account.querySelector('.trama-avatar')
+            const picture = avatar.getBoundingClientRect()
             const name = [...account.querySelectorAll('.trama-display-piece')].find((piece) => piece.innerText === 'Ana of Acme').getBoundingClientRect()
 
             return {
@@ -242,7 +243,14 @@ it('shows the dashboard on a wide screen: the account at the left as tall as the
                 sameHeight: Math.abs(account.getBoundingClientRect().height - stack.getBoundingClientRect().height) < 1,
                 pictureAtLeft: picture.right <= name.left,
                 centeredTogether: Math.abs((picture.top + picture.bottom) / 2 - (name.top + name.bottom) / 2) < 2,
-                pictureLarge: picture.height >= 120,
+                // The avatar of the account, as wide as its column, as it says: a square, cut to a circle, never over the name beside it.
+                pictureRound: Math.abs(picture.width - picture.height) < 0.5 && getComputedStyle(avatar).borderTopLeftRadius === '9999px',
+                pictureAsWideAsItsColumn: picture.width > 40 && Math.abs(picture.width - parseFloat(getComputedStyle(avatar.closest('.trama-grid')).gridTemplateColumns)) < 0.5,
+                // The name of the account is read once: the avatar is decoration.
+                nameOnce: account.innerText.split('Ana of Acme').length === 2 && account.querySelector('img[alt="Ana of Acme"]') === null,
+                // Its picture does not load here: the initials of the account, at the size of the avatar.
+                initials: avatar.innerText === 'AO' && Math.abs(parseFloat(getComputedStyle(avatar.querySelector('.trama-avatar-initials')).fontSize) - picture.width * 0.4) < 0.5,
+                noStack: account.querySelector('.trama-stack') === null,
                 line: account.querySelector('.trama-piece-separator.trama-separator-space-medium') !== null,
             }
         })()
@@ -254,7 +262,7 @@ it('shows the dashboard on a wide screen: the account at the left as tall as the
         // Three columns of five and two, the gaps between them.
         ->and(abs(2 * $columns[1][0] - 3 * $columns[1][1]))->toBeLessThan(26)
         ->and(abs($columns[2][0] - $columns[2][1]))->toBeLessThan(2)
-        ->and($first)->toBe(['stack' => true, 'sameHeight' => true, 'pictureAtLeft' => true, 'centeredTogether' => true, 'pictureLarge' => true, 'line' => true])
+        ->and($first)->toBe(['stack' => true, 'sameHeight' => true, 'pictureAtLeft' => true, 'centeredTogether' => true, 'pictureRound' => true, 'pictureAsWideAsItsColumn' => true, 'nameOnce' => true, 'initials' => true, 'noStack' => true, 'line' => true])
         // The numbers of the account in the center of their room.
         ->and($page->script('[...[...document.querySelectorAll(".trama-display")].find((display) => display.innerText.includes("Public repositories")).querySelectorAll(".trama-display-value")].map((value) => { const room = value.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(value.querySelector(".trama-display-text")); const text = range.getBoundingClientRect(); return [value.querySelector(".trama-display-label").innerText, Math.abs((text.left - room.left) - (room.right - text.right)) < 2] })'))->toBe([
             ['Public repositories', true],
@@ -296,8 +304,8 @@ it('stacks the dashboard on a phone, in the written order, with nothing wider th
         })($tops))
         ->and($page->script('document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
 
-    // The card of the account, a section of three columns in the center: the picture in the center of its column, and
-    // the name, which says Left and is narrower than its two columns, where they begin, at the right of the picture.
+    // The card of the account, a section of three columns that says no horizontal alignment: the avatar as wide as its
+    // column, and the name, which says Left and is narrower than its two columns, where they begin, at the right of it.
     $card = $page->script(<<<'JS'
         (() => {
             const card = document.querySelector('.trama-display .trama-grid')
@@ -307,20 +315,20 @@ it('stacks the dashboard on a phone, in the written order, with nothing wider th
             const left = card.getBoundingClientRect().left + parseFloat(style.paddingLeft)
             const right = card.getBoundingClientRect().right - parseFloat(style.paddingRight)
             const second = left + column + parseFloat(style.columnGap)
-            const picture = card.querySelector('.trama-picture').getBoundingClientRect()
+            const picture = card.querySelector('.trama-avatar').getBoundingClientRect()
             const range = document.createRange()
             range.selectNodeContents(card.children[1])
             const name = range.getBoundingClientRect()
 
             return {
-                pictureInTheCenterOfItsColumn: Math.abs((picture.left - left) - (left + column - picture.right)) < 2,
+                pictureAsWideAsItsColumn: Math.abs(picture.left - left) < 0.5 && Math.abs(picture.width - column) < 0.5 && Math.abs(picture.height - column) < 0.5,
                 nameNarrowerThanItsColumns: name.width < right - second - 10,
                 nameWhereItsColumnsBegin: Math.abs(name.left - second) < 1.5,
             }
         })()
     JS);
 
-    expect($card)->toBe(['pictureInTheCenterOfItsColumn' => true, 'nameNarrowerThanItsColumns' => true, 'nameWhereItsColumnsBegin' => true]);
+    expect($card)->toBe(['pictureAsWideAsItsColumn' => true, 'nameNarrowerThanItsColumns' => true, 'nameWhereItsColumnsBegin' => true]);
 
     $page->script('window.scrollTo(0, 0)');
     keepPicture($page, "dashboard-390-{$scheme}");

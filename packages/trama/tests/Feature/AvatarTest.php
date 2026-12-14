@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Trama\Data\SortDirection;
 use Trama\Screen\Avatar;
+use Trama\Screen\ByScreen;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Shape;
@@ -27,7 +28,7 @@ use Trama\Screen\Table\TableRenderer;
  */
 function avatarsDrawn(string $html): array
 {
-    preg_match_all('#<span class="trama-avatar trama-avatar-([a-z]+)" aria-hidden="true">(?:<span class="trama-avatar-initials">([^<]*)</span>)?(?:<img src="([^"]*)")?#', $html, $found, PREG_SET_ORDER);
+    preg_match_all('#<span class="trama-avatar trama-shape-([a-z]+)" aria-hidden="true">(?:<span class="trama-avatar-initials">([^<]*)</span>)?(?:<img class="trama-loading" src="([^"]*)")?#', $html, $found, PREG_SET_ORDER);
 
     return array_map(static fn (array $one): array => [$one[1], ($one[2] ?? '') === '' ? null : $one[2], isset($one[3]) ? html_entity_decode($one[3]) : null], $found);
 }
@@ -45,7 +46,7 @@ function aTableOf(array $columns, array $rows): string
 }
 
 it('takes the initials of the first two words of the text, in capitals, whatever divides them', function (string $text, string $initials): void {
-    expect(Avatar::of(null, Shape::Circle, $text)?->initials)->toBe($initials);
+    expect(Avatar::of(null, new ByScreen(Shape::Circle), $text, new ByScreen(null))?->initials)->toBe($initials);
 })->with([
     ['Ada Lovelace', 'AL'],
     ['acme-ana', 'AA'],
@@ -56,16 +57,16 @@ it('takes the initials of the first two words of the text, in capitals, whatever
 ]);
 
 it('draws nothing with no picture and no initials, and nothing with Shape::None and no picture', function (): void {
-    expect(Avatar::of(null, Shape::Circle, ''))->toBeNull()
-        ->and(Avatar::of('', Shape::Rounded, '  '))->toBeNull()
-        ->and(Avatar::of(null, Shape::None, 'Ada Lovelace'))->toBeNull()
-        ->and(Avatar::of('https://pictures.example.com/ada.png', Shape::None, 'Ada Lovelace')?->toHtml())
-        ->toBe('<span class="trama-avatar trama-avatar-none" aria-hidden="true"><img src="https://pictures.example.com/ada.png" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>');
+    expect(Avatar::of(null, new ByScreen(Shape::Circle), '', new ByScreen(null)))->toBeNull()
+        ->and(Avatar::of('', new ByScreen(Shape::Rounded), '  ', new ByScreen(null)))->toBeNull()
+        ->and(Avatar::of(null, new ByScreen(Shape::None), 'Ada Lovelace', new ByScreen(null)))->toBeNull()
+        ->and(Avatar::of('https://pictures.example.com/ada.png', new ByScreen(Shape::None), 'Ada Lovelace', new ByScreen(null))?->toHtml())
+        ->toBe('<span class="trama-avatar trama-shape-none" aria-hidden="true"><img class="trama-loading" src="https://pictures.example.com/ada.png" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>');
 });
 
 it('draws the picture over the initials, hidden from a screen reader, and takes it away when it does not load', function (): void {
-    expect(Avatar::of('https://pictures.example.com/a.png?size=40&x="1"', Shape::Circle, 'Ada Lovelace')?->toHtml())
-        ->toBe('<span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AL</span><img src="https://pictures.example.com/a.png?size=40&amp;x=&quot;1&quot;" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>');
+    expect(Avatar::of('https://pictures.example.com/a.png?size=40&x="1"', new ByScreen(Shape::Circle), 'Ada Lovelace', new ByScreen(null))?->toHtml())
+        ->toBe('<span class="trama-avatar trama-shape-circle" aria-hidden="true"><span class="trama-avatar-initials">AL</span><img class="trama-loading" src="https://pictures.example.com/a.png?size=40&amp;x=&quot;1&quot;" alt="" loading="lazy" x-data x-init="$el.complete && $el.naturalWidth === 0 && $el.remove()" x-on:error="$el.remove()"></span>');
 });
 
 it('draws an avatar in a row with its name, the name with its label, in each shape, Circle by default', function (): void {
@@ -73,9 +74,9 @@ it('draws an avatar in a row with its name, the name with its label, in each sha
 
     $html = app(DisplayRenderer::class)->render([
         $display->row([$display->avatar('https://pictures.example.com/ada.png', 'Ada Lovelace')->size(Size::Large), $display->text('Ada Lovelace')->label('Person')]),
-        $display->row([$display->avatar(null, 'Acme', Shape::Rounded), $display->text('Acme')]),
-        $display->row([$display->avatar('https://pictures.example.com/team.png', 'Loom makers', Shape::Square), $display->text('Loom makers')]),
-        $display->row([$display->avatar(null, 'Acme', Shape::None), $display->text('Acme')]),
+        $display->row([$display->avatar(null, 'Acme')->shape(Shape::Rounded), $display->text('Acme')]),
+        $display->row([$display->avatar('https://pictures.example.com/team.png', 'Loom makers')->shape(Shape::Square), $display->text('Loom makers')]),
+        $display->row([$display->avatar(null, 'Acme')->shape(Shape::None), $display->text('Acme')]),
     ])->render();
 
     expect(avatarsDrawn($html))->toBe([
@@ -83,7 +84,7 @@ it('draws an avatar in a row with its name, the name with its label, in each sha
         ['rounded', 'A', null],
         ['square', 'LM', 'https://pictures.example.com/team.png'],
     ])
-        ->and(withoutMarks($html))->toMatch('#<div class="trama-container trama-row">\s*<div class="trama-display-piece"><span class="trama-display-size-large"><span class="trama-avatar trama-avatar-circle" aria-hidden="true">.*?</span></span></div>\s*<dl class="trama-display-value">\s*<dt class="trama-display-label">Person</dt>\s*<dd class="trama-display-text">Ada Lovelace</dd>#s');
+        ->and(withoutMarks($html))->toMatch('#<div class="trama-container trama-row">\s*<div class="trama-display-piece"><span class="trama-display-size-large"><span class="trama-avatar trama-shape-circle" aria-hidden="true">.*?</span></span></div>\s*<dl class="trama-display-value">\s*<dt class="trama-display-label">Person</dt>\s*<dd class="trama-display-text">Ada Lovelace</dd>#s');
 });
 
 it('draws no avatar in the skeleton of a display, and a grey bar for the text under its label', function (): void {
@@ -98,7 +99,7 @@ it('draws the avatar of each row of a raw column, with the shape each row says',
     $column = new ColumnFactory;
 
     $html = aTableOf(
-        [$column->raw('owner', fn (CellFactory $cell, array $row): array => [$cell->row([$cell->avatar($row['picture'], $row['owner'], $row['organisation'] ? Shape::Rounded : Shape::Circle), $cell->text($row['owner'])])])],
+        [$column->raw('owner', fn (CellFactory $cell, array $row): array => [$cell->row([$cell->avatar($row['picture'], $row['owner'])->shape($row['organisation'] ? Shape::Rounded : Shape::Circle), $cell->text($row['owner'])])])],
         [
             ['id' => '1', 'owner' => 'acme', 'picture' => 'https://pictures.example.com/acme.png', 'organisation' => true],
             ['id' => '2', 'owner' => 'acme-ana', 'picture' => null, 'organisation' => false],

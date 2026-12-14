@@ -8,7 +8,6 @@ use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Color;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Screen;
-use Trama\Screen\Shape;
 
 /**
  * The pieces every place shares: a cell of a raw column, a display and a
@@ -44,16 +43,28 @@ abstract readonly class PieceFactory
         return new IconPiece($icon);
     }
 
-    /** A picture at an address, its alternative for a screen reader. size() changes its height. */
+    /**
+     * A picture at an address, its alternative for a screen reader. size()
+     * gives it a height of the scale of the panel; width() and height() a
+     * measure written as CSS writes a length, such as '100%' or '8rem'. One
+     * measure keeps its proportion; both, or one and aspectRatio(), fill
+     * that box, the picture cut where it does not fit. shape() cuts its
+     * corners. Until its file arrives, its box is a grey skeleton.
+     */
     public function image(?string $url, string $alternative): ImagePiece
     {
         return new ImagePiece($url, $alternative);
     }
 
-    /** The small picture of a person or of an organisation, or the initials of its name where there is none. */
-    public function avatar(?string $url, string $name, Shape $shape = Shape::Circle): AvatarPiece
+    /**
+     * The picture of a person or of an organisation, or the initials of its
+     * name where there is none: a square, small and at the size of the text
+     * beside it, or as wide as width() says, written as CSS writes a
+     * length. A circle unless shape() says another shape.
+     */
+    public function avatar(?string $url, string $name): AvatarPiece
     {
-        return new AvatarPiece($url, $name, $shape);
+        return new AvatarPiece($url, $name);
     }
 
     /** A small square of a colour written in hexadecimal, such as "d73a4a". */

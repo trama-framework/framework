@@ -29,7 +29,7 @@ use Trama\Screen\Screen;
  * is seen, and fails alone; the two parts of the account read it once, with
  * GET /user, through one reference, and load together.
  *
- * On a wide screen, the first row: the account at the left (its picture at
+ * On a wide screen, the first row: the account at the left (its avatar at
  * the left of its name, then its login and since when it is on GitHub), and
  * at its right, one under the other, the numbers of its activity counted by
  * the search of GitHub (open pull requests, reviews asked of it, commits of
@@ -58,19 +58,19 @@ final class DashboardPage extends Page
             // and the numbers of the account, one under the other; the account as tall as the two.
             $block->grid([
                 $block->display(fn (DisplayFactory $display, ?Account $account): array => [
-                    // The picture at the left of the name, in a section of three columns: the picture in one column, the name over two. The name large on a phone, extra large from a large screen.
+                    // The avatar of the account, as wide as its column, at the left of its name, in a section of three columns: the avatar in one column, the name over two.
+                    // The section says no horizontal alignment, so each item fills its cell, and the whole width of the avatar is the one of its column.
+                    // With no picture, the initials of the name at that size. The name large on a phone, extra large from a large screen.
                     // The section is the box of the card: the line and the login and since when stand in it too, each the whole row.
-                    $display->stack([
-                        $display->section([
-                            $display->image($account?->avatarUrl, $account->name ?? '')->size(Size::Large),
-                            $display->text($account->name ?? '')->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)->weight(Weight::Normal)->span(2)->horizontalAlignment(HorizontalAlignment::Left),
-                            $display->separator()->spacing(Size::Medium)->spanFull(),
-                            $display->row([
-                                $display->text($account?->login)->color(Color::Muted)->label('Login'),
-                                $display->text($account?->since)->color(Color::Muted)->label('Since'),
-                            ])->horizontalAlignment(HorizontalAlignment::Center)->gap(Size::ExtraLarge)->spanFull(),
-                        ])->columns(3)->horizontalAlignment(HorizontalAlignment::Center)->verticalAlignment(VerticalAlignment::Center)
-                    ]),
+                    $display->section([
+                        $display->avatar($account?->avatarUrl, $account->name ?? '')->width('100%'),
+                        $display->text($account->name ?? '')->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)->weight(Weight::Normal)->span(2)->horizontalAlignment(HorizontalAlignment::Left),
+                        $display->separator()->spacing(Size::Medium)->spanFull(),
+                        $display->row([
+                            $display->text($account?->login)->color(Color::Muted)->label('Login'),
+                            $display->text($account?->since)->color(Color::Muted)->label('Since'),
+                        ])->horizontalAlignment(HorizontalAlignment::Center)->gap(Size::ExtraLarge)->spanFull(),
+                    ])->columns(3)->verticalAlignment(VerticalAlignment::Center),
                 ])->record($account),
                 $block->stack([
                     // The numbers of the activity, each a search of GitHub: the number first, its label under it.

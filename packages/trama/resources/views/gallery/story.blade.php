@@ -17,7 +17,7 @@
                 <section class="trama-gallery-case" wire:key="case-{{ $loop->index }}">
                     <h2 class="trama-gallery-case-name">{{ $case->name }}</h2>
 
-                    <div class="trama-gallery-case-component">{{ $case->component }}</div>
+                    <div class="trama-gallery-case-component" @if ($case->waiting) data-trama-waiting @endif>{{ $case->component }}</div>
 
                     <details class="trama-gallery-code" wire:ignore.self>
                         <summary>Show code</summary>

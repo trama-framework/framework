@@ -44,7 +44,7 @@ final class RepositoryTable extends Table
             // An organisation has a square picture with rounded corners, and a person a round one, as GitHub draws them.
             $column->raw('owner', fn (CellFactory $cell, Repository $repository): array => [
                 $cell->row([
-                    $cell->avatar($repository->ownerAvatarUrl, $repository->owner, $repository->ownerIsOrganization ? Shape::Rounded : Shape::Circle),
+                    $cell->avatar($repository->ownerAvatarUrl, $repository->owner)->shape($repository->ownerIsOrganization ? Shape::Rounded : Shape::Circle),
                     $cell->text($repository->owner),
                 ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
             ]),

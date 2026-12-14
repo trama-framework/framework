@@ -31,7 +31,7 @@ final class RecentRepositoryTable extends Table
             // An organisation has a square picture with rounded corners, and a person a round one, as GitHub draws them.
             $column->raw('fullName', fn (CellFactory $cell, Repository $repository): array => [
                 $cell->row([
-                    $cell->avatar($repository->ownerAvatarUrl, $repository->owner, $repository->ownerIsOrganization ? Shape::Rounded : Shape::Circle),
+                    $cell->avatar($repository->ownerAvatarUrl, $repository->owner)->shape($repository->ownerIsOrganization ? Shape::Rounded : Shape::Circle),
                     $cell->text($repository->fullName),
                 ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
             ])->label('Repository'),

@@ -142,15 +142,16 @@ it('draws each owner and each organisation with its avatar: rounded for an organ
 
     $html = seen('/github');
 
-    expect($html)->toContain('<span class="trama-avatar trama-avatar-rounded" aria-hidden="true"><span class="trama-avatar-initials">A</span><img src="https://avatars.example.com/u/7000"')
-        ->toContain('<span class="trama-avatar trama-avatar-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span><img src="https://avatars.example.com/u/9001"')
-        // The picture of the account, large, at the left of its name in a section of three columns; its name over two columns, large and extra large from a large screen, aligned left; a line; its login and since when.
-        ->toMatch('#<div class="trama-display-piece"><img class="trama-picture trama-picture-large" src="https://avatars.example.com/u/9001" alt="Ana of Acme"[^>]*></div>.*?<div class="trama-grid-item trama-span-base" style="--trama-span-base: 2">\s*.*?<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-normal trama-text-aligned trama-align-left">Ana of Acme</span></div>.*?<hr class="trama-piece-separator trama-separator-space-medium">.*?Login#s')
+    expect($html)->toContain('<span class="trama-avatar trama-shape-rounded" aria-hidden="true"><span class="trama-avatar-initials">A</span><img class="trama-loading" src="https://avatars.example.com/u/7000"')
+        ->toContain('<span class="trama-avatar trama-shape-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span><img class="trama-loading" src="https://avatars.example.com/u/9001"')
+        // The avatar of the account, as wide as its column, over its initials, at the left of its name in a section of three columns; its name, read once, over two columns, large and extra large from a large screen, aligned left; a line; its login and since when.
+        ->toMatch('#<div class="trama-display-piece"><span class="trama-avatar trama-shape-circle trama-width" style="--trama-width: 100%" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img class="trama-loading" src="https://avatars.example.com/u/9001" alt=""[^>]*></span></div>.*?<div class="trama-grid-item trama-span-base" style="--trama-span-base: 2">\s*.*?<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-normal trama-text-aligned trama-align-left">Ana of Acme</span></div>.*?<hr class="trama-piece-separator trama-separator-space-medium">.*?Login#s')
         // Since when it is on GitHub, muted.
         ->and(valuesDrawn($html)['Since'])->toBe(['trama-display-color-muted', 'Mar 2025'])
-        // Every text of the account and of the activity in the center of its section, which its texts inherit: three
-        // sections, in the skeleton and once loaded; the six numbers with their label under them.
-        ->and(substr_count($html, 'trama-align-center" style="--trama-grid-'))->toBe(6)
+        // The numbers of the activity and of the account in the center of their section, which their texts inherit: two
+        // sections, in the skeleton and once loaded; the six numbers with their label under them. The section of the
+        // card says no horizontal alignment: its items fill their cells.
+        ->and(substr_count($html, 'trama-align-center" style="--trama-grid-'))->toBe(4)
         ->and(substr_count($html, '<dl class="trama-display-value trama-label-below">'))->toBe(12);
 });
 

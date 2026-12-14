@@ -1571,11 +1571,23 @@
         --trama-place-gap: calc(var(--spacing) * 2);
     }
 
-    /* An avatar in a row or a stack keeps no space of its own: the gap parts it from what is beside it. */
+    /*
+     * An avatar keeps a space after it for the text it stands before, in a
+     * line. Alone in its box, or an item of a row or a stack, it keeps none:
+     * a gap parts it from what is beside it, and a grid or a section that
+     * places it in the center or at the right of its cell places the avatar,
+     * not the avatar and a space at its side.
+     */
     .trama-container > .trama-avatar,
-    .trama-container > .trama-display-piece > .trama-avatar:only-child,
-    .trama-container > .trama-page-piece > .trama-avatar:only-child {
+    .trama-display-piece > .trama-avatar:only-child,
+    .trama-page-piece > .trama-avatar:only-child {
         margin-inline-end: 0;
+    }
+
+    /* An avatar does not shrink, and in a row neither does the box that holds it: the text beside it breaks in lines instead. */
+    .trama-container > .trama-display-piece:has(.trama-avatar),
+    .trama-container > .trama-page-piece:has(.trama-avatar) {
+        flex-shrink: 0;
     }
 
     /* @by-screen align-* */
@@ -1680,11 +1692,15 @@
  * person asked for less motion.
  */
 @layer components {
-    .trama-skeleton {
+    .trama-skeleton,
+    .trama-picture.trama-loading,
+    .trama-avatar:has(> .trama-loading) {
         --trama-skeleton-bg: var(--gray-200);
     }
 
-    :where(.dark) .trama-skeleton {
+    :where(.dark) .trama-skeleton,
+    :where(.dark) .trama-picture.trama-loading,
+    :where(.dark) .trama-avatar:has(> .trama-loading) {
         --trama-skeleton-bg: rgb(255 255 255 / 0.1);
     }
 
@@ -1744,9 +1760,11 @@
 }
 
 /*
- * An avatar: before a text, at the size of that text. The initials are under
- * the picture, over the neutral colour of the theme, and are what is seen
- * when there is no picture or it does not load.
+ * An avatar: a square, before a text and at the size of that text unless a
+ * width is written. The initials are under the picture, over the neutral
+ * colour of the theme, and are what is seen when there is no picture or it
+ * does not load. Its shape, and its width when one is written, are the
+ * rules of a picture, further down.
  */
 @layer components {
     .trama-avatar {
@@ -1760,28 +1778,17 @@
         margin-inline-end: 0.5em;
         overflow: hidden;
         vertical-align: middle;
-        background: var(--gray-200);
+        background: var(--trama-avatar-ground, var(--gray-200));
         color: var(--gray-700);
     }
 
     :where(.dark) .trama-avatar {
-        background: var(--gray-700);
+        background: var(--trama-avatar-ground, var(--gray-700));
         color: var(--gray-100);
     }
 
-    .trama-avatar-circle {
-        border-radius: 9999px;
-    }
-
-    .trama-avatar-rounded {
-        border-radius: 0.3em;
-    }
-
-    .trama-avatar-none {
-        background: none;
-    }
-
     .trama-avatar-initials {
+        display: var(--trama-avatar-initials, inline);
         font-size: 0.6em;
         font-weight: var(--font-weight-semibold);
         line-height: 1;
@@ -1793,11 +1800,7 @@
         inset: 0;
         width: 100%;
         height: 100%;
-        object-fit: cover;
-    }
-
-    .trama-avatar-none img {
-        object-fit: contain;
+        object-fit: var(--trama-avatar-fit, cover);
     }
 }
 
@@ -2369,6 +2372,9 @@
  */
 @layer components {
     .trama-picture {
+        --trama-wait-width: initial;
+        --trama-wait-height: initial;
+        --trama-proportioned: initial;
         display: block;
         width: auto;
         max-width: 100%;
@@ -2378,19 +2384,164 @@
 
     /* @by-screen picture-* */
     .trama-picture.trama-picture-small {
-        height: calc(var(--spacing) * 8);
+        --trama-scale: calc(var(--spacing) * 8);
+        --trama-wait-height: 0px;
+        height: var(--trama-scale);
     }
 
     .trama-picture.trama-picture-medium {
-        height: calc(var(--spacing) * 16);
+        --trama-scale: calc(var(--spacing) * 16);
+        --trama-wait-height: 0px;
+        height: var(--trama-scale);
     }
 
     .trama-picture.trama-picture-large {
-        height: calc(var(--spacing) * 32);
+        --trama-scale: calc(var(--spacing) * 32);
+        --trama-wait-height: 0px;
+        height: var(--trama-scale);
     }
 
     .trama-picture.trama-picture-extra-large {
-        height: calc(var(--spacing) * 48);
+        --trama-scale: calc(var(--spacing) * 48);
+        --trama-wait-height: 0px;
+        height: var(--trama-scale);
+    }
+
+    /* Where a width is written and no height: the height of its proportion, the one of its place undone. The place still gives the scale its skeleton takes. */
+    .trama-picture.trama-picture-auto {
+        --trama-wait-height: var(--trama-scale);
+        height: auto;
+    }
+    /* @end-by-screen */
+
+    /*
+     * A measure written free, as CSS writes a length: the text is in a
+     * custom property of the element, one for every screen and one named
+     * after each screen written, and one rule for each screen reads its own.
+     * A measure written always holds, as in CSS: a picture with a width is
+     * no longer limited to its room. It fills its box when it has a height
+     * too, cut where it does not fit; with a width alone its height is the
+     * one of its proportion. An avatar with a width is as tall as it is
+     * wide, and its initials follow its width: 40% of it, as 0.6em is of
+     * 1.5em.
+     */
+    /* @by-screen width */
+    .trama-width {
+        --trama-wait-width: 0px;
+        width: var(--trama-width);
+        max-width: none;
+        object-fit: cover;
+    }
+
+    .trama-avatar.trama-width {
+        height: auto;
+        aspect-ratio: 1;
+        container-type: inline-size;
+    }
+
+    .trama-avatar.trama-width > .trama-avatar-initials {
+        font-size: 40cqw;
+    }
+    /* @end-by-screen */
+
+    /* @by-screen height */
+    .trama-picture.trama-height {
+        --trama-wait-height: 0px;
+        height: var(--trama-height);
+    }
+    /* @end-by-screen */
+
+    /*
+     * The proportion of a picture, as CSS writes aspect-ratio, in a custom
+     * property as a measure is. With one measure it is a box, which the
+     * picture fills, cut where it does not fit; a width and a height both
+     * written win over it, as in CSS.
+     */
+    /* @by-screen ratio */
+    .trama-picture.trama-ratio {
+        --trama-proportioned: 0;
+        aspect-ratio: var(--trama-ratio);
+        object-fit: cover;
+    }
+    /* @end-by-screen */
+
+    /*
+     * A picture that waits for its file: its box is a skeleton, grey as the
+     * one of a block, in the shape of the picture. A side that nothing
+     * written gives is as long as the height of the scale until the picture
+     * arrives: the width beside a size or a height alone, the height under
+     * a width alone, never wider than its room; with a proportion both are
+     * known. The ground pulses,
+     * not the picture: a picture that arrived before the script of Trama
+     * ran is seen still. An avatar that waits is its own ground, with no
+     * initials.
+     */
+    .trama-picture.trama-loading {
+        min-width: min(100%, calc(var(--trama-wait-width, var(--trama-scale)) * var(--trama-proportioned, 1)));
+        min-height: calc(var(--trama-wait-height, 0px) * var(--trama-proportioned, 1));
+        background-color: var(--trama-skeleton-bg);
+        animation: trama-skeleton-ground 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    .trama-avatar:has(> .trama-loading) {
+        background-color: var(--trama-skeleton-bg);
+        animation: trama-skeleton-ground 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    .trama-avatar:has(> .trama-loading) > .trama-avatar-initials {
+        visibility: hidden;
+    }
+
+    /* The pulse of a skeleton, on the ground alone: half of it at its faintest, as the bars of a block. */
+    @keyframes trama-skeleton-ground {
+        50% {
+            background-color: color-mix(in srgb, var(--trama-skeleton-bg) 50%, transparent);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .trama-picture.trama-loading,
+        .trama-avatar:has(> .trama-loading) {
+            animation: none;
+        }
+    }
+
+    /*
+     * The shape a picture is cut to, an image and an avatar. The rounded
+     * corners of an avatar follow its width, 20% of it, as 0.3em is of
+     * 1.5em. An avatar of no shape is the picture as it came: whole, over
+     * no ground, with no initials.
+     */
+    /* @by-screen shape-* */
+    .trama-shape-none,
+    .trama-shape-square {
+        border-radius: 0;
+    }
+
+    .trama-shape-rounded {
+        border-radius: var(--radius-md);
+    }
+
+    .trama-avatar.trama-shape-rounded {
+        border-radius: 20%;
+    }
+
+    .trama-shape-circle {
+        border-radius: 9999px;
+    }
+
+    .trama-avatar.trama-shape-none {
+        --trama-avatar-ground: none;
+        --trama-avatar-fit: contain;
+        --trama-avatar-initials: none;
+    }
+
+    .trama-avatar.trama-shape-square,
+    .trama-avatar.trama-shape-rounded,
+    .trama-avatar.trama-shape-circle {
+        --trama-avatar-ground: initial;
+        --trama-avatar-fit: initial;
+        --trama-avatar-initials: initial;
     }
     /* @end-by-screen */
 }

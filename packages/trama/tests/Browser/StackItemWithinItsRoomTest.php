@@ -41,11 +41,12 @@ beforeEach(function (): void {
 /**
  * Everything the page loads apart, loaded: its blocks, its fonts and every
  * picture of its content. A picture that waits to come into sight is asked
- * for now, so that nothing below the screen is measured before it has its size.
+ * for now, so that nothing below the screen is measured before it has its size,
+ * and none still shows the skeleton it has while its file loads.
  */
 function contentLoaded(): string
 {
-    return 'document.querySelector(".trama-skeleton") === null && document.fonts.status === "loaded" && [...document.querySelectorAll(".fi-page-content img")].every((picture) => { picture.loading = "eager"; return picture.complete && picture.naturalWidth > 0 })';
+    return 'document.querySelector(".trama-skeleton") === null && document.fonts.status === "loaded" && [...document.querySelectorAll(".fi-page-content img")].every((picture) => { picture.loading = "eager"; return picture.complete && picture.naturalWidth > 0 && ! picture.classList.contains("trama-loading") })';
 }
 
 /**

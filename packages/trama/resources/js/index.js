@@ -507,3 +507,33 @@ const tooltip = (() => {
 
     return { hide }
 })()
+
+// A picture, of an image or of an avatar, is drawn waiting for its file
+// ("trama-loading"): its box is a skeleton. The wait ends here, when the
+// browser says the file arrived or failed. Each picture is asked whether it
+// is complete, and heard if it is not: when this script starts, for a file
+// the browser already had, and each time the server draws a block, which
+// draws its pictures waiting once more, at times before they are in the
+// page. What a picture that failed shows is not decided here. A case of the
+// gallery keeps its pictures waiting ("data-trama-waiting"), so the skeleton
+// can be looked at.
+;(() => {
+    const arrived = (picture) => picture.closest('[data-trama-waiting]') === null && picture.classList.remove('trama-loading')
+    const heard = (happened) => happened.target instanceof HTMLImageElement && arrived(happened.target)
+    const ask = () =>
+        document.querySelectorAll('img.trama-loading').forEach((picture) => {
+            if (picture.complete) {
+                arrived(picture)
+            } else {
+                picture.addEventListener('load', heard)
+                picture.addEventListener('error', heard)
+            }
+        })
+
+    ask()
+    document.addEventListener('DOMContentLoaded', ask)
+    document.addEventListener('livewire:init', () => {
+        window.Livewire.hook('morphed', ask)
+        window.Livewire.hook('commit', ({ succeed }) => succeed(() => queueMicrotask(ask)))
+    })
+})()

@@ -54,7 +54,7 @@ it('draws a text, an icon, an image and a list with the page, escaped, in the or
         '<ol class="trama-piece-list trama-piece-list-ordered"><li>Add &lt;the&gt; workshop</li><li>Name who runs it</li></ol>',
         '<ul class="trama-piece-list trama-piece-list-bulleted"><li>A loom</li><li>A shuttle</li></ul>',
         '<dt class="trama-display-label fi-sr-only">New</dt>',
-        '<img class="trama-picture trama-picture-small" src="https://pictures.example.com/acme.png" alt="The logo of Acme" loading="lazy">',
+        '<img class="trama-picture trama-loading trama-picture-small" src="https://pictures.example.com/acme.png" alt="The logo of Acme" loading="lazy">',
     )
         ->toMatch('#<div class="trama-piece-icon trama-display-color-muted"><svg class="fi-icon fi-size-lg"#')
         // The table keeps its place and its names: the pieces are not counted among the blocks that draw something.

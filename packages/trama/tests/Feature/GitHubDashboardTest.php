@@ -114,10 +114,12 @@ it('counts the activity of the person with three searches of one item each, the 
     $html = (string) $this->get('/github')->assertOk()->getContent();
     $activity = (string) load(lazyBlocksOf($html)[0])->json('components.0.effects.html');
 
-    expect($activity)->toMatch('#trama-label-below">\s*<dt class="trama-display-label">Open pull requests</dt>\s*<dd class="trama-display-text trama-display-size-extra-large">2</dd>#')
+    // The open pull requests in the colour of a warning and the commits in the colour of information, whatever their
+    // number.
+    expect($activity)->toMatch('#trama-label-below">\s*<dt class="trama-display-label">Open pull requests</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-color-warning">2</dd>#')
         // A review asked is something to do: it is in the colour of a warning.
         ->toMatch('#<dt class="trama-display-label">Reviews asked of me</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-color-warning">2</dd>#')
-        ->toMatch('#<dt class="trama-display-label">Commits in 7 days</dt>\s*<dd class="trama-display-text trama-display-size-extra-large">17</dd>#')
+        ->toMatch('#<dt class="trama-display-label">Commits in 7 days</dt>\s*<dd class="trama-display-text trama-display-size-extra-large trama-display-color-info">17</dd>#')
         ->and(askedOfGitHub('/search/issues'))->toBe([['q' => 'type:pr is:open author:acme-ana', 'per_page' => '1'], ['q' => 'type:pr is:open review-requested:acme-ana', 'per_page' => '1']])
         ->and(askedOfGitHub('/search/commits'))->toBe([['q' => 'author:acme-ana author-date:>2026-12-04', 'per_page' => '1']])
         // The account is not asked: its number of repositories is in its own display.
@@ -144,14 +146,23 @@ it('draws each owner and each organisation with its avatar: rounded for an organ
 
     expect($html)->toContain('<span class="trama-avatar trama-shape-rounded" aria-hidden="true"><span class="trama-avatar-initials">A</span><img class="trama-loading" src="https://avatars.example.com/u/7000"')
         ->toContain('<span class="trama-avatar trama-shape-circle" aria-hidden="true"><span class="trama-avatar-initials">AA</span><img class="trama-loading" src="https://avatars.example.com/u/9001"')
-        // The avatar of the account, as wide as its column, over its initials, at the left of its name in a section of three columns; its name, read once, over two columns, large and extra large from a large screen, aligned left; a line; its login and since when.
-        ->toMatch('#<div class="trama-display-piece"><span class="trama-avatar trama-shape-circle trama-width" style="--trama-width: 100%" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img class="trama-loading" src="https://avatars.example.com/u/9001" alt=""[^>]*></span></div>.*?<div class="trama-grid-item trama-span-base" style="--trama-span-base: 2">\s*.*?<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-normal trama-text-aligned trama-align-left">Ana of Acme</span></div>.*?<hr class="trama-piece-separator trama-separator-space-medium">.*?Login#s')
-        // Since when it is on GitHub, muted.
+        // The avatar of the account, as wide as its column, over its initials, at the left of its name in a section of three columns; its name, read once, over two columns, large and extra large from a large screen, aligned left; then, the whole row, a section inside the section, of two columns, centered: its login and since when.
+        ->toMatch('#<div class="trama-display-piece"><span class="trama-avatar trama-shape-circle trama-width" style="--trama-width: 100%" aria-hidden="true"><span class="trama-avatar-initials">AO</span><img class="trama-loading" src="https://avatars.example.com/u/9001" alt=""[^>]*></span></div>.*?<div class="trama-grid-item trama-span-base" style="--trama-span-base: 2">\s*.*?<div class="trama-display-piece"><span class="trama-display-size-large trama-large-display-size-extra-large trama-display-weight-normal trama-text-aligned trama-align-left">Ana of Acme</span></div>.*?<div class="trama-grid-item trama-grid-full">(?:\s|<!--.*?-->)*<section class="fi-section trama-section">.*?<div class="fi-section-content trama-section-content trama-grid trama-grid-base trama-align-center" style="--trama-grid-base: 2">.*?<dt class="trama-display-label">Login</dt>.*?<dt class="trama-display-label">Since</dt>#s')
+        // No line in the card: the section inside it is what parts the login and since when from the name.
+        ->not->toContain('trama-piece-separator')
+        // Its login and since when it is on GitHub, muted.
+        ->and(valuesDrawn($html)['Login'])->toBe(['trama-display-color-muted', 'acme-ana'])
         ->and(valuesDrawn($html)['Since'])->toBe(['trama-display-color-muted', 'Mar 2025'])
-        // The numbers of the activity and of the account in the center of their section, which their texts inherit: two
-        // sections, in the skeleton and once loaded; the six numbers with their label under them. The section of the
-        // card says no horizontal alignment: its items fill their cells.
-        ->and(substr_count($html, 'trama-align-center" style="--trama-grid-'))->toBe(4)
+        // The three numbers of the account, muted too.
+        ->and(valuesDrawn($html)['Public repositories'])->toBe(['trama-display-size-extra-large trama-display-color-muted', '3'])
+        ->and(valuesDrawn($html)['Followers'])->toBe(['trama-display-size-extra-large trama-display-color-muted', '5'])
+        ->and(valuesDrawn($html)['Following'])->toBe(['trama-display-size-extra-large trama-display-color-muted', '4'])
+        // The numbers of the activity and of the account in the center of their section, which their texts inherit, and
+        // the login and since when in the center of theirs: three sections, in the skeleton and once loaded; the six
+        // numbers with their label under them. The section of the card says no horizontal alignment: its items fill
+        // their cells.
+        ->and(substr_count($html, 'trama-align-center" style="--trama-grid-'))->toBe(6)
+        ->and(substr_count($html, '<div class="fi-section-content trama-section-content trama-grid trama-grid-base" style="--trama-grid-base: 3">'))->toBe(2)
         ->and(substr_count($html, '<dl class="trama-display-value trama-label-below">'))->toBe(12);
 });
 

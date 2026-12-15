@@ -237,6 +237,12 @@ it('shows the dashboard on a wide screen: the account at the left as tall as the
             const avatar = account.querySelector('.trama-avatar')
             const picture = avatar.getBoundingClientRect()
             const name = [...account.querySelectorAll('.trama-display-piece')].find((piece) => piece.innerText === 'Ana of Acme').getBoundingClientRect()
+            // The section of the card and, inside it, the section of the login and since when.
+            const card = avatar.closest('.trama-grid')
+            const inside = card.querySelector('section')
+            const room = card.clientWidth - parseFloat(getComputedStyle(card).paddingLeft) - parseFloat(getComputedStyle(card).paddingRight)
+            const middle = (element) => { const range = document.createRange(); range.selectNodeContents(element); const rect = range.getBoundingClientRect(); return (rect.left + rect.right) / 2 }
+            const values = inside === null ? [] : [...inside.querySelectorAll('.trama-display-value')]
 
             return {
                 stack: stack.classList.contains('trama-stack') && stack.children.length === 2,
@@ -251,7 +257,13 @@ it('shows the dashboard on a wide screen: the account at the left as tall as the
                 // Its picture does not load here: the initials of the account, at the size of the avatar.
                 initials: avatar.innerText === 'AO' && Math.abs(parseFloat(getComputedStyle(avatar.querySelector('.trama-avatar-initials')).fontSize) - picture.width * 0.4) < 0.5,
                 noStack: account.querySelector('.trama-stack') === null,
-                line: account.querySelector('.trama-piece-separator.trama-separator-space-medium') !== null,
+                // No line: under the avatar and the name, a section inside the section, the whole row.
+                noLine: account.querySelector('.trama-piece-separator') === null,
+                sectionInsideTheWholeRow: account.querySelectorAll('section section').length === 1 && Math.abs(inside.getBoundingClientRect().width - room) < 1 && inside.getBoundingClientRect().top >= Math.max(picture.bottom, name.bottom),
+                // The login and since when in its two columns, side by side, each in the center of its column: its
+                // label over the middle of its text, and the two as far from the middle of the section.
+                loginAndSinceInTwoColumns: getComputedStyle(inside.querySelector('.trama-grid')).gridTemplateColumns.split(' ').length === 2 && values.map((value) => value.querySelector('.trama-display-label').innerText).join() === 'Login,Since' && Math.round(values[0].getBoundingClientRect().top) === Math.round(values[1].getBoundingClientRect().top),
+                loginAndSinceCentered: values.every((value) => Math.abs(middle(value.querySelector('.trama-display-label')) - middle(value.querySelector('.trama-display-text'))) < 1) && Math.abs((middle(values[0]) + middle(values[1])) / 2 - (inside.getBoundingClientRect().left + inside.getBoundingClientRect().right) / 2) < 2,
             }
         })()
     JS);
@@ -262,7 +274,7 @@ it('shows the dashboard on a wide screen: the account at the left as tall as the
         // Three columns of five and two, the gaps between them.
         ->and(abs(2 * $columns[1][0] - 3 * $columns[1][1]))->toBeLessThan(26)
         ->and(abs($columns[2][0] - $columns[2][1]))->toBeLessThan(2)
-        ->and($first)->toBe(['stack' => true, 'sameHeight' => true, 'pictureAtLeft' => true, 'centeredTogether' => true, 'pictureRound' => true, 'pictureAsWideAsItsColumn' => true, 'nameOnce' => true, 'initials' => true, 'noStack' => true, 'line' => true])
+        ->and($first)->toBe(['stack' => true, 'sameHeight' => true, 'pictureAtLeft' => true, 'centeredTogether' => true, 'pictureRound' => true, 'pictureAsWideAsItsColumn' => true, 'nameOnce' => true, 'initials' => true, 'noStack' => true, 'noLine' => true, 'sectionInsideTheWholeRow' => true, 'loginAndSinceInTwoColumns' => true, 'loginAndSinceCentered' => true])
         // The numbers of the account in the center of their room.
         ->and($page->script('[...[...document.querySelectorAll(".trama-display")].find((display) => display.innerText.includes("Public repositories")).querySelectorAll(".trama-display-value")].map((value) => { const room = value.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(value.querySelector(".trama-display-text")); const text = range.getBoundingClientRect(); return [value.querySelector(".trama-display-label").innerText, Math.abs((text.left - room.left) - (room.right - text.right)) < 2] })'))->toBe([
             ['Public repositories', true],
@@ -566,7 +578,7 @@ it('keeps between the two blocks of the stack of the dashboard the gap the page 
     'a phone' => [390, false, 310],
 ]);
 
-it('draws the name of the account large on a phone and extra large from a large screen, its login and since when side by side', function (int $width, string $fontSize): void {
+it('draws the name of the account large on a phone and extra large from a large screen, its login and since when side by side in their section', function (int $width, string $fontSize): void {
     $page = openOnGitHub('/github', $width, 'light');
 
     untilEveryPartLoaded($page);
@@ -577,11 +589,14 @@ it('draws the name of the account large on a phone and extra large from a large 
             const name = [...document.querySelectorAll('.trama-display-piece')].find((piece) => piece.innerText === 'Ana of Acme').firstElementChild
             const [login, since] = ['Login', 'Since'].map((label) => [...document.querySelectorAll('.trama-display-label')].find((element) => element.innerText === label).getBoundingClientRect())
 
-            return { fontSize: getComputedStyle(name).fontSize, sideBySide: Math.round(login.top) === Math.round(since.top) }
+            // The section inside the section of the card: two columns on every screen.
+            const inside = name.closest('section').querySelector('section')
+
+            return { fontSize: getComputedStyle(name).fontSize, sideBySide: Math.round(login.top) === Math.round(since.top) && login.left < since.left, inTheirSection: [...inside.querySelectorAll('.trama-display-label')].map((label) => label.innerText) }
         })()
     JS);
 
-    expect($measured)->toBe(['fontSize' => $fontSize, 'sideBySide' => true]);
+    expect($measured)->toBe(['fontSize' => $fontSize, 'sideBySide' => true, 'inTheirSection' => ['Login', 'Since']]);
 })->with([
     // Size::Large on a phone: the text-2xl of the panel.
     'a phone' => [390, '24px'],

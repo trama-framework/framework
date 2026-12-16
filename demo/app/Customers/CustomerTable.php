@@ -34,7 +34,7 @@ final class CustomerTable extends Table
         return [
             $column->text('name')->sortable(),
             $column->text('email')->sortable(),
-            $column->text('group'),
+            $column->ref('group'),
         ];
     }
 }

@@ -23,7 +23,7 @@ function drawTable(array $rows, ?string $sortedBy = null, SortDirection $directi
         columns: [
             $column->text('name')->sortable(),
             $column->text('billingAddress.city'),
-            $column->text('orders')->label('Orders placed')->sortable(),
+            $column->number('orders')->label('Orders placed')->sortable(),
         ],
         rows: $rows,
         sortedBy: $sortedBy,
@@ -50,17 +50,11 @@ it('labels a column from its name, or with the label it was given', function ():
         ->and($column->text('name')->sortable()->isSortable())->toBeTrue();
 });
 
-it('turns the value of a row into the text of a cell', function (mixed $value, string $text): void {
-    $data = (new ColumnFactory)->text('anything')->viewData($value);
+it('turns the value of a row into the cell its piece draws, with no row', function (): void {
+    $data = (new ColumnFactory)->text('anything')->viewData('Ada & Co');
 
-    expect($data)->toBeInstanceOf(TextCellViewData::class)->and($data->text)->toBe($text);
-})->with([
-    ['Ada', 'Ada'],
-    [12, '12'],
-    [1.5, '1.5'],
-    [null, ''],
-    [['not', 'text'], ''],
-]);
+    expect($data)->toBeInstanceOf(TextCellViewData::class)->and($data->content->toHtml())->toBe('Ada &amp; Co');
+});
 
 it('draws one row for each record, reaching nested values with dots', function (): void {
     $html = drawTable(customers());

@@ -12,11 +12,16 @@ use Trama\Data\Model;
  *
  * @internal
  */
-final readonly class GalleryCity implements Model
+final class GalleryCity implements Model
 {
     public function __construct(
-        public string $id,
-        public string $name,
-        public Meta $meta,
+        public readonly string $id,
+        public readonly string $name,
+        public readonly Meta $meta,
     ) {}
+
+    /** Its name with its id, the label of an option that shows both. */
+    public string $nameAndId {
+        get => "{$this->name} ({$this->id})";
+    }
 }

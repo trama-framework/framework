@@ -26,7 +26,7 @@ final class EventTable extends Table
     {
         return [
             $column->text('description'),
-            $column->text('customer'),
+            $column->ref('customer'),
         ];
     }
 

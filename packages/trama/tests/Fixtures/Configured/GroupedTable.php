@@ -46,7 +46,7 @@ final class GroupedTable extends Table
     {
         return [
             $column->text('name')->sortable(),
-            $column->text('group'),
+            $column->ref('group'),
         ];
     }
 }

@@ -10,12 +10,12 @@ use Trama\Screen\Table\Table;
 use Trama\Screen\Table\TableConfig;
 use Trama\Tests\Fixtures\Data\Customer;
 use Trama\Tests\Fixtures\Data\CustomerSource;
-use Trama\Tests\Fixtures\Data\Group;
 use Trama\Tests\Fixtures\Data\GroupSource;
 
 /**
- * The customers, their names written by the table from each row, and filtered
- * by a group whose options are written from each group the API answers. The
+ * The customers, their names written by the function of the column from each
+ * row, and filtered by a group whose label is a computed property of the
+ * model of a group. The
  * name sorts by its own name, and the group is sent by its id.
  */
 final class FormattedTable extends Table
@@ -37,8 +37,7 @@ final class FormattedTable extends Table
     {
         return [
             $field->select('group')
-                ->optionsFrom(GroupSource::class, value: 'id', label: 'label')
-                ->format(fn (Group $group): string => "{$group->id} · {$group->label}")
+                ->optionsFrom(GroupSource::class, value: 'id', label: 'idAndLabel')
                 ->searchable()
                 ->selectedFirst(),
         ];
@@ -47,8 +46,8 @@ final class FormattedTable extends Table
     public function columns(ColumnFactory $column): array
     {
         return [
-            $column->text('name')->sortable()->format(fn (Customer $customer): string => mb_strtoupper($customer->name).' of '.$customer->billingAddress->city),
-            $column->text('group'),
+            $column->text('name', fn (Customer $customer): string => mb_strtoupper($customer->name).' of '.$customer->billingAddress->city)->sortable(),
+            $column->ref('group'),
         ];
     }
 }

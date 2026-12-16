@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\GitHub\Issues;
 
 use App\GitHub\GitHubApiContract;
-use DateTimeZone;
 use Trama\Data\Api\ApiConfig;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
@@ -97,9 +96,9 @@ final class IssueSource extends ApiSource
             // The list of one repository does not repeat it in each issue.
             repository: $payload->nullableNested('repository')?->string('fullName') ?? $this->repository ?? '',
             // Only a pull request has this key.
-            kind: $payload->nullableNested('pullRequest') === null ? 'Issue' : 'Pull request',
-            state: ucfirst($payload->string('state')),
-            updatedAt: $payload->dateTime('updatedAt')->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i'),
+            isPullRequest: $payload->nullableNested('pullRequest') !== null,
+            state: $payload->string('state'),
+            updatedAt: $payload->dateTime('updatedAt'),
             meta: $payload->meta(),
         );
     }

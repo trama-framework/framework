@@ -26,7 +26,7 @@ final class SortedTable extends Table
     {
         return [
             $column->text('name')->sortable(),
-            $column->text('createdAt')->sortable(),
+            $column->dateTime('createdAt')->sortable(),
         ];
     }
 

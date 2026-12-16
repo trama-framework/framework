@@ -28,7 +28,7 @@ final class EventSource extends ApiSource
             id: $payload->string('id'),
             description: $payload->string('description'),
             customer: $payload->ref('customer'),
-            happenedAt: $payload->dateTime('happenedAt')->format('Y-m-d H:i'),
+            happenedAt: $payload->dateTime('happenedAt'),
             meta: $payload->meta(),
         );
     }

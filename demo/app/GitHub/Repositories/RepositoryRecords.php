@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\GitHub\Repositories;
 
-use DateTimeZone;
 use Trama\Data\Payload;
 
 /**
@@ -14,7 +13,6 @@ final readonly class RepositoryRecords
 {
     public function toModel(Payload $payload): Repository
     {
-        $meta = $payload->meta();
         $owner = $payload->nested('owner');
 
         return new Repository(
@@ -24,16 +22,10 @@ final readonly class RepositoryRecords
             ownerAvatarUrl: $owner->nullableString('avatarUrl') ?? '',
             ownerIsOrganization: $owner->nullableString('type') === 'Organization',
             // An older answer has no "visibility": then "private" says it.
-            visibility: ucfirst($payload->nullableString('visibility') ?? ($payload->bool('private') ? 'private' : 'public')),
+            visibility: $payload->nullableString('visibility') ?? ($payload->bool('private') ? 'private' : 'public'),
             language: $payload->nullableString('language') ?? '',
-            // What the person may do, as GitHub wrote it in "permissions", the most they may first.
-            access: match (true) {
-                $meta->can('admin') => 'Admin',
-                $meta->can('push') => 'Write',
-                default => 'Read',
-            },
-            pushedAt: $payload->nullableDateTime('pushedAt')?->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i') ?? '',
-            meta: $meta,
+            pushedAt: $payload->nullableDateTime('pushedAt'),
+            meta: $payload->meta(),
         );
     }
 }

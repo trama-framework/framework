@@ -181,7 +181,7 @@ it('loads the commits of the person in every repository, found by the search of 
     $loaded = load(lazyBlocksOf($html)[3]);
     $commits = (string) $loaded->json('components.0.effects.html');
 
-    expect($commits)->toContain('Tighten the warp before weaving', 'Write down the sizes of the looms', 'acme-ana/notes', '2026-12-04')
+    expect($commits)->toContain('Tighten the warp before weaving', 'Write down the sizes of the looms', 'acme-ana/notes', 'Dec 4, 2026')
         ->not->toContain('The thread slipped')
         // No repository comes chosen: the commits of every one.
         ->and(filtersOfTheBlock($loaded->json('components.0.snapshot')))->toBe(['repository' => ''])
@@ -349,7 +349,7 @@ it('fails one part alone when GitHub refuses it: the others draw', function (): 
 
     $html = seen('/github');
 
-    expect($html)->toContain('GitHub answers no more requests of this account until 12:00 UTC.', 'Try again')
+    expect($html)->toContain('GitHub answers no more requests of this account until 12:00.', 'Try again')
         ->toContain('Ana of Acme', 'acme/loom')
         ->and(substr_count($html, 'class="trama-block-failed"'))->toBe(1);
 });

@@ -47,8 +47,9 @@ final class IssueTable extends Table
             $column->text('title'),
             $column->text('repository'),
             $column->text('kind'),
-            $column->text('state'),
-            $column->text('updatedAt')->label('Updated')->sortable(),
+            // GitHub writes "open" and "closed": the list shows them with a capital.
+            $column->text('state', fn (Issue $issue): string => ucfirst($issue->state)),
+            $column->dateTime('updatedAt')->label('Updated')->sortable(),
         ];
     }
 

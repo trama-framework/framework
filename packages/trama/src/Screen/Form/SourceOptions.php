@@ -7,7 +7,6 @@ namespace Trama\Screen\Form;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Request;
 use LogicException;
-use Trama\Answered;
 use Trama\Data\Api\ApiException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\Criteria;
@@ -19,7 +18,6 @@ use Trama\Data\Pagination;
 use Trama\Data\Ref;
 use Trama\Data\Source;
 use Trama\Screen\Http\PerRequest;
-use Trama\Screen\Piece\Missing;
 use Trama\Texts;
 
 /**
@@ -72,10 +70,9 @@ final readonly class SourceOptions
         }
 
         $options = [];
-        $format = $select->resolvedFormat();
 
         foreach ($answered->items as $record) {
-            $options[$this->part($record, $from, $from->value, true)] = $format === null ? $this->part($record, $from, $from->label, false) : $this->formatted($select, $format, $record);
+            $options[$this->part($record, $from, $from->value, true)] = $this->part($record, $from, $from->label, false);
         }
 
         $select->optionsRead($options, $this->hasMore($answered->pagination, count($answered->items))
@@ -113,21 +110,6 @@ final readonly class SourceOptions
             $value instanceof Ref => $isValue ? $value->id : $value->label,
             default => throw new LogicException("A select takes its options from [{$from->sourceClass}], and a record of it, a [".$record::class."], has no [{$name}] that is a text, a number or a reference."),
         };
-    }
-
-    /**
-     * The label the function of format() wrote for a record: a text, or the
-     * short dash of a missing one.
-     */
-    private function formatted(SelectField $select, \Closure $format, Model $record): string
-    {
-        $label = $format($record);
-
-        if ($label !== null && ! is_string($label)) {
-            throw Answered::refusal("The select [{$select->name}] has a format whose function", 'a text or null', $label);
-        }
-
-        return $label === null || $label === '' ? Missing::dash() : $label;
     }
 
     private function text(string $key): string

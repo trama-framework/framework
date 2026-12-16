@@ -158,7 +158,7 @@ class GitHubApiContract extends TramaApiContract
             $reset = $response->header('x-ratelimit-reset');
 
             return new ApiError(is_numeric($reset)
-                ? 'GitHub answers no more requests of this account until '.new DateTimeImmutable('@'.(int) $reset)->setTimezone(new DateTimeZone('UTC'))->format('H:i').' UTC. Its limit of requests for this hour ran out.'
+                ? 'GitHub answers no more requests of this account until '.new DateTimeImmutable('@'.(int) $reset)->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('H:i').'. Its limit of requests for this hour ran out.'
                 : 'GitHub answers no more requests of this account for now. Its limit of requests ran out.');
         }
 

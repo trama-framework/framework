@@ -77,22 +77,22 @@ final class DashboardPage extends Page
                     // The section is the box: the display stretches it to the height it shares, and the section centers its numbers in it.
                     $block->display(fn (DisplayFactory $display, ?Activity $activity): array => [
                         $display->section([
-                            $display->text($activity === null ? null : (string) $activity->openPullRequests)->size(Size::ExtraLarge)
+                            $display->number($activity?->openPullRequests)->size(Size::ExtraLarge)
                                 ->label('Open pull requests', fn (LabelStyle $label) => $label->below())->color(Color::Warning),
-                            $display->text($activity === null ? null : (string) $activity->reviewsAskedOfMe)->size(Size::ExtraLarge)
+                            $display->number($activity?->reviewsAskedOfMe)->size(Size::ExtraLarge)
                                 ->color($activity !== null && $activity->reviewsAskedOfMe > 0 ? Color::Warning : Color::Default)
                                 ->label('Reviews asked of me', fn (LabelStyle $label) => $label->below()),
-                            $display->text($activity === null ? null : (string) $activity->commitsInSevenDays)->size(Size::ExtraLarge)
+                            $display->number($activity?->commitsInSevenDays)->size(Size::ExtraLarge)
                                 ->label('Commits in 7 days', fn (LabelStyle $label) => $label->below())->color(Color::Info),
                         ])->columns(3, from: Screen::Small)->horizontalAlignment(HorizontalAlignment::Center)->verticalAlignment(VerticalAlignment::Center),
                     ])->record(ActivitySource::class, 'me')->verticalAlignment(VerticalAlignment::Stretch),
                     $block->display(fn (DisplayFactory $display, ?Account $account): array => [
                         $display->section([
-                            $display->text($account === null ? null : (string) $account->publicRepositories)->size(Size::ExtraLarge)
+                            $display->number($account?->publicRepositories)->size(Size::ExtraLarge)
                                 ->label('Public repositories', fn (LabelStyle $label) => $label->below())->color(Color::Muted),
-                            $display->text($account === null ? null : (string) $account->followers)->size(Size::ExtraLarge)
+                            $display->number($account?->followers)->size(Size::ExtraLarge)
                                 ->label('Followers', fn (LabelStyle $label) => $label->below())->color(Color::Muted),
-                            $display->text($account === null ? null : (string) $account->following)->size(Size::ExtraLarge)
+                            $display->number($account?->following)->size(Size::ExtraLarge)
                                 ->label('Following', fn (LabelStyle $label) => $label->below())->color(Color::Muted),
                         ])->columns(3, from: Screen::Small)->horizontalAlignment(HorizontalAlignment::Center)->verticalAlignment(VerticalAlignment::Center),
                     ])->record($account)->verticalAlignment(VerticalAlignment::Stretch),

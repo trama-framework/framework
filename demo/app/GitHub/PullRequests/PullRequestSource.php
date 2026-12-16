@@ -6,7 +6,6 @@ namespace App\GitHub\PullRequests;
 
 use App\GitHub\GitHubLogin;
 use App\GitHub\GitHubSearchApiContract;
-use DateTimeZone;
 use Trama\Data\Api\ApiConfig;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
@@ -73,15 +72,12 @@ final class PullRequestSource extends ApiSource
         return new PullRequest(
             id: $payload->string('id'),
             title: $payload->string('title'),
-            state: match (true) {
-                $pull?->nullableString('mergedAt') !== null => 'Merged',
-                $payload->string('state') === 'closed' => 'Closed',
-                $payload->nullableBool('draft') === true => 'Draft',
-                default => 'Open',
-            },
+            merged: $pull?->nullableString('mergedAt') !== null,
+            closed: $payload->string('state') === 'closed',
+            draft: $payload->nullableBool('draft') === true,
             author: $user?->nullableString('login') ?? '',
             authorAvatarUrl: $user?->nullableString('avatarUrl') ?? '',
-            updatedAt: $payload->dateTime('updatedAt')->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i'),
+            updatedAt: $payload->dateTime('updatedAt'),
             repository: (string) preg_replace('#^https://api\.github\.com/repos/#', '', $payload->string('repositoryUrl')),
             meta: $payload->meta(),
         );

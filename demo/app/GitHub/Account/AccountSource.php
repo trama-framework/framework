@@ -49,7 +49,7 @@ final class AccountSource extends ApiSource
             publicRepositories: $payload->nullableInt('publicRepos') ?? 0,
             followers: $payload->nullableInt('followers') ?? 0,
             following: $payload->nullableInt('following') ?? 0,
-            since: $payload->dateTime('createdAt')->format('M Y'),
+            createdAt: $payload->dateTime('createdAt'),
             meta: $payload->meta(),
         );
     }

@@ -44,7 +44,7 @@ final class CommitTable extends Table
                 $cell->newLine(),
                 $cell->badge($commit->repository, Color::Primary),
             ])->wrap(),
-            $column->text('committedAt')->label('When'),
+            $column->date('committedAt')->label('When'),
         ];
     }
 

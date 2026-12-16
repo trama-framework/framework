@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Form;
 
-use Closure;
-use LogicException;
 use Trama\Texts;
 
 /**
@@ -29,8 +27,6 @@ class SelectField extends Field
 
     private bool $searchable = false;
 
-    private ?Closure $format = null;
-
     private bool $selectedFirst = false;
 
     /** What is said under the control about its list: that it shows the first ones, or that it could not be read. */
@@ -52,41 +48,14 @@ class SelectField extends Field
      * For a filter of a table: the options are the records a source answers
      * when the screen is built, the first page of it, as many as its API
      * answers in one page. Each record is one option: $value and $label are
-     * the names of two of its properties.
+     * the names of two of its properties. Another text for the label is a
+     * computed property of the model, named here as any other.
      *
      * @param  class-string  $sourceClass
      */
     public function optionsFrom(string $sourceClass, string $value, string $label): static
     {
         return clone ($this, ['optionsFrom' => new SelectOptionsFrom($sourceClass, $value, $label)]);
-    }
-
-    /**
-     * The label of each option a source answers, written by the project from
-     * its record: a join of two properties, a cut, a translation. The
-     * function receives the record and answers the text, or null for a
-     * missing one, drawn as a short dash. The text is escaped as any value.
-     * It is the label of the option and the text of the chosen one in the
-     * box, and what searchable() looks in; the value sent and kept in the
-     * address is the one optionsFrom() names. Only with optionsFrom(): a
-     * list written in the code is written as it is to be shown.
-     *
-     * @param  Closure(never): ?string  $format  receives a record, of the type the source answers
-     */
-    public function format(Closure $format): static
-    {
-        return clone ($this, ['format' => $format]);
-    }
-
-    /**
-     * The function that writes the label of an option from its record, or
-     * null for a select whose labels are a property.
-     *
-     * @internal
-     */
-    final public function resolvedFormat(): ?Closure
-    {
-        return $this->format;
     }
 
     /**
@@ -261,17 +230,5 @@ class SelectField extends Field
     private static function text(string $key): string
     {
         return Texts::of("trama::fields.select.{$key}");
-    }
-
-    /**
-     * A select written format() over a list written in the code: format()
-     * writes a text read from a model, and a written list is already written
-     * as it is to be shown.
-     *
-     * @internal
-     */
-    public static function formatsAWrittenList(SelectField $select, string $where): LogicException
-    {
-        return new LogicException("{$where} the select [{$select->name}] with format() and its options written with options(). format() writes the label of an option from a record a source answers, with optionsFrom(); write the options of a list in the code as they are to be shown.");
     }
 }

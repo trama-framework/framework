@@ -47,7 +47,7 @@ it('builds a model, attribute by attribute', function (): void {
         ->and($customer->blocked)->toBeFalse()
         ->and($customer->billingAddress->city)->toBe('Lisbon')
         ->and($customer->group)->toEqual(new Ref('3', 'Wholesale'))
-        ->and($customer->createdAt->format('Y-m-d H:i e'))->toBe('2026-11-23 18:00 Z')
+        ->and($customer->createdAt->format('Y-m-d H:i e'))->toBe('2026-11-23 18:00 UTC')
         ->and($customer->meta->version)->toBe('7');
 });
 
@@ -136,4 +136,60 @@ it('has an empty meta when the API sent none', function (): void {
     $meta = (new Payload(['id' => '1']))->meta();
 
     expect($meta->version)->toBeNull()->and($meta->can('update'))->toBeFalse();
+});
+
+// Dates: an instant in the time zone of the application, and a day that nothing converts
+
+afterEach(function (): void {
+    date_default_timezone_set('UTC');
+});
+
+it('answers an instant in the time zone of the application: the same instant, with another offset', function (string $written): void {
+    date_default_timezone_set('America/Sao_Paulo');
+
+    $read = (new Payload(['createdAt' => $written]))->dateTime('createdAt');
+
+    expect($read->format('Y-m-d H:i P'))->toBe('2026-12-14 07:45 -03:00')
+        ->and($read->getTimezone()->getName())->toBe('America/Sao_Paulo')
+        ->and($read->getTimestamp())->toBe((new DateTimeImmutable($written))->getTimestamp());
+})->with([
+    'written in UTC' => ['2026-12-14T10:45:00Z'],
+    'written with an offset ahead' => ['2026-12-14T19:45:00+09:00'],
+    'written with an offset behind' => ['2026-12-14T02:45:00-08:00'],
+]);
+
+it('moves the day of an instant with its hour, when the time zone of the application says another day', function (): void {
+    date_default_timezone_set('America/Sao_Paulo');
+
+    expect((new Payload(['createdAt' => '2026-12-14T01:30:00Z']))->dateTime('createdAt')->format('Y-m-d H:i'))->toBe('2026-12-13 22:30');
+});
+
+it('reads a day and converts nothing: the day written, at midnight, whatever the time zone of the application', function (string $zone): void {
+    date_default_timezone_set($zone);
+
+    $payload = new Payload(['dueDate' => '2026-12-14', 'late' => '2026-12-14T23:30:00-03:00', 'early' => '2026-12-14T00:30:00+09:00', 'utc' => '2026-12-14T23:30:00Z']);
+
+    expect($payload->date('dueDate')->format('Y-m-d H:i:s'))->toBe('2026-12-14 00:00:00')
+        ->and($payload->date('late')->format('Y-m-d H:i:s P'))->toBe('2026-12-14 00:00:00 -03:00')
+        ->and($payload->date('early')->format('Y-m-d H:i:s P'))->toBe('2026-12-14 00:00:00 +09:00')
+        ->and($payload->date('utc')->format('Y-m-d H:i:s P'))->toBe('2026-12-14 00:00:00 +00:00');
+})->with(['UTC', 'America/Sao_Paulo', 'Asia/Tokyo', 'Pacific/Kiritimati']);
+
+it('accepts a day or an instant that is null or absent in the readers that start with nullable, and refuses it in the others', function (): void {
+    $payload = new Payload(['dueDate' => null]);
+
+    expect($payload->nullableDate('dueDate'))->toBeNull()
+        ->and($payload->nullableDate('absent'))->toBeNull()
+        ->and($payload->nullableDateTime('dueDate'))->toBeNull()
+        ->and(fn () => $payload->date('dueDate'))->toThrow(PayloadException::class, 'The attribute [dueDate] is missing from the payload.')
+        ->and(fn () => $payload->dateTime('absent'))->toThrow(PayloadException::class, 'The attribute [absent] is missing from the payload.');
+});
+
+it('refuses what is not a date, naming the attribute', function (): void {
+    $payload = new Payload(['dueDate' => 'soon', 'createdAt' => 20261214, 'empty' => '']);
+
+    expect(fn () => $payload->date('dueDate'))->toThrow(PayloadException::class, 'The attribute [dueDate] of the payload should be a date, and it is the string "soon".')
+        ->and(fn () => $payload->date('createdAt'))->toThrow(PayloadException::class, 'The attribute [createdAt] of the payload should be a date, and it is the integer 20261214.')
+        ->and(fn () => $payload->date('empty'))->toThrow(PayloadException::class, 'The attribute [empty] of the payload should be a date, and it is the string "".')
+        ->and(fn () => $payload->dateTime('dueDate'))->toThrow(PayloadException::class, 'The attribute [dueDate] of the payload should be a date and time, and it is the string "soon".');
 });

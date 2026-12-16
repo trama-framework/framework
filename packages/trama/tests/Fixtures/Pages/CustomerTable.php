@@ -20,7 +20,7 @@ final class CustomerTable extends Table
         return [
             $column->text('name')->sortable(),
             $column->text('billingAddress.city'),
-            $column->text('group'),
+            $column->ref('group'),
         ];
     }
 }

@@ -36,7 +36,7 @@ final class RecentRepositoryTable extends Table
                 ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
             ])->label('Repository'),
             $column->text('language'),
-            $column->text('pushedAt')->label('Last push'),
+            $column->dateTime('pushedAt')->label('Last push'),
         ];
     }
 

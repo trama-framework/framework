@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Piece;
 
+use DateTimeImmutable;
+use Trama\Data\Ref;
 use Trama\Screen\Block\SectionBlock;
 use Trama\Screen\Color;
 use Trama\Screen\Icon\IconSet;
@@ -25,6 +27,60 @@ abstract readonly class PieceFactory
     public function text(?string $text): TextPiece
     {
         return new TextPiece($text);
+    }
+
+    /**
+     * A number, as PHP writes it: 2409, 0.5. It is a text piece: size(),
+     * color(), weight() and label() are the ones of a text. Null is missing:
+     * a short dash. Another way to write it, with its separators or its
+     * currency, is a text: text(number_format($total, 2)).
+     */
+    public function number(int|float|null $number): TextPiece
+    {
+        return new TextPiece($number === null ? null : (string) $number);
+    }
+
+    /**
+     * True or false, as the words "true" and "false", in a text piece. Null
+     * is missing: a short dash. Other words are a text, and an icon is the
+     * icon piece.
+     */
+    public function boolean(?bool $boolean): TextPiece
+    {
+        return new TextPiece($boolean === null ? null : ($boolean ? 'true' : 'false'));
+    }
+
+    /**
+     * The day of a date, in a text piece, as the language of the application
+     * writes it, such as "Dec 14, 2026", or with the letters the variable
+     * TRAMA_DATE_FORMAT of the environment says. Over a date with an hour,
+     * its day. Null is missing: a short dash.
+     */
+    public function date(?DateTimeImmutable $date): TextPiece
+    {
+        return new TextPiece($date === null ? null : DateText::ofTheApplication()->day($date));
+    }
+
+    /**
+     * The day of a date and its hour, in a text piece, as the language of
+     * the application writes them, such as "Dec 14, 2026, 7:45 AM", or with
+     * the letters the variable TRAMA_DATETIME_FORMAT of the environment
+     * says. The hour is the one the date has: the readers of a payload
+     * answer it in the time zone of the application. Null is missing: a
+     * short dash.
+     */
+    public function dateTime(?DateTimeImmutable $date): TextPiece
+    {
+        return new TextPiece($date === null ? null : DateText::ofTheApplication()->dayAndHour($date));
+    }
+
+    /**
+     * A reference to another record, by its label, in a text piece. Null is
+     * missing: a short dash.
+     */
+    public function ref(?Ref $ref): TextPiece
+    {
+        return new TextPiece($ref?->label);
     }
 
     /**

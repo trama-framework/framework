@@ -38,11 +38,6 @@ final readonly class FieldRenderer
             throw new LogicException("The select [{$field->name}], at [{$path}], takes its options from [{$from->sourceClass}], and only the filters of a table read the options of a source. In a form, write them with options([...]).");
         }
 
-        // A field that is edited has no format(): what is formatted there is the data that goes back.
-        if ($field instanceof SelectField && $field->resolvedFormat() !== null && $field->optionsSource() === null) {
-            throw SelectField::formatsAWrittenList($field, "The field at [{$path}] is");
-        }
-
         // What a field does not draw is never left to silence.
         if (! $field->drawsAffixes() && ($field->affixAt(AffixPosition::Prefix) !== null || $field->affixAt(AffixPosition::Suffix) !== null)) {
             $kind = Names::words(Names::shortClass($field::class, 'Field'));

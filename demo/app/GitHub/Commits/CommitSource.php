@@ -6,7 +6,6 @@ namespace App\GitHub\Commits;
 
 use App\GitHub\GitHubLogin;
 use App\GitHub\GitHubSearchApiContract;
-use DateTimeZone;
 use Trama\Data\Api\ApiConfig;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
@@ -64,7 +63,7 @@ final class CommitSource extends ApiSource
             message: strtok($commit->string('message'), "\n") ?: '',
             author: $author?->nullableString('login') ?? $written?->nullableString('name') ?? '',
             authorAvatarUrl: $author?->nullableString('avatarUrl') ?? '',
-            committedAt: $written?->nullableDateTime('date')?->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d') ?? '',
+            committedAt: $written?->nullableDateTime('date'),
             repository: $payload->nested('repository')->string('fullName'),
             meta: $payload->meta(),
         );

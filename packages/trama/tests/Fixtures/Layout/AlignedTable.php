@@ -22,7 +22,7 @@ final class AlignedTable extends Table
         return [
             $column->text('name'),
             $column->text('billingAddress.city')->verticalAlignment(VerticalAlignment::Center),
-            $column->text('group')->verticalAlignment(VerticalAlignment::Bottom),
+            $column->ref('group')->verticalAlignment(VerticalAlignment::Bottom),
         ];
     }
 }

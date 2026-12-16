@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Trama\Screen\Gallery\Stories;
 
 use Trama\Screen\Form\FieldFactory;
-use Trama\Screen\Gallery\GalleryCity;
 use Trama\Screen\Gallery\GalleryCitySource;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
@@ -58,9 +57,9 @@ final class TableFiltersStory extends Story
                 filterValues: ['blocked' => 'true'],
             ),
             StoryCase::filteredTable(
-                'A select from a source whose labels the table writes with format(): the box and the list show them',
+                'A select from a source whose label is a computed property of its model: the box and the list show it',
                 fn () => [
-                    $this->field->select('city')->optionsFrom(GalleryCitySource::class, value: 'id', label: 'name')->format(self::cityWithItsId(...))->searchable(),
+                    $this->field->select('city')->optionsFrom(GalleryCitySource::class, value: 'id', label: 'nameAndId')->searchable(),
                 ],
                 $columns,
                 rows: $this->rows(),
@@ -163,11 +162,5 @@ final class TableFiltersStory extends Story
             ['id' => 4, 'name' => 'Margaret Hamilton', 'email' => 'margaret@example.com', 'blocked' => false, 'status' => 'Active'],
             ['id' => 5, 'name' => 'Edsger Dijkstra', 'email' => 'edsger@example.com', 'blocked' => true, 'status' => 'Blocked'],
         ];
-    }
-
-    /** The label of a city with its id, as a project would write it with format(). */
-    private static function cityWithItsId(GalleryCity $city): string
-    {
-        return "{$city->name} ({$city->id})";
     }
 }

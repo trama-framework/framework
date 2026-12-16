@@ -76,7 +76,7 @@ function benchTable(int $rows): string
             $column->text('name')->sortable(),
             $column->text('email')->sortable(),
             $column->text('billingAddress.city'),
-            $column->text('orders')->sortable(),
+            $column->number('orders')->sortable(),
             $column->text('createdAt')->sortable(),
         ],
         rows: $records,
@@ -219,7 +219,7 @@ function benchTableInPages(int $rows): string
     }
 
     return app(TableRenderer::class)->render(
-        columns: [$column->text('name')->sortable(), $column->text('email')->sortable(), $column->text('orders')],
+        columns: [$column->text('name')->sortable(), $column->text('email')->sortable(), $column->number('orders')],
         rows: $records,
         sortedBy: 'name',
         sortDirection: SortDirection::Ascending,

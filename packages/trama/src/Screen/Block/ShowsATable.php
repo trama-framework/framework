@@ -18,6 +18,7 @@ use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\TextField;
 use Trama\Screen\Part\TitleViewData;
 use Trama\Screen\Table\Column;
+use Trama\Screen\Table\ColumnException;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\Table\EmptyStateViewData;
@@ -398,25 +399,30 @@ trait ShowsATable
         // The arrow is of the order the list is in: the person's, or the one it starts in.
         [$shownBy, $shownDescending] = $this->sortedBy !== null ? [$this->sortedBy, $this->sortedDescending] : ($this->startingOrder() ?? [null, false]);
 
-        return $this->make(TableRenderer::class)->render(
-            columns: $columns,
-            rows: $records->items,
-            sortedBy: $shownBy,
-            sortDirection: $shownDescending ? SortDirection::Descending : SortDirection::Ascending,
-            sortMethod: 'sortBy',
-            emptyState: match (true) {
-                $records->items !== [] => new EmptyStateViewData('', null),
-                // Empty because of its filters: a fixed message, and a way to clear them. A filter counts when it has a value, wherever it came from.
-                $this->tableFilters()->used($this->filters) !== [] => $this->tableFilters()->noResults($clear),
-                default => $this->emptyState($table),
-            },
-            pagination: $config->pagination->hasControls() ? $records->pagination : null,
-            sizes: $config->pagination->resolvedSizes() === [] ? null : new PageSizesViewData($config->pagination->resolvedSizes(), $this->pageSize(), 'changeSize', $this->addressPrefix.'size'),
-            addressPrefix: $this->addressPrefix,
-            filters: $this->tableFilters()->viewData($this->declaredFilters(), $this->filters, $this->addressPrefix, 'applyFilters', [], $clear, $config->filters->appliesOnChange(), $config->filters->hasLabelsInside()),
-            verticalAlignment: $this->alignmentShown(),
-            title: $this->titleShown(),
-        );
+        try {
+            return $this->make(TableRenderer::class)->render(
+                columns: $columns,
+                rows: $records->items,
+                sortedBy: $shownBy,
+                sortDirection: $shownDescending ? SortDirection::Descending : SortDirection::Ascending,
+                sortMethod: 'sortBy',
+                emptyState: match (true) {
+                    $records->items !== [] => new EmptyStateViewData('', null),
+                    // Empty because of its filters: a fixed message, and a way to clear them. A filter counts when it has a value, wherever it came from.
+                    $this->tableFilters()->used($this->filters) !== [] => $this->tableFilters()->noResults($clear),
+                    default => $this->emptyState($table),
+                },
+                pagination: $config->pagination->hasControls() ? $records->pagination : null,
+                sizes: $config->pagination->resolvedSizes() === [] ? null : new PageSizesViewData($config->pagination->resolvedSizes(), $this->pageSize(), 'changeSize', $this->addressPrefix.'size'),
+                addressPrefix: $this->addressPrefix,
+                filters: $this->tableFilters()->viewData($this->declaredFilters(), $this->filters, $this->addressPrefix, 'applyFilters', [], $clear, $config->filters->appliesOnChange(), $config->filters->hasLabelsInside()),
+                verticalAlignment: $this->alignmentShown(),
+                title: $this->titleShown(),
+            );
+        } catch (ColumnException $refused) {
+            // The column does not know its table: the table says its own name as it passes the refusal on.
+            throw $refused->ofTheTable($table::class);
+        }
     }
 
     /**

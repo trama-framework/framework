@@ -7,6 +7,7 @@ namespace Trama\Data;
 use BackedEnum;
 use Closure;
 use DateTimeImmutable;
+use DateTimeZone;
 use Exception;
 
 /**
@@ -96,14 +97,48 @@ final readonly class Payload
             : throw PayloadException::wrongType($this->path.$name, 'a boolean', $value);
     }
 
-    /** An attribute that is a moment written as text. */
+    /** An attribute that is a moment written as text, answered in the time zone of the application. */
     public function dateTime(string $name): DateTimeImmutable
     {
         return $this->nullableDateTime($name) ?? throw PayloadException::missing($this->path.$name);
     }
 
-    /** A moment written as text, the way ISO 8601 does: 2026-11-23T18:00:00Z. */
+    /**
+     * A moment written as text, the way ISO 8601 does: 2026-11-23T18:00:00Z.
+     * It is answered in the time zone of the application, the one of
+     * config('app.timezone'), which Laravel gives PHP when it starts: the
+     * same instant, with another offset. So a column, a display and a
+     * computed property of a model show the same hour.
+     */
     public function nullableDateTime(string $name): ?DateTimeImmutable
+    {
+        return $this->moment($name, 'a date and time')?->setTimezone(new DateTimeZone(date_default_timezone_get()));
+    }
+
+    /** An attribute that is a day written as text. */
+    public function date(string $name): DateTimeImmutable
+    {
+        return $this->nullableDate($name) ?? throw PayloadException::missing($this->path.$name);
+    }
+
+    /**
+     * A day written as text, the way ISO 8601 does: 2026-12-14. A day has no
+     * hour and is never moved by a time zone: nothing is converted. It is
+     * answered at midnight of that day; of a text that has an hour and an
+     * offset, the day it says in that offset.
+     */
+    public function nullableDate(string $name): ?DateTimeImmutable
+    {
+        return $this->moment($name, 'a date')?->setTime(0, 0);
+    }
+
+    /**
+     * What a text of an attribute says as a date, as it is written, or null
+     * for an attribute that is null or absent.
+     *
+     * @param  string  $expected  what the attribute should be, as a refusal says it
+     */
+    private function moment(string $name, string $expected): ?DateTimeImmutable
     {
         $value = $this->attributes[$name] ?? null;
 
@@ -114,11 +149,11 @@ final readonly class Payload
         try {
             return is_string($value) && $value !== ''
                 ? new DateTimeImmutable($value)
-                : throw PayloadException::wrongType($this->path.$name, 'a date and time', $value);
+                : throw PayloadException::wrongType($this->path.$name, $expected, $value);
         } catch (Exception $exception) {
             throw $exception instanceof PayloadException
                 ? $exception
-                : PayloadException::wrongType($this->path.$name, 'a date and time', $value);
+                : PayloadException::wrongType($this->path.$name, $expected, $value);
         }
     }
 

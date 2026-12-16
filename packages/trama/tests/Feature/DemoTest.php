@@ -72,7 +72,7 @@ it('opens the activity of the demo, a list by cursor, from the menu, with previo
 
     expect($first)->toContain('<h1 class="fi-header-heading">Activity</h1>', 'fi-pagination fi-simple', 'trama-debug-bar', '/events')
         ->toMatch('#What happened.*Customer.*When#s')
-        ->toMatch('#Alan Johnson was moved to another group\..*Alan Johnson.*2026-12-25 12:00#s')
+        ->toMatch('#Alan Johnson was moved to another group\..*Alan Johnson.*Dec 25, 2026, 12:00#s')
         ->not->toContain('Showing', 'rel="prev"');
 
     // Pages of 20, as its table says, and the menu leads to it.

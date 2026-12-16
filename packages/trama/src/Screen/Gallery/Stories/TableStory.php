@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Gallery\Stories;
 
+use DateTimeImmutable;
 use Illuminate\Support\Str;
+use Trama\Data\Ref;
 use Trama\Screen\Color;
 use Trama\Screen\Gallery\GalleryRow;
 use Trama\Screen\Gallery\Story;
@@ -45,7 +47,7 @@ final class TableStory extends Story
                     $this->column->text('name')->sortable(),
                     $this->column->text('email'),
                     $this->column->text('billingAddress.city')->sortable(),
-                    $this->column->text('orders')->label('Orders placed')->sortable(),
+                    $this->column->number('orders')->label('Orders placed')->sortable(),
                 ],
                 rows: [
                     ['id' => 1, 'name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'billingAddress' => ['city' => 'London'], 'orders' => 12],
@@ -55,15 +57,18 @@ final class TableStory extends Story
                 ],
             ),
             StoryCase::table(
-                'Texts the table writes from the row with format(): a cut, a join, and a missing one as a short dash',
+                'The function of a column, its second argument: it receives the row and answers the text shown, a join, a cut, a number with its decimals, other words, a date its own way; a missing one is a short dash',
                 fn () => [
-                    $this->column->text('name')->format(self::nameAndCity(...)),
-                    $this->column->text('note')->format(self::noteCut(...)),
-                    $this->column->badge('state', fn (GalleryRow $row): Color => $row->text('state') === 'open' ? Color::Success : Color::Muted)->format(self::state(...)),
+                    $this->column->text('name', self::nameAndCity(...)),
+                    $this->column->text('note', self::noteCut(...)),
+                    $this->column->number('total', self::totalWithItsDecimals(...)),
+                    $this->column->boolean('paid', fn (GalleryRow $row): string => $row->isTrue('paid') ? 'Paid' : 'Waiting'),
+                    $this->column->date('dueDate', self::dueDay(...)),
+                    $this->column->badge('state', fn (GalleryRow $row): Color => $row->text('state') === 'Open' ? Color::Success : Color::Muted),
                 ],
                 rows: [
-                    ['id' => 1, 'name' => 'Ada Lovelace', 'billingAddress' => ['city' => 'London'], 'note' => 'Wants the loom delivered before the end of the month', 'state' => 'open'],
-                    ['id' => 2, 'name' => 'Grace Hopper', 'billingAddress' => ['city' => 'New York'], 'note' => null, 'state' => 'closed'],
+                    ['id' => 1, 'name' => 'Ada Lovelace', 'billingAddress' => ['city' => 'London'], 'note' => 'Wants the loom delivered before the end of the month', 'total' => 2409.5, 'paid' => true, 'dueDate' => new DateTimeImmutable('2026-12-14'), 'state' => 'Open'],
+                    ['id' => 2, 'name' => 'Grace Hopper', 'billingAddress' => ['city' => 'New York'], 'note' => null, 'total' => 120, 'paid' => false, 'dueDate' => null, 'state' => 'Closed'],
                 ],
             ),
             StoryCase::table(
@@ -71,7 +76,7 @@ final class TableStory extends Story
                 fn () => [
                     $this->column->text('name')->sortable(),
                     $this->column->text('email'),
-                    $this->column->text('orders')->label('Orders placed')->sortable(),
+                    $this->column->number('orders')->label('Orders placed')->sortable(),
                 ],
                 rows: $this->manyRows(),
                 pageSize: 5,
@@ -138,7 +143,7 @@ final class TableStory extends Story
                 'A number at the right of its cells, and its head at the right too: a column aligns its cells, and its label aligns the head',
                 fn () => [
                     $this->column->text('name'),
-                    $this->column->text('orders')->horizontalAlignment(HorizontalAlignment::Right)
+                    $this->column->number('orders')->horizontalAlignment(HorizontalAlignment::Right)
                         ->label('Orders placed', fn (LabelStyle $label) => $label->horizontalAlignment(HorizontalAlignment::Right)),
                     $this->column->badge('state')->color(Color::Success)->horizontalAlignment(HorizontalAlignment::Center),
                 ],
@@ -146,6 +151,22 @@ final class TableStory extends Story
                     ['id' => 1, 'name' => 'Ada Lovelace', 'orders' => 12, 'state' => 'Active'],
                     ['id' => 2, 'name' => 'Grace Hopper', 'orders' => 7, 'state' => 'Active'],
                     ['id' => 3, 'name' => 'Alan Turing', 'orders' => 1204, 'state' => 'Active'],
+                ],
+            ),
+            StoryCase::table(
+                'A column of each type of value, as its type writes it: a text, a number, true or false, a day, a day and its hour, a reference; and an absent value as a short dash',
+                fn () => [
+                    $this->column->text('number'),
+                    $this->column->number('total'),
+                    $this->column->boolean('paid'),
+                    $this->column->date('dueDate'),
+                    $this->column->dateTime('createdAt'),
+                    $this->column->ref('customer'),
+                ],
+                rows: [
+                    ['id' => 1, 'number' => 'A-1042', 'total' => 2409.5, 'paid' => true, 'dueDate' => new DateTimeImmutable('2026-12-14'), 'createdAt' => new DateTimeImmutable('2026-11-30 07:45'), 'customer' => new Ref('7', 'Acme Ltd')],
+                    ['id' => 2, 'number' => 'A-1043', 'total' => 120, 'paid' => false, 'dueDate' => new DateTimeImmutable('2027-01-02'), 'createdAt' => new DateTimeImmutable('2026-12-01 16:20'), 'customer' => new Ref('9', 'Loom and Sons')],
+                    ['id' => 3, 'number' => null, 'total' => null, 'paid' => null, 'dueDate' => null, 'createdAt' => null, 'customer' => null],
                 ],
             ),
         ];
@@ -177,7 +198,7 @@ final class TableStory extends Story
     }
 
     /**
-     * A name with its city, as a project would write it with format().
+     * A name with its city, as a project would write it in the function of a column.
      */
     private static function nameAndCity(GalleryRow $row): string
     {
@@ -195,10 +216,22 @@ final class TableStory extends Story
     }
 
     /**
-     * A state with a capital.
+     * A total with its separators and two decimals, as a project would write it with number_format().
      */
-    private static function state(GalleryRow $row): string
+    private static function totalWithItsDecimals(GalleryRow $row): ?string
     {
-        return ucfirst($row->text('state') ?? '');
+        $total = $row['total'];
+
+        return is_int($total) || is_float($total) ? number_format($total, 2) : null;
+    }
+
+    /**
+     * The day something is due, written the way of the project, or nothing for a row with none.
+     */
+    private static function dueDay(GalleryRow $row): ?string
+    {
+        $due = $row['dueDate'];
+
+        return $due instanceof DateTimeImmutable ? $due->format('d/m/Y') : null;
     }
 }

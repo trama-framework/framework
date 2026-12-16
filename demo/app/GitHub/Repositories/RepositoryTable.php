@@ -48,10 +48,11 @@ final class RepositoryTable extends Table
                     $cell->text($repository->owner),
                 ])->verticalAlignment(VerticalAlignment::Center)->gap(Size::Small),
             ]),
-            $column->text('visibility'),
+            // GitHub writes "public" and "private": the list shows them with a capital.
+            $column->text('visibility', fn (Repository $repository): string => ucfirst($repository->visibility)),
             $column->text('language'),
             $column->text('access')->label('Your access'),
-            $column->text('pushedAt')->label('Last push')->sortable(),
+            $column->dateTime('pushedAt')->label('Last push')->sortable(),
         ];
     }
 

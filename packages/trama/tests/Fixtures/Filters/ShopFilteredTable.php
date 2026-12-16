@@ -30,7 +30,7 @@ final class ShopFilteredTable extends Table
         return [
             $column->text('name')->sortable(),
             $column->text('billingAddress.city'),
-            $column->text('group'),
+            $column->ref('group'),
         ];
     }
 }

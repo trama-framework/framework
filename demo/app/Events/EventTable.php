@@ -24,8 +24,8 @@ final class EventTable extends Table
     {
         return [
             $column->text('description')->label('What happened'),
-            $column->text('customer'),
-            $column->text('happenedAt')->label('When'),
+            $column->ref('customer'),
+            $column->dateTime('happenedAt')->label('When'),
         ];
     }
 

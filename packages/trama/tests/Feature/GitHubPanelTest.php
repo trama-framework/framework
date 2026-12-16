@@ -170,7 +170,7 @@ it('reads an error of GitHub as its message, and a limit of requests that ran ou
 
     expect($contract->readError(recorded('error-unauthenticated'))->message)->toBe('Bad credentials')
         ->and($contract->readError(recorded('error-not-found'))->message)->toBe('Not Found')
-        ->and($contract->readError(recorded('error-rate-limit'))->message)->toBe('GitHub answers no more requests of this account until 12:00 UTC. Its limit of requests for this hour ran out.')
+        ->and($contract->readError(recorded('error-rate-limit'))->message)->toBe('GitHub answers no more requests of this account until 12:00. Its limit of requests for this hour ran out.')
         // A 403 that is not about the limit is what GitHub wrote.
         ->and($contract->readError(new ApiResponse(403, ['message' => 'Resource not accessible by integration'], ['x-ratelimit-remaining' => '4999']))->message)->toBe('Resource not accessible by integration')
         ->and($contract->readError(new ApiResponse(502, [], []))->message)->toBe('');
@@ -230,11 +230,11 @@ it('lists the repositories of the person as models, with what they may do in eac
 
     expect($page->pagination)->toEqual(new CursorPagination(next: '2', previous: null))
         ->and($page->items[0])->toBeInstanceOf(Repository::class)
-        ->and([$page->items[0]->id, $page->items[0]->fullName, $page->items[0]->owner, $page->items[0]->visibility, $page->items[0]->language, $page->items[0]->access, $page->items[0]->pushedAt])
-        ->toBe(['4101', 'acme/loom', 'acme', 'Public', 'PHP', 'Write', '2026-12-01 10:22'])
+        ->and([$page->items[0]->id, $page->items[0]->fullName, $page->items[0]->owner, $page->items[0]->visibility, $page->items[0]->language, $page->items[0]->access, $page->items[0]->pushedAt?->format('Y-m-d H:i P')])
+        ->toBe(['4101', 'acme/loom', 'acme', 'public', 'PHP', 'Write', '2026-12-01 10:22 +00:00'])
         // A private repository of the person, with no language and nobody having pushed to it.
         ->and([$page->items[1]->fullName, $page->items[1]->owner, $page->items[1]->visibility, $page->items[1]->language, $page->items[1]->access, $page->items[1]->pushedAt])
-        ->toBe(['acme-ana/notes', 'acme-ana', 'Private', '', 'Admin', ''])
+        ->toBe(['acme-ana/notes', 'acme-ana', 'private', '', 'Admin', null])
         ->and($page->items[0]->meta->can('push'))->toBeTrue()
         ->and($page->items[0]->meta->can('admin'))->toBeFalse();
 
@@ -257,10 +257,10 @@ it('lists the issues of the person, says which of them is a pull request, and as
 
     expect($open->items)->toHaveCount(3)
         ->and($open->items[0])->toBeInstanceOf(Issue::class)
-        ->and(array_map(static fn (Issue $issue): array => [$issue->title, $issue->repository, $issue->kind, $issue->state, $issue->updatedAt], $open->items))->toBe([
-            ['The shuttle jams on a long thread', 'acme/loom', 'Issue', 'Open', '2026-12-03 14:10'],
-            ['Free the shuttle before each pass', 'acme/loom', 'Pull request', 'Open', '2026-12-02 09:45'],
-            ['Document the warp tension', 'acme/warp', 'Issue', 'Open', '2026-11-27 17:30'],
+        ->and(array_map(static fn (Issue $issue): array => [$issue->title, $issue->repository, $issue->kind, $issue->state, $issue->updatedAt->format('Y-m-d H:i')], $open->items))->toBe([
+            ['The shuttle jams on a long thread', 'acme/loom', 'Issue', 'open', '2026-12-03 14:10'],
+            ['Free the shuttle before each pass', 'acme/loom', 'Pull request', 'open', '2026-12-02 09:45'],
+            ['Document the warp tension', 'acme/warp', 'Issue', 'open', '2026-11-27 17:30'],
         ])
         ->and($open->pagination)->toEqual(new CursorPagination(next: '2', previous: null));
 
@@ -298,7 +298,7 @@ it('throws what each refusal of GitHub is, with the words of the contract', func
         ->and($call->answer)->toBeNull();
 })->with([
     'a token GitHub no longer takes' => ['error-unauthenticated', UnauthenticatedException::class, 'Bad credentials'],
-    'the limit of requests ran out' => ['error-rate-limit', ForbiddenException::class, 'GitHub answers no more requests of this account until 12:00 UTC. Its limit of requests for this hour ran out.'],
+    'the limit of requests ran out' => ['error-rate-limit', ForbiddenException::class, 'GitHub answers no more requests of this account until 12:00. Its limit of requests for this hour ran out.'],
     'something that is not there' => ['error-not-found', NotFoundException::class, 'Not Found'],
 ]);
 
@@ -310,7 +310,7 @@ it('opens the repositories at their address, with the menu, the sorts, the filte
 
     $html = seen('/github/repositories');
 
-    expect($html)->toContain('Repositories', 'Issues', 'acme/loom', 'acme-ana/notes', 'Private', 'Write', 'Admin', '2026-12-01 10:22')
+    expect($html)->toContain('Repositories', 'Issues', 'acme/loom', 'acme-ana/notes', 'Private', 'Write', 'Admin', 'Dec 1, 2026, 10:22')
         ->toContain('wire:click="sortBy(&quot;fullName&quot;)"', 'wire:click="sortBy(&quot;pushedAt&quot;)"')
         ->not->toContain('sortBy(&quot;owner&quot;)', 'sortBy(&quot;language&quot;)')
         ->toContain('for="filter-visibility"', 'for="filter-owner"', 'trama-debug-bar')

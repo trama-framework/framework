@@ -12,7 +12,7 @@ use Trama\Screen\Service\StyleClasses;
  * Where the content of each cell of a column stands: across the cell, with
  * horizontalAlignment(), and in the height of its row, with
  * verticalAlignment(), the services of every component, each by screen. For
- * a text column, a badge column and a raw column. It is of the cells alone:
+ * the column of a value and a raw column. It is of the cells alone:
  * HTML has no column the head could inherit from, and the head of a column
  * aligns its label with label('...', fn (LabelStyle $label) => $label->horizontalAlignment(...)).
  */

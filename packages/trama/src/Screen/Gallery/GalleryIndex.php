@@ -15,6 +15,7 @@ use Trama\Screen\Gallery\Stories\ColourStory;
 use Trama\Screen\Gallery\Stories\DisplayStory;
 use Trama\Screen\Gallery\Stories\EmptyStateStory;
 use Trama\Screen\Gallery\Stories\FailedBlockStory;
+use Trama\Screen\Gallery\Stories\FormStory;
 use Trama\Screen\Gallery\Stories\GridStory;
 use Trama\Screen\Gallery\Stories\IconStory;
 use Trama\Screen\Gallery\Stories\ImageStory;
@@ -54,7 +55,7 @@ final readonly class GalleryIndex
             'Page' => [GridStory::class, LoadingApartStory::class, FailedBlockStory::class, EmptyStateStory::class, PagePiecesStory::class, RowAndStackStory::class],
             'Table' => [RawCellStory::class, TableStory::class, TableFiltersStory::class, TableTitleStory::class],
             'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class, ImageStory::class, KeyValuesStory::class, CodeStory::class],
-            'Form' => [TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class, CheckboxRadioStory::class, ToggleButtonsStory::class, ColorSliderStory::class],
+            'Form' => [FormStory::class, TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class, CheckboxRadioStory::class, ToggleButtonsStory::class, ColorSliderStory::class],
         ]);
     }
 

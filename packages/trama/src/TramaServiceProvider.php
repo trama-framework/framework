@@ -20,6 +20,7 @@ use Trama\Inherited\Support\SupportServiceProvider;
 use Trama\Screen\Assets\AssetFiles;
 use Trama\Screen\Block\BlockComponent;
 use Trama\Screen\Block\DisplayBlockComponent;
+use Trama\Screen\Block\FormBlockComponent;
 use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Block\WhatWasAsked;
 use Trama\Screen\Gallery\GalleryStory;
@@ -79,6 +80,7 @@ final class TramaServiceProvider extends ServiceProvider
         Livewire::component(GalleryTable::NAME, GalleryTable::class);
         Livewire::component(TableBlockComponent::NAME, TableBlockComponent::class);
         Livewire::component(DisplayBlockComponent::NAME, DisplayBlockComponent::class);
+        Livewire::component(FormBlockComponent::NAME, FormBlockComponent::class);
 
         // A block that a middleware of its page sent elsewhere runs nothing the browser asked for.
         // The store is asked for when a call arrives, from the application that serves that request.

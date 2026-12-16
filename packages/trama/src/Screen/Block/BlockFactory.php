@@ -8,6 +8,8 @@ use Closure;
 use Trama\Data\Model;
 use Trama\Data\Source;
 use Trama\Screen\Display\DisplayFactory;
+use Trama\Screen\Form\Field;
+use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Piece\PieceFactory;
 use Trama\Screen\Table\Table;
@@ -68,6 +70,21 @@ final readonly class BlockFactory extends PieceFactory
     }
 
     /**
+     * A form: one set of values, sent together. The function receives the
+     * field factory and returns the fields, in the order they are drawn,
+     * each bound by its name to the property of the record with that name.
+     * Its record is said with record(), and its buttons with actions(): a
+     * form draws none of its own, and at least one submits. With no record
+     * it starts empty.
+     *
+     * @param  Closure(FieldFactory): list<Field<object>>  $fields
+     */
+    public function form(Closure $fields): FormBlock
+    {
+        return new FormBlock($fields);
+    }
+
+    /**
      * A list of texts, drawn with the page: with bullets, or numbered with
      * ordered() when the order matters, as steps. It has at least one item.
      *
@@ -80,7 +97,7 @@ final readonly class BlockFactory extends PieceFactory
 
     /**
      * A reference to one record: the source that finds it and its id. Writing
-     * it calls nothing. A display reads it with ->record($reference), a table
+     * it calls nothing. A display and a form read it with ->record($reference), a table
      * takes it as the parent of its rows with ->parent($reference). Every
      * block that uses it loads with the others in one request when the first
      * is seen, and the record is read once for all; when the call fails,

@@ -88,7 +88,7 @@ it('shows under each case the code that drew it', function (string $story): void
             ->and($code)->not->toContain('StoryCase')
             ->and(substr_count($code, '('))->toBe(substr_count($code, ')'))
             ->and(substr_count($code, '['))->toBe(substr_count($code, ']'))
-            ->and($code)->toMatch('/^(\$field|\$column|\$block|\$emptyState|\[|ApiException::)/');
+            ->and($code)->toMatch('/^(\$field|\$column|\$block|\$emptyState|\$nextStep|\[|ApiException::)/');
     }
 })->with(fn () => everyStory());
 
@@ -153,4 +153,30 @@ it('folds a group of the sidebar and marks the story being shown', function (): 
         ->assertSee('fi-sidebar-group fi-collapsible', escape: false)
         ->assertSee('toggleCollapsedGroup', escape: false)
         ->assertSee('fi-sidebar-item fi-sidebar-item-has-url fi-active', escape: false);
+});
+
+it('draws the story of a form with the code of a panel: empty, from a record, its skeleton, with errors, and its notifications', function (): void {
+    $html = Livewire::test(GalleryStory::class, ['story' => 'form'])->html();
+
+    // Empty, and from a record: each field from the property of its name.
+    expect($html)->toContain('class="trama-form"', 'id="case0-name"', 'wire:model="typed.0.name"', 'Create and add another', 'trama-form-cancel')
+        ->and($html)->toContain('id="case1-name"', 'wire:model="typed.1.name"')
+        // Its skeleton: the form itself, busy, out of reach, its fields disabled.
+        ->and($html)->toContain('class="trama-form-block trama-skeleton"', 'aria-busy="true"')
+        // The messages an API wrote, under their fields: one in a paragraph, several in a list.
+        ->and($html)->toContain('Another city already has this name.', 'id="case3-name-error"', 'aria-describedby="case3-id-error"', 'The id cannot be changed once a city has districts.')
+        // The notifications are the ones of the panel: the event a form sends, with what a person is told of each failure.
+        ->and($html)->toContain('trama-notify', 'City saved.', 'Someone else changed this city.', 'Something went wrong.', 'If you need help, quote the code')
+        // The technical message is in the code the case shows, and nowhere in what a person is told.
+        ->and(substr_count($html, 'SQLSTATE'))->toBe(1);
+});
+
+it('starts a form of the gallery from its record, and keeps what is typed in it', function (): void {
+    $story = Livewire::test(GalleryStory::class, ['story' => 'form']);
+
+    expect($story->get('typed')[1])->toBe(['name' => 'Lisbon', 'id' => 'lisbon']);
+
+    $story->set('typed.1.name', 'Porto')->call('submit', 0);
+
+    expect($story->get('typed')[1]['name'])->toBe('Porto');
 });

@@ -41,6 +41,8 @@ final readonly class WhatWasAsked
     /** @var array<class-string<BlockComponent>, list<string>> */
     private const array METHODS_OF_TRAMA = [
         TableBlockComponent::class => ['goToPage', 'goToCursor', 'sortBy', 'changeSize', 'showFromAddress', 'applyFilters', 'clearFilters'],
+        // Of a submit, its place among the actions of the form: the values of the form are never an argument.
+        FormBlockComponent::class => ['submit'],
     ];
 
     /**

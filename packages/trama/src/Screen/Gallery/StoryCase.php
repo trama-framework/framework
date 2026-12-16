@@ -9,10 +9,12 @@ use Trama\Data\Api\ApiException;
 use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Screen\Block\Block;
+use Trama\Screen\Block\FormBlock;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\TextField;
 use Trama\Screen\NextStep\DoNothing;
+use Trama\Screen\NextStep\NextStep;
 use Trama\Screen\NextStep\NextStepFactory;
 use Trama\Screen\NextStep\OpenInPage;
 use Trama\Screen\Piece\Piece;
@@ -30,7 +32,7 @@ use Trama\Screen\Table\EmptyState;
 final readonly class StoryCase
 {
     /**
-     * @param  Closure(): (Field<object>|list<Column<object>>|list<Piece>|Block|ApiException|EmptyState)|Closure(?GalleryCity): list<Piece>  $build
+     * @param  Closure(): (Field<object>|list<Column<object>>|list<Piece>|Block|ApiException|EmptyState|NextStep)|Closure(?GalleryCity): list<Piece>  $build
      * @param  list<array<string, mixed>>  $rows  for a table: its rows, each with an "id"
      * @param  ?EmptyState  $emptyState  for a table: what it shows with no rows, or null for what a table shows when it says nothing
      * @param  ?int  $pageSize  for a table: how many rows a page has, or null when the rows are not cut in pages
@@ -43,6 +45,7 @@ final readonly class StoryCase
      * @param  bool  $labelsInside  for a table with filters: whether their labels stand inside the boxes
      * @param  bool  $waiting  for a display: whether its pictures are kept waiting for their file, to show their skeleton
      * @param  ?Closure(DataContext<Model>, NextStepFactory): (OpenInPage|DoNothing)  $onRowClick  for a table: where a click on a row leads, or null for a table that does not say
+     * @param  array<string, list<string>>  $errors  for a form: the messages under its fields, by the name of each, as an API wrote them
      */
     private function __construct(
         public string $name,
@@ -60,6 +63,7 @@ final readonly class StoryCase
         public bool $labelsInside = false,
         public bool $waiting = false,
         public ?Closure $onRowClick = null,
+        public array $errors = [],
     ) {}
 
     /**
@@ -188,5 +192,41 @@ final readonly class StoryCase
     public static function failedBlock(string $name, Closure $build): self
     {
         return new self($name, StoryCaseKind::FailedBlock, $build);
+    }
+
+    /**
+     * A form, as a page writes it: its fields, its record when it has one,
+     * and its buttons. In the gallery a submit sends nothing.
+     *
+     * @param  Closure(): FormBlock  $build
+     * @param  array<string, list<string>>  $errors  the messages under its fields, by the name of each, as an API wrote them
+     */
+    public static function form(string $name, Closure $build, array $errors = []): self
+    {
+        return new self($name, StoryCaseKind::Form, $build, errors: $errors);
+    }
+
+    /**
+     * The skeleton of a form that loads apart: the form itself, every field
+     * empty and disabled.
+     *
+     * @param  Closure(): FormBlock  $build
+     */
+    public static function formSkeleton(string $name, Closure $build): self
+    {
+        return new self($name, StoryCaseKind::Form, $build, skeleton: true);
+    }
+
+    /**
+     * A notification: what a step says with notify(), or what a person is
+     * told of a failure of a submit. It shows when the story opens, and
+     * again with its button; the gallery keeps the ones that would leave by
+     * themselves.
+     *
+     * @param  Closure(): (NextStep|ApiException)  $build
+     */
+    public static function notification(string $name, Closure $build): self
+    {
+        return new self($name, StoryCaseKind::Notification, $build);
     }
 }

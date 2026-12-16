@@ -25,8 +25,10 @@ use Trama\Texts;
  * headers and the format all come from the contract of the API, so a source
  * writes none of that.
  *
- * A call that fails throws an ApiException. A read whose failure may pass is
- * tried again first, as many times as the contract says. A write never is.
+ * A call that fails throws an ApiException, or the one of its status: a
+ * validation with the messages of each field, a refusal, a record that is
+ * not there, a conflict. A read whose failure may pass is tried again first,
+ * as many times as the contract says. A write never is.
  *
  * Every call carries the trace id of the request it is made for, and is noted
  * in the record of that request.
@@ -108,6 +110,67 @@ final readonly class Api
     }
 
     /**
+     * Sends values to a path that creates or acts, and reads the record the
+     * API answers: POST. It is never tried again.
+     *
+     * @param  array<string, mixed>  $values  what is sent, under the names the API uses; the contract writes the body from it
+     */
+    public function post(string $path, array $values = []): ApiRecord
+    {
+        return $this->write('POST', $path, $values, null);
+    }
+
+    /**
+     * Sends the values of a record to its path and reads the record the API
+     * answers: PUT. With a version, the API refuses the write when the record
+     * changed since it was read. It is never tried again.
+     *
+     * @param  array<string, mixed>  $values  what is sent, under the names the API uses; the contract writes the body from it
+     * @param  ?string  $version  the version the record was read with, which the contract writes in a header, or null to send none
+     */
+    public function put(string $path, array $values, ?string $version = null): ApiRecord
+    {
+        return $this->write('PUT', $path, $values, $version);
+    }
+
+    /**
+     * Sends some values of a record to its path and reads the record the API
+     * answers: PATCH. It is never tried again.
+     *
+     * @param  array<string, mixed>  $values  what is sent, under the names the API uses; the contract writes the body from it
+     * @param  ?string  $version  the version the record was read with, which the contract writes in a header, or null to send none
+     */
+    public function patch(string $path, array $values, ?string $version = null): ApiRecord
+    {
+        return $this->write('PATCH', $path, $values, $version);
+    }
+
+    /**
+     * Deletes what is at a path: DELETE. Nothing is read of the answer. It is
+     * never tried again.
+     *
+     * @param  ?string  $version  the version the record was read with, which the contract writes in a header, or null to send none
+     */
+    public function delete(string $path, ?string $version = null): void
+    {
+        $this->call('DELETE', $path, [], null, $this->contract->writeHeaders($version), 0, static fn (): array => [null, null]);
+    }
+
+    /**
+     * A write that answers a record. The body and the headers of a write are
+     * the contract's to say.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function write(string $method, string $path, array $values, ?string $version): ApiRecord
+    {
+        return $this->call($method, $path, [], $this->contract->writeBody($values), $this->contract->writeHeaders($version), 0, fn (ApiResponse $answer, int $bytes): array => [
+            $record = $this->contract->readRecord($answer),
+            new RecordAnswer($bytes, $this->fieldsOf($record), $record->can),
+        ]);
+    }
+
+    /**
      * A list as the contract reads it, and the summary of it the record keeps.
      *
      * @return array{ApiList, ListAnswer}
@@ -137,6 +200,21 @@ final readonly class Api
     }
 
     /**
+     * A read: tried again, as many times as the configuration says, when its
+     * failure may pass.
+     *
+     * @template T
+     *
+     * @param  array<string, scalar>  $query
+     * @param  Closure(ApiResponse, int): array{T, ?ApiAnswer}  $read  what the contract reads, and the summary of it
+     * @return T
+     */
+    private function get(string $path, array $query, Closure $read): mixed
+    {
+        return $this->call('GET', $path, $query, null, [], $this->config->request->resolvedReadRetries(), $read);
+    }
+
+    /**
      * Asks the API and hands the answer to the contract, through $read. The
      * call is noted once, after the contract read the answer, with the
      * summary of what it read. When the contract throws while it reads an
@@ -146,17 +224,19 @@ final readonly class Api
      * @template T
      *
      * @param  array<string, scalar>  $query
-     * @param  Closure(ApiResponse, int): array{T, ApiAnswer}  $read  what the contract reads, and the summary of it
+     * @param  ?array<array-key, mixed>  $body  the body of a write, as the contract wrote it, or null for a call with none
+     * @param  array<string, string>  $headers  the headers of a write, as the contract wrote them
+     * @param  int  $retriesLeft  how many times it is tried again when its failure may pass: none for a write
+     * @param  Closure(ApiResponse, int): array{T, ?ApiAnswer}  $read  what the contract reads, and the summary of it
      * @return T
      */
-    private function get(string $path, array $query, Closure $read): mixed
+    private function call(string $method, string $path, array $query, ?array $body, array $headers, int $retriesLeft, Closure $read): mixed
     {
         $startedAt = (int) hrtime(true);
         $tries = 1;
         $timeout = $this->config->request->resolvedTimeout();
-        $retriesLeft = $this->config->request->resolvedReadRetries();
         $spanIds = [$this->recording->newSpanId()];
-        $response = $this->send($path, $query, $timeout, $spanIds[0]);
+        $response = $this->send($method, $path, $query, $body, $headers, $timeout, $spanIds[0]);
 
         while ($retriesLeft > 0 && ($wait = $this->waitBeforeRetrying($response)) !== null) {
             Sleep::for($wait)->milliseconds();
@@ -164,15 +244,17 @@ final readonly class Api
             // An API that did not answer has already cost a whole timeout.
             $timeout = $response === null ? max(1, intdiv($timeout, 2)) : $timeout;
             $spanIds[] = $spanId = $this->recording->newSpanId();
-            $response = $this->send($path, $query, $timeout, $spanId);
+            $response = $this->send($method, $path, $query, $body, $headers, $timeout, $spanId);
             $retriesLeft--;
             $tries++;
         }
 
+        $hasBody = $body !== null;
+
         if ($response === null) {
             $failure = new ApiException(0, new ApiError($this->message('unreachable')));
 
-            $this->note($path, $query, 0, $startedAt, (int) hrtime(true), $tries, $spanIds, [], $failure, null);
+            $this->note($method, $hasBody, $path, $query, 0, $startedAt, (int) hrtime(true), $tries, $spanIds, [], $failure, null);
 
             throw $failure;
         }
@@ -180,26 +262,26 @@ final readonly class Api
         // The body is read once: its size is counted from the very text that is decoded.
         $raw = $response->body();
         $endedAt = (int) hrtime(true);
-        $body = json_decode($raw, true);
+        $decoded = json_decode($raw, true);
 
-        $headers = $this->headersOf($response);
+        $answerHeaders = $this->headersOf($response);
 
         $answer = new ApiResponse(
             $response->status(),
-            is_array($body) ? $body : [],
-            $headers,
+            is_array($decoded) ? $decoded : [],
+            $answerHeaders,
         );
 
         if ($response->successful()) {
             try {
                 [$read, $summary] = $read($answer, strlen($raw));
             } catch (Throwable $thrown) {
-                $this->note($path, $query, $answer->status, $startedAt, $endedAt, $tries, $spanIds, $headers, null, null);
+                $this->note($method, $hasBody, $path, $query, $answer->status, $startedAt, $endedAt, $tries, $spanIds, $answerHeaders, null, null);
 
                 throw $thrown;
             }
 
-            $this->note($path, $query, $answer->status, $startedAt, $endedAt, $tries, $spanIds, $headers, null, $summary);
+            $this->note($method, $hasBody, $path, $query, $answer->status, $startedAt, $endedAt, $tries, $spanIds, $answerHeaders, null, $summary);
 
             return $read;
         }
@@ -207,7 +289,7 @@ final readonly class Api
         $error = $this->contract->readError($answer);
         $failure = ApiException::ofStatus($answer->status, $error->message === '' ? new ApiError($this->message('failed'), $error->fields) : $error);
 
-        $this->note($path, $query, $answer->status, $startedAt, $endedAt, $tries, $spanIds, $headers, $failure, null);
+        $this->note($method, $hasBody, $path, $query, $answer->status, $startedAt, $endedAt, $tries, $spanIds, $answerHeaders, $failure, null);
 
         throw $failure;
     }
@@ -218,15 +300,17 @@ final readonly class Api
      * is kept: the path, the query with the hidden keys of the configuration
      * already replaced, the listed headers, and of an error its message, with
      * the token taken out should the API have repeated it there. A query
-     * written inside the path is not kept: no name of it can be told.
+     * written inside the path is not kept: no name of it can be told. Nothing
+     * of the body of a write is kept: it is what a person typed.
      *
+     * @param  bool  $hasBody  whether a body was sent, and so its Content-Type
      * @param  array<string, scalar>  $query
      * @param  list<string>  $spanIds  the span id of each try
      * @param  array<string, string>  $answerHeaders  every header of the last answer, or none when the API did not answer
      * @param  int  $endedAt  when the answer arrived: what the contract takes to read it is not time of the call
      * @param  ?ApiAnswer  $answer  the summary of what the contract read, for a call that succeeded
      */
-    private function note(string $path, array $query, int $status, int $startedAt, int $endedAt, int $tries, array $spanIds, array $answerHeaders, ?ApiException $failure, ?ApiAnswer $answer): void
+    private function note(string $method, bool $hasBody, string $path, array $query, int $status, int $startedAt, int $endedAt, int $tries, array $spanIds, array $answerHeaders, ?ApiException $failure, ?ApiAnswer $answer): void
     {
         $message = $failure?->error->message;
 
@@ -236,7 +320,7 @@ final readonly class Api
 
         $this->recording->calledAnApi(new ApiCall(
             source: $this->source,
-            method: 'GET',
+            method: $method,
             path: (string) strtok($path, '?'),
             status: $status,
             durationMs: round(($endedAt - $startedAt) / 1_000_000, 3),
@@ -245,7 +329,7 @@ final readonly class Api
             spanIds: $spanIds,
             query: $this->shownQuery($query),
             // Only what Trama itself set, with its own values: a header of the contract, or a value it changed, may be a key.
-            sentHeaders: ['Accept' => self::ACCEPT, ...$this->recording->traceHeaders(array_last($spanIds) ?? '')],
+            sentHeaders: ['Accept' => self::ACCEPT, ...($hasBody ? ['Content-Type' => self::ACCEPT] : []), ...$this->recording->traceHeaders(array_last($spanIds) ?? '')],
             answerHeaders: $this->shownAnswerHeaders($answerHeaders),
             answer: $answer,
         ), $failure === null ? null : $failure::class);
@@ -313,20 +397,28 @@ final readonly class Api
      * The answer of the API, or null when it did not answer at all.
      *
      * @param  array<string, scalar>  $query
+     * @param  ?array<array-key, mixed>  $body  the body of a write, sent as JSON, or null for a call with none
+     * @param  array<string, string>  $headers  the headers of a write
      * @param  string  $spanId  the span id of this try, in its traceparent
      */
-    private function send(string $path, array $query, int $timeout, string $spanId): ?Response
+    private function send(string $method, string $path, array $query, ?array $body, array $headers, int $timeout, string $spanId): ?Response
     {
         try {
-            return $this->http
+            $request = $this->http
                 ->baseUrl($this->contract->baseUrl())
                 ->timeout($timeout)
                 // After the headers of the contract, so that nothing there takes its place.
-                ->withHeaders([...$this->contract->headers($this->session), ...$this->recording->traceHeaders($spanId)])
+                ->withHeaders([...$this->contract->headers($this->session), ...$headers, ...$this->recording->traceHeaders($spanId)])
                 // A redirect would carry the token to wherever the answer points.
                 ->withoutRedirecting()
-                ->accept(self::ACCEPT)
-                ->get($path, $query);
+                ->accept(self::ACCEPT);
+
+            if ($method === 'GET') {
+                return $request->get($path, $query);
+            }
+
+            // An empty body is still an object of JSON, never a list.
+            return $request->send($method, $path, $body === null ? [] : ['json' => $body === [] ? (object) [] : $body]);
         } catch (ConnectionException) {
             return null;
         }

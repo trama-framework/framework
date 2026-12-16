@@ -35,4 +35,8 @@ return [
         'try_again' => 'Tentar de novo',
         'loading' => 'Carregando',
     ],
+    'notifications' => [
+        'label' => 'Notificações',
+        'dismiss' => 'Dispensar',
+    ],
 ];

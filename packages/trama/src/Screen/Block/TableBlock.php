@@ -10,6 +10,7 @@ use Trama\Screen\Part\Title;
 use Trama\Screen\Service\AlignsInHeight;
 use Trama\Screen\Table\Table;
 use Trama\Screen\VerticalAlignment;
+use UnitEnum;
 
 /**
  * A block that shows a table. It reads its own records and keeps its own
@@ -20,6 +21,7 @@ final readonly class TableBlock extends Block
     use AlignsInHeight;
     use ComesWithPage;
     use HasTitle;
+    use Named;
 
     /** @var ByScreen<VerticalAlignment> where what it holds stands in the height it has left */
     public ByScreen $verticalAlignment;
@@ -31,12 +33,14 @@ final readonly class TableBlock extends Block
      * @param  bool  $comesWithPage  whether it is ready with its page, and not loaded when it is seen
      * @param  ?Title  $title  the title in the head of its frame, or null for none
      * @param  ?RecordReference  $parent  the record its rows are of, read once with every block of its reference
+     * @param  ?UnitEnum  $name  its name on its page, or null for none
      */
     public function __construct(
         public string $tableClass,
         public bool $comesWithPage = false,
         public ?Title $title = null,
         public ?RecordReference $parent = null,
+        public ?UnitEnum $name = null,
     ) {
         /** @var ByScreen<VerticalAlignment> $alignment */
         $alignment = new ByScreen(VerticalAlignment::Top);

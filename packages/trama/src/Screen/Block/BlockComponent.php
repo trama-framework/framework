@@ -19,6 +19,7 @@ use Trama\Data\Api\ApiException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\ApiSource;
 use Trama\Data\DataContext;
+use Trama\Data\FormData;
 use Trama\Data\Model;
 use Trama\Data\Session;
 use Trama\Data\Source;
@@ -143,8 +144,15 @@ abstract class BlockComponent extends Component
     #[Locked]
     public int $position = 0;
 
-    /** The block of the page this component draws, asked of the page once in this request. */
-    private TableBlock|DisplayBlock|null $block = null;
+    /** The event every block of a page listens for: each asks its source again. Followed by a dot and a place, the block at that place alone. */
+    public const string RELOAD_EVENT = 'trama-reload';
+
+    /**
+     * The blocks of the page that draw something, asked of the page once in this request.
+     *
+     * @var ?list<TableBlock|DisplayBlock|FormBlock>
+     */
+    private ?array $leaves = null;
 
     private ?Session $session = null;
 
@@ -216,8 +224,34 @@ abstract class BlockComponent extends Component
      */
     protected function getListeners(): array
     {
-        return $this->reference === '' ? [] : [self::referenceEvent($this->reference) => 'loadWithItsReference'];
+        return [
+            ...($this->reference === '' ? [] : [self::referenceEvent($this->reference) => 'loadWithItsReference']),
+            // After a submit, the blocks it names reload, or every block of the page.
+            self::reloadEvent($this->position) => 'reload',
+            self::RELOAD_EVENT => 'reload',
+        ];
     }
+
+    /** The event that reloads the block at one place of its page. */
+    final public static function reloadEvent(int $position): string
+    {
+        return self::RELOAD_EVENT.'.'.$position;
+    }
+
+    /**
+     * The block is asked again: it draws again, and so asks its source
+     * again. A block that keeps something of what it read forgets it in
+     * reloading().
+     *
+     * @internal Called by Livewire, for the event that reloads the block.
+     */
+    final public function reload(): void
+    {
+        $this->reloading();
+    }
+
+    /** What a block forgets when it is asked again. Nothing, for a block that keeps nothing of what it read. */
+    protected function reloading(): void {}
 
     /**
      * The values of the address a block was mounted with, as text by name:
@@ -398,10 +432,23 @@ abstract class BlockComponent extends Component
      * The block of the page this component draws, at its place: asked of the
      * page, with the values of the address, once in this request.
      */
-    final protected function blockOfThePage(): TableBlock|DisplayBlock
+    final protected function blockOfThePage(): TableBlock|DisplayBlock|FormBlock
     {
-        if ($this->block !== null) {
-            return $this->block;
+        return $this->blocksOfThePage()[$this->position]
+            ?? throw new LogicException("The page [{$this->pageClass}] has no block at the place [{$this->position}] of its blocks any more.");
+    }
+
+    /**
+     * Every block of the page that draws something, each at its place:
+     * asked of the page, with the values of the address, once in this
+     * request.
+     *
+     * @return list<TableBlock|DisplayBlock|FormBlock>
+     */
+    final protected function blocksOfThePage(): array
+    {
+        if ($this->leaves !== null) {
+            return $this->leaves;
         }
 
         if (! is_subclass_of($this->pageClass, Page::class)) {
@@ -410,8 +457,7 @@ abstract class BlockComponent extends Component
 
         $page = $this->make($this->pageClass);
 
-        return $this->block = $this->make(PageLayout::class)->leaves($page->blocks(new BlockFactory, $this->context()), $this->pageClass)[$this->position]
-            ?? throw new LogicException("The page [{$this->pageClass}] has no block at the place [{$this->position}] of its blocks any more.");
+        return $this->leaves = $this->make(PageLayout::class)->leaves($page->blocks(new BlockFactory, $this->context()), $this->pageClass);
     }
 
     private function text(string $key): string
@@ -524,6 +570,32 @@ abstract class BlockComponent extends Component
     }
 
     /**
+     * Runs something that writes, once, for whoever is signed in. It is
+     * never run again: when the API refuses the token, the rules of a
+     * session apply, the session becoming the one another request exchanged
+     * or ending, and the refusal goes up for the block to say so.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $write
+     * @return T
+     */
+    final protected function askOnce(Closure $write): mixed
+    {
+        if ($this->stopped) {
+            throw new BlockStopped;
+        }
+
+        try {
+            return $write();
+        } catch (UnauthenticatedException $refused) {
+            $this->afterTheApiRefused($refused);
+
+            throw $refused;
+        }
+    }
+
+    /**
      * The API refused the token this block used. The session becomes the one
      * another request exchanged meanwhile, or it is over and forgotten. Then
      * the middleware of the page is asked again, for whoever is there now: a
@@ -569,6 +641,45 @@ abstract class BlockComponent extends Component
 
         // A source written by hand may still ask who is signed in, and here it is nobody.
         return $this->instantiator->makeKnowing($class, null);
+    }
+
+    /**
+     * The situation of a method of the page that acts, such as the method of
+     * a submit: the context of the block, with the record and the values it
+     * acts on, and the one context that hands a source, built for whoever is
+     * signed in to the panel.
+     *
+     * @return DataContext<Model>
+     */
+    final protected function contextThatActs(?Model $model, ?FormData $formData): DataContext
+    {
+        return new DataContext($this->session, $model, null, $this->routeValues, $formData, function (string $class): Source {
+            if ($this->session === null && is_subclass_of($class, ApiSource::class)) {
+                throw new LogicException("The page [{$this->pageClass}] asks \$context->source() for [{$class}], which talks to an API, and nobody is signed in there. Add RequireSession to the middleware of the route of the page, of its resource or of its panel.");
+            }
+
+            return $this->source($class, $this->session);
+        });
+    }
+
+    /** The code of the request this block works in: what a person quotes to support. */
+    final protected function traceId(): string
+    {
+        return $this->recording()->traceId;
+    }
+
+    /**
+     * The class of the panel the block is of.
+     *
+     * @return class-string<Panel>
+     */
+    final protected function panelOfTheBlock(): string
+    {
+        if (! is_subclass_of($this->panelClass, Panel::class)) {
+            throw new LogicException('A block was started without the panel it belongs to.');
+        }
+
+        return $this->panelClass;
     }
 
     /**

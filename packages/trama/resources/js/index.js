@@ -5,6 +5,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('tramaSelect', tramaSelect)
     window.Alpine.data('tramaDebugBar', tramaDebugBar)
     window.Alpine.data('tramaTableFilters', tramaTableFilters)
+    window.Alpine.data('tramaNotifications', tramaNotifications)
 
     // The value of a field that the page keeps, and not the server: a filter
     // of a table. A control that is a component of its own, as a select is,
@@ -265,6 +266,126 @@ const tramaDebugBar = (kept) => ({
 
         this.foldedOrNot()
     },
+})
+
+// The notifications of a panel: what a step said with notify(), and what went
+// wrong in a submit. One that says something went well leaves by itself after
+// a while, unless the pointer or the focus is on it; one that says something
+// went wrong stays until it is dismissed. A step that leaves the page keeps
+// its notification for the next page, which shows it when it opens: it is
+// kept in the browser, for this tab, and taken out as it is shown.
+const tramaNotification = { stays: 6000, kept: 'trama-notification' }
+
+const tramaNotifications = () => ({
+    items: [],
+    last: 0,
+
+    init() {
+        this.showKept()
+
+        // A page the browser kept whole and shows again, as after "back", has what was said while it was away.
+        window.addEventListener('pageshow', (event) => event.persisted && this.showKept())
+    },
+
+    showKept() {
+        let kept = null
+
+        try {
+            kept = JSON.parse(window.sessionStorage.getItem(tramaNotification.kept) ?? 'null')
+            window.sessionStorage.removeItem(tramaNotification.kept)
+        } catch {
+            return
+        }
+
+        if (kept !== null) {
+            this.show(kept)
+        }
+    },
+
+    show(said) {
+        const { text, kind, code, help, details, stays } = said ?? {}
+
+        if (typeof text !== 'string' || text === '') {
+            return
+        }
+
+        const item = {
+            id: ++this.last,
+            text,
+            kind: kind === 'error' ? 'error' : 'success',
+            code: typeof code === 'string' && code !== '' ? code : null,
+            help: typeof help === 'string' ? help : '',
+            details: Array.isArray(details) ? details.filter((detail) => typeof detail === 'string') : [],
+            // The gallery keeps a notification that would leave by itself, to be looked at.
+            stays: stays === true,
+        }
+
+        this.items.push(item)
+        this.wait(item)
+    },
+
+    // The notifications of one kind, in the order they were said: each kind has a list of its own.
+    of(kind) {
+        return this.items.filter((item) => item.kind === kind)
+    },
+
+    // What a notification reacts to: it does not leave while the pointer or the focus is on it.
+    held(item) {
+        return {
+            '@mouseenter': () => this.hold(item),
+            '@mouseleave': () => this.wait(item),
+            '@focusin': () => this.hold(item),
+            '@focusout': () => this.wait(item),
+        }
+    },
+
+    wait(item) {
+        if (item.kind === 'error' || item.stays) {
+            return
+        }
+
+        this.hold(item)
+        timers.set(item.id, setTimeout(() => this.dismiss(item), tramaNotification.stays))
+    },
+
+    hold(item) {
+        clearTimeout(timers.get(item.id))
+        timers.delete(item.id)
+    },
+
+    dismiss(item) {
+        this.hold(item)
+        this.items = this.items.filter((other) => other.id !== item.id)
+    },
+})
+
+// The wait of each notification that leaves by itself, by its id.
+const timers = new Map()
+
+// A step that leaves the page: back, as the back button of the browser, or
+// to an address of the panel. The notification it carries is kept for the
+// page it leads to. "Back" with nowhere to go back to stays where it is.
+window.addEventListener('trama-leave', (event) => {
+    const { url, back, notification } = event.detail ?? {}
+    const leaves = typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')
+
+    if (!leaves && (back !== true || window.history.length <= 1)) {
+        return
+    }
+
+    if (typeof notification === 'string' && notification !== '') {
+        try {
+            window.sessionStorage.setItem(tramaNotification.kept, JSON.stringify({ text: notification, kind: 'success' }))
+        } catch {
+            // A browser that keeps nothing shows no notification on the next page.
+        }
+    }
+
+    if (leaves) {
+        window.location.assign(url)
+    } else {
+        window.history.back()
+    }
 })
 
 // What a plugin drew for the update of a block arrives with the answer of

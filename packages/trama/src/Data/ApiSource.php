@@ -4,22 +4,26 @@ declare(strict_types=1);
 
 namespace Trama\Data;
 
+use Closure;
 use ReflectionClass;
 use Trama\Data\Api\Api;
 use Trama\Data\Api\ApiConfig;
 use Trama\Data\Api\ApiConfigs;
 use Trama\Data\Api\ApiContract;
+use Trama\Data\Api\ApiError;
 use Trama\Data\Api\ApiList;
 use Trama\Data\Api\ApiRecord;
 use Trama\Data\Api\Apis;
 use Trama\Data\Api\TramaApiContract;
+use Trama\Data\Api\ValidationException;
 
 /**
  * A source whose records come from an API. It is the source nearly every
  * project writes.
  *
  * It writes path(), the address of its records, and toModel(), which builds a
- * model from what the API answered. The operations below work from those two.
+ * model from what the API answered. The operations below, the ones that read
+ * and the ones that write, work from those two.
  * Anything else is changed by overriding a method: there are no hooks.
  *
  * @template T of Model
@@ -144,6 +148,128 @@ abstract class ApiSource extends Source
         $this->refuseAnEmptyPiece($path.'/'.rawurlencode($id), 'find', null);
 
         return $this->modelFrom($this->api->getOne($path.'/'.rawurlencode($id)));
+    }
+
+    /**
+     * Creates a record: POST on path(), with the values of the form as
+     * data() shapes them, under the names the API uses. It answers the
+     * record the API created. It is sent once, and never tried again.
+     *
+     * @param  DataContext<Model>  $context
+     * @return T
+     */
+    public function create(DataContext $context): Model
+    {
+        $path = $this->path($context, null) ?? throw SourceException::hasNoPath(static::class, 'create');
+        $this->refuseAnEmptyPiece($path, 'create', null);
+        $values = $this->valuesSent($context, 'create');
+
+        return $this->modelFrom($this->written(fn (): ApiRecord => $this->api->post($path, $values)));
+    }
+
+    /**
+     * Changes the record in focus: PUT on path() plus its id, with the values
+     * of the form as data() shapes them, under the names the API uses. The
+     * version the record was read with goes in a header, when it has one, so
+     * the API refuses the write over a record that changed meanwhile. It
+     * answers the record as the API has it now. It is sent once, and never
+     * tried again.
+     *
+     * @param  DataContext<Model>  $context
+     * @return T
+     */
+    public function update(DataContext $context): Model
+    {
+        $model = $context->model ?? throw SourceException::hasNoRecord(static::class, 'update');
+        $path = $this->pathOf($context, $model, 'update');
+        $values = $this->valuesSent($context, 'update');
+
+        return $this->modelFrom($this->written(fn (): ApiRecord => $this->api->put($path, $values, $model->meta->version)));
+    }
+
+    /**
+     * Deletes the record in focus: DELETE on path() plus its id, with the
+     * version the record was read with in a header, when it has one. It is
+     * sent once, and never tried again.
+     *
+     * @param  DataContext<Model>  $context
+     */
+    public function delete(DataContext $context): void
+    {
+        $model = $context->model ?? throw SourceException::hasNoRecord(static::class, 'delete');
+
+        $this->api->delete($this->pathOf($context, $model, 'delete'), $model->meta->version);
+    }
+
+    /**
+     * The rules of the data that leaves: it receives the context of a write
+     * and answers it with the values of its form as they are sent, written
+     * with $context->formData(fn (DataContext $context): FormData => ...).
+     * It runs before every create() and update(). By default it changes
+     * nothing.
+     *
+     * @param  DataContext<Model>  $context
+     * @return DataContext<Model>
+     */
+    protected function data(DataContext $context): DataContext
+    {
+        return $context;
+    }
+
+    /**
+     * The path of one record: path() plus its id.
+     *
+     * @param  DataContext<Model>  $context
+     */
+    private function pathOf(DataContext $context, Model $model, string $operation): string
+    {
+        $path = ($this->path($context, null) ?? throw SourceException::hasNoPath(static::class, $operation)).'/'.rawurlencode($model->id);
+        $this->refuseAnEmptyPiece($path, $operation, null);
+
+        return $path;
+    }
+
+    /**
+     * The values a write sends: the ones of the form, as data() shapes them,
+     * under the names the API uses.
+     *
+     * @param  DataContext<Model>  $context
+     * @return array<string, mixed>
+     */
+    private function valuesSent(DataContext $context, string $operation): array
+    {
+        $values = ($this->data($context)->formData ?? throw SourceException::hasNoFormData(static::class, $operation))->all();
+
+        /** @var array<string, mixed> */
+        return $this->api->config()->model->convertsToSnakeCase() ? Names::keysToSnakeCase($values) : $values;
+    }
+
+    /**
+     * Runs a write. When the API answers that the data is not valid, the
+     * messages of each field come under the name the project uses for it.
+     *
+     * @template R
+     *
+     * @param  Closure(): R  $write
+     * @return R
+     */
+    private function written(Closure $write): mixed
+    {
+        try {
+            return $write();
+        } catch (ValidationException $invalid) {
+            if (! $this->api->config()->model->convertsToSnakeCase()) {
+                throw $invalid;
+            }
+
+            $fields = [];
+
+            foreach ($invalid->error->fields as $name => $messages) {
+                $fields[Names::toCamelCase($name)] = $messages;
+            }
+
+            throw new ValidationException($invalid->status, new ApiError($invalid->error->message, $fields));
+        }
     }
 
     /**

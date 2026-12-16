@@ -47,6 +47,25 @@ interface ApiContract
     /** The answer of one record, split into its attributes, its version and what the person may do. */
     public function readRecord(ApiResponse $response): ApiRecord;
 
+    /**
+     * The body of a write, from the values that are sent: the values of a
+     * form, already under the names the API uses.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<array-key, mixed>
+     */
+    public function writeBody(array $values): array;
+
+    /**
+     * The headers of a write, beside the ones of every call: the one that
+     * carries the version the record was read with, so the API can refuse a
+     * write over a record that changed meanwhile.
+     *
+     * @param  ?string  $version  the version of the record, or null when it has none or the write is of no record
+     * @return array<string, string>
+     */
+    public function writeHeaders(?string $version): array;
+
     /** The answer of a failed call, as a message to show and the messages of each field. */
     public function readError(ApiResponse $response): ApiError;
 }

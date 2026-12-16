@@ -18,6 +18,7 @@ use Trama\Screen\Size;
 use Trama\Screen\Table\EmptyState;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\VerticalAlignment;
+use UnitEnum;
 
 /**
  * A block that shows the pieces of one record, read-only. It only brings
@@ -42,6 +43,7 @@ final readonly class DisplayBlock extends Block
     use AlignsInHeight;
     use ComesWithPage;
     use HasGap;
+    use Named;
 
     /** @var ByScreen<VerticalAlignment> where what it holds stands in the height it has left */
     public ByScreen $verticalAlignment;
@@ -57,6 +59,7 @@ final readonly class DisplayBlock extends Block
      * @param  bool  $comesWithPage  whether it is ready with its page, and not loaded when it is seen
      * @param  ?Closure(EmptyStateFactory, DataContext<Model>): EmptyState  $emptyState  what it shows when its record is not there, or null to fail
      * @param  ?RecordReference  $reference  the reference of its record, shared with other blocks when written with the block factory
+     * @param  ?UnitEnum  $name  its name on its page, or null for none
      */
     public function __construct(
         public Closure $values,
@@ -65,6 +68,7 @@ final readonly class DisplayBlock extends Block
         public bool $comesWithPage = false,
         public ?Closure $emptyState = null,
         public ?RecordReference $reference = null,
+        public ?UnitEnum $name = null,
     ) {
         /** @var ByScreen<VerticalAlignment> $alignment */
         $alignment = new ByScreen(VerticalAlignment::Top);

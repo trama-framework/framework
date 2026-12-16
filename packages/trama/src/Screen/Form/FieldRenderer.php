@@ -29,8 +29,9 @@ final readonly class FieldRenderer
      * @param  list<string>  $errors
      * @param  string  $path  where the value of the field lives: on the server, like "formData.name", or, for a filter, on the page, by its name
      * @param  ?AsAFilter  $filter  for a filter of a table, where it stands; null in a form
+     * @param  ?string  $id  for a field of a form of a page, the id of its control, one of its own on a page with several forms; null for the name of the field
      */
-    public function render(Field $field, mixed $value, array $errors, string $path, ?AsAFilter $filter = null): View
+    public function render(Field $field, mixed $value, array $errors, string $path, ?AsAFilter $filter = null, ?string $id = null): View
     {
         // Only the filters of a table read the options of a source today. Anywhere else the select would show
         // no option, in silence: it is refused until a form knows how to read them.
@@ -52,7 +53,7 @@ final readonly class FieldRenderer
 
         $data = $field->viewData(new FieldViewData(
             // As a filter, the name is what the view writes as the id of its control: one of its own on a page with several tables.
-            name: $filter === null ? $field->name : "{$filter->key}filter-{$field->name}",
+            name: $filter === null ? ($id ?? $field->name) : "{$filter->key}filter-{$field->name}",
             label: $field->resolvedLabel(),
             value: $value,
             required: $filter === null && $field->isRequired(),

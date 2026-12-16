@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Customers;
 
+use Trama\Data\DataContext;
 use Trama\Screen\Form\FieldFactory;
+use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInPage;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\Table;
 
@@ -36,5 +39,11 @@ final class CustomerTable extends Table
             $column->text('email')->sortable(),
             $column->ref('group'),
         ];
+    }
+
+    /** A click on a row opens the page of its customer. */
+    public function onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage
+    {
+        return $nextStep->openInPage(CustomerPage::class, id: $context->model->id);
     }
 }

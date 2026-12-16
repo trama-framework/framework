@@ -23,9 +23,12 @@ use Trama\Screen\Block\Block;
 use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Block\DisplayBlockComponent;
+use Trama\Screen\Block\FormBlock;
+use Trama\Screen\Block\FormBlockComponent;
 use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Block\TableBlockComponent;
+use Trama\Screen\Form\FormContent;
 use Trama\Screen\Menu\PanelMenu;
 use Trama\Screen\Page\BlockViewData;
 use Trama\Screen\Page\ContainerViewData;
@@ -71,6 +74,7 @@ final readonly class PageController
         private TableConfigs $configs,
         private PageLayout $layout,
         private PieceRenderer $pieces,
+        private FormContent $forms,
     ) {}
 
     public function __invoke(Request $request): View
@@ -110,7 +114,7 @@ final readonly class PageController
         $prefixes = $this->address->prefixes($pageClass, array_map(static fn (TableBlock $block): string => $block->tableClass, $tables));
 
         // What loads apart runs in a request of its own: the record of the page says so, for the debug panel.
-        Recording::of($request)?->blocksLoadApart(count(array_filter($leaves, static fn (TableBlock|DisplayBlock $block): bool => ! $block->comesWithPage)));
+        Recording::of($request)?->blocksLoadApart(count(array_filter($leaves, self::loadsApart(...))));
 
         $drawn = [];
 
@@ -170,22 +174,34 @@ final readonly class PageController
      * @param  class-string<Panel>  $panelClass
      * @param  class-string<Page>  $pageClass
      */
-    private function blockViewData(Request $request, string $panelClass, string $pageClass, TableBlock|DisplayBlock $block, int $position, string $addressPrefix): BlockViewData
+    private function blockViewData(Request $request, string $panelClass, string $pageClass, TableBlock|DisplayBlock|FormBlock $block, int $position, string $addressPrefix): BlockViewData
     {
         $route = $request->route();
         $routeValues = self::routeValues($request);
-        $reference = $block instanceof DisplayBlock ? $block->reference : $block->parent;
+        $reference = $block instanceof TableBlock ? $block->parent : $block->reference;
         $drawnOn = $route instanceof Route ? $route->uri() : '';
 
         // A block loads when it is seen, unless it comes with its page. A block of a shared reference is mounted with
         // the page, as its skeleton, and waits for the first block of its reference to be seen: then all of them
         // load together, in one request, and the record is read once.
         $apart = match (true) {
-            $block->comesWithPage => [],
+            ! self::loadsApart($block) => [],
             $reference !== null && $reference->shared => ['reference' => $reference->key(), 'waiting' => true, 'pageRoute' => $drawnOn],
             default => ['lazy' => true, 'pageRoute' => $drawnOn],
         };
         $apart = [...$apart, ...($routeValues === [] ? [] : ['routeValues' => $routeValues])];
+
+        if ($block instanceof FormBlock) {
+            // A form with no field, or with no submit, is refused here, before any block is drawn.
+            $this->forms->fields($block, $pageClass);
+            $this->forms->actions($block, $pageClass);
+
+            return new BlockViewData(
+                component: FormBlockComponent::NAME,
+                parameters: ['panelClass' => $panelClass, 'pageClass' => $pageClass, 'position' => $position, ...$apart],
+                key: "block-{$position}",
+            );
+        }
 
         if ($block instanceof DisplayBlock) {
             // Refused here, before any block is drawn: a page has no record of its own to show yet.
@@ -221,6 +237,12 @@ final readonly class PageController
             ],
             key: "block-{$position}",
         );
+    }
+
+    /** Whether a block loads in a request of its own: every block that does not come with its page, but a form with no record, which has nothing to wait for. */
+    private static function loadsApart(TableBlock|DisplayBlock|FormBlock $block): bool
+    {
+        return $block instanceof FormBlock ? $block->loadsApart() : ! $block->comesWithPage;
     }
 
     private function welcome(Request $request, Panel $panel, string $title, ?Session $session): View

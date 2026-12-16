@@ -18,6 +18,7 @@ final class CustomerResource extends Resource
     {
         return [
             $route->page('/customers', CustomerListPage::class),
+            $route->page('/customers/{id}', CustomerPage::class),
         ];
     }
 }

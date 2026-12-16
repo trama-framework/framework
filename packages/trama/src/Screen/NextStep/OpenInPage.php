@@ -10,7 +10,7 @@ use Trama\Screen\Page\Page;
  * The next step that opens a page of the panel, with the values of its
  * address. It is built with $nextStep->openInPage().
  */
-final readonly class OpenInPage
+final readonly class OpenInPage extends NextStep
 {
     /**
      * @internal A project builds a step with the factory of next steps.
@@ -21,5 +21,7 @@ final readonly class OpenInPage
     public function __construct(
         public string $pageClass,
         public array $values,
-    ) {}
+    ) {
+        parent::__construct();
+    }
 }

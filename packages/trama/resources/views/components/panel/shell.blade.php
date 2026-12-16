@@ -62,6 +62,8 @@
         </div>
     </div>
 
+    <x-trama::panel.notifications />
+
     @if ($footer !== null)
         {{-- A root of Alpine, so that what arrives later for the update of a block comes alive where it is put. --}}
         <div x-data class="trama-plugin-footers">{{ $footer }}</div>

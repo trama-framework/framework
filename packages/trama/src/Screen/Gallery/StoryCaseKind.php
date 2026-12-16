@@ -18,4 +18,6 @@ enum StoryCaseKind
     case Layout;
     case EmptyBlock;
     case FailedBlock;
+    case Form;
+    case Notification;
 }

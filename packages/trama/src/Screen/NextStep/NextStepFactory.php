@@ -8,9 +8,11 @@ use Trama\Screen\Page\Page;
 
 /**
  * Builds the next step: what the screen does after an interaction, such as
- * a click on a row of a table. It arrives as an argument of the method that
- * answers one, and the return type of that method says which steps it may
- * answer.
+ * a click on a row of a table or the submit of a form. It arrives as an
+ * argument of the method that answers one, and the return type of that
+ * method says which steps it may answer. Every step may say a notification,
+ * with ->notify('text'), and, after a submit that stays on the page, what
+ * reloads, with ->reloadBlocks([...]) or ->reloadPage().
  */
 final readonly class NextStepFactory
 {
@@ -32,7 +34,18 @@ final readonly class NextStepFactory
     }
 
     /**
-     * Stays where it is: nothing opens and nothing is fetched.
+     * Goes to the previous screen, as the back button of the browser does.
+     * It is what the cancel of a form does.
+     */
+    public function back(): Back
+    {
+        return new Back;
+    }
+
+    /**
+     * Stays where it is: nothing opens. After a click on a row nothing is
+     * fetched; after the submit of a form, the form reloads, and the blocks
+     * the step names with it.
      */
     public function doNothing(): DoNothing
     {

@@ -10,6 +10,7 @@ use LogicException;
 use Trama\Data\Names;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Block\DisplayBlock;
+use Trama\Screen\Block\FormBlock;
 use Trama\Screen\Block\GridBlock;
 use Trama\Screen\Block\ListBlock;
 use Trama\Screen\Block\PieceBlock;
@@ -22,10 +23,11 @@ use Trama\Screen\Piece\NewLinePiece;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Screen;
 use Trama\Screen\Service\StyleClasses;
+use UnitEnum;
 
 /**
  * Reads the blocks a page placed: the organisers, which place other blocks,
- * and the blocks that draw something, a table or a display.
+ * and the blocks that draw something, a table, a display or a form.
  *
  * The blocks that draw something are counted depth first, in the order they
  * are written, organisers or not. So the place of a block, and the names a
@@ -43,7 +45,7 @@ final readonly class PageLayout
      * its page, when it says so or an organiser around it does.
      *
      * @param  array<array-key, mixed>  $placed  what blocks() of the page answered
-     * @return list<TableBlock|DisplayBlock>
+     * @return list<TableBlock|DisplayBlock|FormBlock>
      */
     public function leaves(array $placed, string $pageClass): array
     {
@@ -51,7 +53,30 @@ final readonly class PageLayout
 
         $this->walk($placed, $pageClass, false, false, $leaves);
 
+        // A name tells one block of a page from the others: it is by it that a submit says what reloads.
+        $named = [];
+
+        foreach ($leaves as $leaf) {
+            if ($leaf->name === null) {
+                continue;
+            }
+
+            if (in_array($leaf->name, $named, true)) {
+                $name = self::nameOf($leaf->name);
+
+                throw new LogicException("The page [{$pageClass}] has two blocks named [{$name}]. A name tells one block of a page from the others: give each block a case of its own.");
+            }
+
+            $named[] = $leaf->name;
+        }
+
         return $leaves;
+    }
+
+    /** The name of a block as a message says it: the enum, without its namespace, and the case. */
+    public static function nameOf(UnitEnum $name): string
+    {
+        return Names::shortClass($name::class).'::'.$name->name;
     }
 
     /**
@@ -185,7 +210,7 @@ final readonly class PageLayout
      * grid is refused.
      *
      * @param  array<array-key, mixed>  $items
-     * @param  list<TableBlock|DisplayBlock>  $leaves
+     * @param  list<TableBlock|DisplayBlock|FormBlock>  $leaves
      */
     private function walk(array $items, string $pageClass, bool $inDisplay, bool $withPage, array &$leaves): void
     {
@@ -257,7 +282,7 @@ final readonly class PageLayout
                 throw self::notAPieceOfADisplay($pageClass, $item);
             }
 
-            if ($item instanceof TableBlock || $item instanceof DisplayBlock) {
+            if ($item instanceof TableBlock || $item instanceof DisplayBlock || $item instanceof FormBlock) {
                 $leaves[] = $withPage ? $item->withPage() : $item;
 
                 continue;
@@ -285,8 +310,12 @@ final readonly class PageLayout
             return new LogicException("A display of the page [{$pageClass}] holds a {$kind}, a piece of a page. Inside a display, sections, rows and stacks hold the pieces of the display: place the {$kind} on the page, beside the display.");
         }
 
-        if ($item instanceof TableBlock || $item instanceof DisplayBlock) {
-            $kind = $item instanceof TableBlock ? 'table' : 'display';
+        if ($item instanceof TableBlock || $item instanceof DisplayBlock || $item instanceof FormBlock) {
+            $kind = match (true) {
+                $item instanceof TableBlock => 'table',
+                $item instanceof DisplayBlock => 'display',
+                default => 'form',
+            };
 
             return new LogicException("A display of the page [{$pageClass}] holds a {$kind}. Inside a display, sections, rows and stacks hold the pieces of the display, and no block: place the {$kind} on the page, beside the display.");
         }

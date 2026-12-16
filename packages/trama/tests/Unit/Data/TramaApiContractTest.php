@@ -185,3 +185,13 @@ it('lets a contract read the pagination from a header', function (): void {
         ->and($list->pagination->next)->toBe('3')
         ->and($list->items)->toHaveCount(1);
 });
+
+it('writes the body of a write as the values are', function (): void {
+    expect(contract()->writeBody(['name' => 'Ada', 'billing_address' => ['zip_code' => '1000-100'], 'group' => '3']))
+        ->toBe(['name' => 'Ada', 'billing_address' => ['zip_code' => '1000-100'], 'group' => '3']);
+});
+
+it('writes the version of a record in If-Match, between quotes, and nothing for a record with none', function (): void {
+    expect(contract()->writeHeaders('7'))->toBe(['If-Match' => '"7"'])
+        ->and(contract()->writeHeaders(null))->toBe([]);
+});

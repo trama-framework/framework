@@ -44,6 +44,24 @@ final readonly class Names
         return $suffix !== '' && str_ends_with($short, $suffix) && $short !== $suffix ? substr($short, 0, -strlen($suffix)) : $short;
     }
 
+    /**
+     * The names of an object and of every object inside it, in snake_case.
+     * The values are left as they are.
+     *
+     * @param  array<array-key, mixed>  $attributes
+     * @return array<array-key, mixed>
+     */
+    public static function keysToSnakeCase(array $attributes): array
+    {
+        $converted = [];
+
+        foreach ($attributes as $name => $value) {
+            $converted[is_string($name) ? self::toSnakeCase($name) : $name] = is_array($value) ? self::keysToSnakeCase($value) : $value;
+        }
+
+        return $converted;
+    }
+
     /** billing_address becomes billingAddress */
     public static function toCamelCase(string $name): string
     {

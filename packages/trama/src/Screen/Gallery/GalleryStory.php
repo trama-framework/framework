@@ -19,13 +19,18 @@ use Trama\Instantiator;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Block\BlockState;
 use Trama\Screen\Block\DisplayBlock;
+use Trama\Screen\Block\FormBlock;
 use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\FieldRenderer;
+use Trama\Screen\Form\FormContent;
+use Trama\Screen\Form\FormRenderer;
 use Trama\Screen\Form\SelectField;
+use Trama\Screen\NextStep\NextStep;
+use Trama\Screen\Notification\Notification;
 use Trama\Screen\Page\BlockViewData;
 use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
@@ -62,6 +67,13 @@ final class GalleryStory extends Component
     /** @var array<string, mixed> */
     public array $formData = [];
 
+    /**
+     * What is typed in each form of the story, by the place of its case.
+     *
+     * @var array<array-key, mixed>
+     */
+    public array $typed = [];
+
     private DisplayRenderer $displays;
 
     private GalleryIndex $index;
@@ -87,6 +99,10 @@ final class GalleryStory extends Component
 
     private Request $request;
 
+    private FormContent $forms;
+
+    private FormRenderer $formRenderer;
+
     public function boot(
         GalleryIndex $index,
         Instantiator $instantiator,
@@ -99,7 +115,11 @@ final class GalleryStory extends Component
         PieceRenderer $pieces,
         GallerySources $sources,
         Request $request,
+        FormContent $forms,
+        FormRenderer $formRenderer,
     ): void {
+        $this->forms = $forms;
+        $this->formRenderer = $formRenderer;
         $this->request = $request;
         $this->pieces = $pieces;
         $this->states = $states;
@@ -145,6 +165,8 @@ final class GalleryStory extends Component
                 StoryCaseKind::EmptyBlock => $this->states->empty(self::built($case->build, EmptyState::class)),
                 // The code of a request, as a block shows it: always the same here, so the picture of the story stays the same.
                 StoryCaseKind::FailedBlock => $this->states->failed(self::built($case->build, ApiException::class), self::CODE),
+                StoryCaseKind::Form => $this->drawForm(self::built($case->build, FormBlock::class), $case, $position),
+                StoryCaseKind::Notification => $this->drawNotification($case->build),
                 // A skeleton is drawn as a page draws it: the function of a display is called with no record.
                 StoryCaseKind::Display => $case->skeleton
                     ? $this->displays->skeleton($this->content($case->build, null), self::loading())
@@ -249,9 +271,61 @@ final class GalleryStory extends Component
             $block instanceof TableBlock => new BlockViewData(GalleryTable::NAME, ['panelClass' => $this->panelClass, 'story' => $this->story, 'case' => $position, 'leaf' => $at], "case-{$position}-{$at}"),
             // A display of a reference shows its record, read once for every display of it in the case.
             $block instanceof DisplayBlock => new HtmlString($this->displays->block($block, $block->reference === null ? null : $this->sources->record($block->reference, $this->request), self::class)->render()),
-            default => throw new LogicException('A layout of the gallery holds tables, displays, grids, stacks and sections.'),
+            default => throw new LogicException('A layout of the gallery holds tables, displays, grids, stacks and sections. A form is a case of its own.'),
         };
     }
+
+    /**
+     * A form as a page draws it, with the same reader and the same
+     * renderer: its fields empty, or with the values of its record, and the
+     * messages the case wrote under them. Its skeleton is drawn as a block
+     * draws it. What is typed is kept with the story, a form apart from the
+     * others.
+     */
+    private function drawForm(FormBlock $form, StoryCase $case, int $position): View
+    {
+        $fields = $this->forms->fields($form, self::class);
+        $actions = $this->forms->actions($form, self::class);
+
+        if ($case->skeleton) {
+            return $this->formRenderer->render($fields, $actions, $this->forms->empty($fields), [], "case{$position}-", loading: self::loading());
+        }
+
+        $this->typed[$position] ??= $form->reference === null
+            ? $this->forms->empty($fields)
+            : $this->forms->of($fields, $this->sources->record($form->reference, $this->request), self::class);
+
+        return $this->formRenderer->render($fields, $actions, $this->forms->checked($fields, is_array($this->typed[$position]) ? $this->typed[$position] : []), $case->errors, "case{$position}-", "typed.{$position}");
+    }
+
+    /**
+     * A notification as the panel shows it: the event a form sends, sent
+     * when the story opens and by a button. The notification itself is the
+     * one of the shell, over the page.
+     */
+    private function drawNotification(Closure $build): View
+    {
+        $built = $build();
+
+        $notification = match (true) {
+            $built instanceof NextStep && $built->notification !== null => Notification::said($built->notification),
+            $built instanceof ApiException => Notification::ofFailure($built, self::CODE),
+            default => throw new LogicException('A case of the gallery that shows a notification builds a next step with notify(), or a failure of an API.'),
+        };
+
+        /** @var view-string $view */
+        $view = 'trama::gallery.notification';
+
+        return view($view, ['data' => new GalleryNotificationViewData($notification->text, [...$notification->payload(), 'stays' => true])]);
+    }
+
+    /**
+     * A submit of a form of the gallery sends nothing: the story shows the
+     * form, and the notifications are a story of their own.
+     *
+     * @internal Called by Livewire.
+     */
+    public function submit(mixed $index = 0): void {}
 
     /** What a screen reader hears while a skeleton of the gallery loads, as a block says it. */
     public static function loading(): string

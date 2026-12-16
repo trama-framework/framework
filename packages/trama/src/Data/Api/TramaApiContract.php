@@ -147,6 +147,18 @@ class TramaApiContract implements ApiContract
         );
     }
 
+    /** The values as they are: a flat object of JSON, a reference as its id. */
+    public function writeBody(array $values): array
+    {
+        return $values;
+    }
+
+    /** If-Match with the version between quotes, when the record has one; nothing otherwise, and the last write wins. */
+    public function writeHeaders(?string $version): array
+    {
+        return $version === null ? [] : ['If-Match' => '"'.$version.'"'];
+    }
+
     /**
      * A problem of RFC 9457: {"detail": "...", "errors": {"email": ["..."]}}.
      * The message is "detail", and "title" when there is no "detail".

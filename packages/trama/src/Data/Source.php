@@ -8,9 +8,10 @@ namespace Trama\Data;
  * Where the records of one kind come from. A screen asks a source and never
  * knows what is behind it.
  *
- * A source over an API extends ApiSource, which has both operations ready.
+ * A source over an API extends ApiSource, which has every operation ready.
  * This class is extended directly only when the records come from somewhere
- * that is not an API, and then both operations are written by hand.
+ * that is not an API, and then the operations are written by hand: the two
+ * that read always, and of the three that write, the ones a screen uses.
  *
  * @template T of Model
  */
@@ -34,4 +35,41 @@ abstract class Source
      * @return T
      */
     abstract public function find(DataContext $context, string $id, Criteria $criteria): Model;
+
+    /**
+     * Creates a record from the values of a form, $context->formData, and
+     * answers it as it was created. A source that does not write it refuses,
+     * saying so.
+     *
+     * @param  DataContext<Model>  $context  the context of the method that writes: the values of its form, who is signed in
+     * @return T
+     */
+    public function create(DataContext $context): Model
+    {
+        throw SourceException::doesNotWrite(static::class, 'create');
+    }
+
+    /**
+     * Changes the record in focus, $context->model, with the values of a
+     * form, $context->formData, and answers it as it is now. A source that
+     * does not write it refuses, saying so.
+     *
+     * @param  DataContext<Model>  $context  the context of the method that writes: the record, the values of its form, who is signed in
+     * @return T
+     */
+    public function update(DataContext $context): Model
+    {
+        throw SourceException::doesNotWrite(static::class, 'update');
+    }
+
+    /**
+     * Deletes the record in focus, $context->model. A source that does not
+     * write it refuses, saying so.
+     *
+     * @param  DataContext<Model>  $context  the context of the method that writes: the record, who is signed in
+     */
+    public function delete(DataContext $context): void
+    {
+        throw SourceException::doesNotWrite(static::class, 'delete');
+    }
 }

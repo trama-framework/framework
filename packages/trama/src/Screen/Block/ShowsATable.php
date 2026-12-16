@@ -113,11 +113,12 @@ trait ShowsATable
 
     /**
      * One page of the records, as the source of the table answers these
-     * criteria.
+     * criteria, asked with the context of whoever shows the table.
      *
+     * @param  ?Model  $parent  the record the rows are of, which the source reads as the parent of its context
      * @return ModelCollection<Model>
      */
-    abstract protected function listed(Table $table, Criteria $criteria): ModelCollection;
+    abstract protected function listed(Table $table, Criteria $criteria, ?Model $parent): ModelCollection;
 
     /**
      * Reads the options of a select of the filters whose options come from a
@@ -144,8 +145,13 @@ trait ShowsATable
      */
     abstract protected function writeTheAddress(array $query): void;
 
-    /** @return DataContext<Model> */
-    abstract protected function context(): DataContext;
+    /**
+     * The context of whoever shows the table, which its source is asked with.
+     *
+     * @param  ?Model  $parentModel  the record the rows are of, for the source of those rows
+     * @return DataContext<Model>
+     */
+    abstract protected function context(?Model $parentModel = null): DataContext;
 
     /**
      * @template T of object
@@ -449,8 +455,6 @@ trait ShowsATable
         $orderDir = $descending ? SortDirection::Descending : SortDirection::Ascending;
 
         $criteria = new Criteria(
-            // The record the rows are of, read once in this request for every block of its reference.
-            parentModel: $this->recordTheRowsAreOf(),
             filters: $this->tableFilters()->used($this->filters),
             orderBy: $orderBy,
             orderDir: $orderDir,
@@ -459,7 +463,8 @@ trait ShowsATable
             cursor: $this->cursor,
         );
 
-        return $this->listed($table, $criteria);
+        // The record the rows are of, read once in this request for every block of its reference.
+        return $this->listed($table, $criteria, $this->recordTheRowsAreOf());
     }
 
     /** The last page a numbered list has, by what its API counted. */

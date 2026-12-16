@@ -99,10 +99,10 @@ final class GalleryTable extends Component
         return $block === null ? new StoryTable($this->storyCase()) : $this->make($block->tableClass);
     }
 
-    protected function listed(Table $table, Criteria $criteria): ModelCollection
+    protected function listed(Table $table, Criteria $criteria, ?Model $parent): ModelCollection
     {
         /** @var ModelCollection<Model> */
-        return ($table instanceof StoryTable ? $table->rows() : $this->sources->of($table->source()))->list($criteria);
+        return ($table instanceof StoryTable ? $table->rows() : $this->sources->of($table->source()))->list($this->context($parent), $criteria);
     }
 
     protected function readOptions(SelectField $select, string $sourceClass): void
@@ -132,9 +132,9 @@ final class GalleryTable extends Component
     /** The address of the gallery names the story, and nothing of its tables. */
     protected function writeTheAddress(array $query): void {}
 
-    protected function context(): DataContext
+    protected function context(?Model $parentModel = null): DataContext
     {
-        return new DataContext(null);
+        return $this->sources->context($parentModel);
     }
 
     protected function make(string $class): object

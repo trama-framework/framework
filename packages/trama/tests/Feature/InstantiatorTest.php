@@ -6,6 +6,7 @@ use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Http\Client\Factory;
 use Trama\Data\Api\Apis;
 use Trama\Data\Criteria;
+use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\ModelCollection;
 use Trama\Data\Session;
@@ -29,12 +30,12 @@ final class HandWrittenSource extends Source
         public readonly Session $whoever,
     ) {}
 
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
         return new ModelCollection([]);
     }
 
-    public function find(string $id, Criteria $criteria): Model
+    public function find(DataContext $context, string $id, Criteria $criteria): Model
     {
         throw new LogicException('Not used.');
     }
@@ -66,7 +67,7 @@ it('builds each source for its own person, with nothing left from the one before
 it('builds a source over an API that talks as the person it was built for', function (): void {
     $source = app(Sources::class)->of(CustomerSource::class, DemoApi::signIn(DemoApi::READ_ONLY), aRecording());
 
-    expect($source->list(new Criteria)->can('create'))->toBeFalse();
+    expect($source->list(new DataContext(null), new Criteria)->can('create'))->toBeFalse();
 });
 
 it('refuses to build as a source what is not one', function (): void {

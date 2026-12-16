@@ -15,7 +15,6 @@ final readonly class Criteria
      * @param  int  $page  Starts at 1. For a list in numbered pages.
      * @param  ?string  $cursor  The cursor of the page to read, as a CursorPagination gave it. Null for the first page. For a list paginated by cursor.
      * @param  ?int  $pageSize  How many records in a page, or null for what the API gives.
-     * @param  ?Model  $parentModel  The parent, when the records are nested in another one.
      */
     public function __construct(
         public array $filters = [],
@@ -23,7 +22,6 @@ final readonly class Criteria
         public SortDirection $orderDir = SortDirection::Ascending,
         public int $page = 1,
         public ?int $pageSize = null,
-        public ?Model $parentModel = null,
         public ?string $cursor = null,
     ) {}
 
@@ -40,7 +38,7 @@ final readonly class Criteria
 
     /**
      * The same criteria with other filters: the order, the page, the cursor,
-     * the size and the parent as they were. For a source that turns the
+     * and the size as they were. For a source that turns the
      * filters of a table into the ones its API reads.
      *
      * @param  array<string, scalar|null>  $filters

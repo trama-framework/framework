@@ -39,7 +39,7 @@ function apis(string $email = DemoApi::EVERYTHING): Apis
 }
 
 it('finds one record as a model', function (): void {
-    $customer = (new CustomerSource(apis()))->find('1', new Criteria);
+    $customer = (new CustomerSource(apis()))->find(new DataContext(null), '1', new Criteria);
 
     expect($customer)->toBeInstanceOf(Customer::class)
         ->and($customer->id)->toBe('1')
@@ -53,7 +53,7 @@ it('finds one record as a model', function (): void {
 });
 
 it('lists a page of models, with the pagination and what the person may do', function (): void {
-    $customers = (new CustomerSource(apis()))->list(new Criteria(page: 3, pageSize: 25));
+    $customers = (new CustomerSource(apis()))->list(new DataContext(null), new Criteria(page: 3, pageSize: 25));
 
     expect($customers->items)->toHaveCount(14)->each->toBeInstanceOf(Customer::class)
         ->and($customers->pagination?->total)->toBe(64)
@@ -65,12 +65,12 @@ it('lists a page of models, with the pagination and what the person may do', fun
 it('says what a person with fewer scopes may do', function (): void {
     $source = new CustomerSource(apis(DemoApi::READ_ONLY));
 
-    expect($source->list(new Criteria)->can('create'))->toBeFalse()
-        ->and($source->find('1', new Criteria)->meta->can('update'))->toBeFalse();
+    expect($source->list(new DataContext(null), new Criteria)->can('create'))->toBeFalse()
+        ->and($source->find(new DataContext(null), '1', new Criteria)->meta->can('update'))->toBeFalse();
 });
 
 it('sends the filters and the order under the names the API uses', function (): void {
-    $customers = (new CustomerSource(apis()))->list(new Criteria(
+    $customers = (new CustomerSource(apis()))->list(new DataContext(null), new Criteria(
         filters: ['blocked' => true],
         orderBy: 'createdAt',
         orderDir: SortDirection::Descending,
@@ -86,7 +86,7 @@ it('sends the filters and the order under the names the API uses', function (): 
 });
 
 it('lists what is not cut in pages as a collection without pagination', function (): void {
-    $groups = (new GroupSource(apis()))->list(new Criteria);
+    $groups = (new GroupSource(apis()))->list(new DataContext(null), new Criteria);
 
     expect($groups->pagination)->toBeNull()
         ->and(array_map(fn (Group $group): string => $group->label, $groups->items))->toBe(['Retail', 'Wholesale', 'Workshop']);
@@ -96,8 +96,8 @@ it('reaches nested records through their parent', function (): void {
     $order = new Group('3', 'An order, as far as a path is concerned', new Meta);
     $source = new OrderItemSource(apis());
 
-    $items = $source->list(new Criteria(parentModel: $order));
-    $first = $source->find($items->items[0]->id, new Criteria(parentModel: $order));
+    $items = $source->list(new DataContext(null, parentModel: $order), new Criteria);
+    $first = $source->find(new DataContext(null, parentModel: $order), $items->items[0]->id, new Criteria);
 
     expect($items->items)->toHaveCount(3)->each->toBeInstanceOf(OrderItem::class)
         ->and($first)->toEqual($items->items[0])
@@ -106,7 +106,7 @@ it('reaches nested records through their parent', function (): void {
 });
 
 it('throws what the API answered when a record does not exist', function (): void {
-    expect(fn () => (new CustomerSource(apis()))->find('9999', new Criteria))
+    expect(fn () => (new CustomerSource(apis()))->find(new DataContext(null), '9999', new Criteria))
         ->toThrow(NotFoundException::class, 'This customer does not exist.');
 });
 
@@ -119,9 +119,9 @@ it('says what to write when a source has no path', function (): void {
         }
     };
 
-    expect(fn () => $source->list(new Criteria))
+    expect(fn () => $source->list(new DataContext(null), new Criteria))
         ->toThrow(SourceException::class, 'has no path. Define path() or override list().')
-        ->and(fn () => $source->find('1', new Criteria))
+        ->and(fn () => $source->find(new DataContext(null), '1', new Criteria))
         ->toThrow(SourceException::class, 'has no path. Define path() or override find().');
 });
 
@@ -139,7 +139,7 @@ it('names the attribute when the API does not answer what the model needs', func
         }
     };
 
-    expect(fn () => $source->find('1', new Criteria))
+    expect(fn () => $source->find(new DataContext(null), '1', new Criteria))
         ->toThrow(PayloadException::class, 'The attribute [billingAddress.country] is missing from the payload.');
 });
 
@@ -164,7 +164,7 @@ it('leaves the names alone when a source says so', function (): void {
         }
     };
 
-    expect($source->find('1', new Criteria)->label)->toBe('1000-100');
+    expect($source->find(new DataContext(null), '1', new Criteria)->label)->toBe('1000-100');
 });
 
 it('sends the cursor on, with the names of the API', function (): void {
@@ -172,7 +172,7 @@ it('sends the cursor on, with the names of the API', function (): void {
 
     Http::fake(['*' => Http::response(['items' => [], '_meta' => ['pagination' => ['next_cursor' => null, 'page_size' => 10]]])]);
 
-    (new CustomerSource($apis))->list(new Criteria(orderBy: 'createdAt', cursor: 'after-10'));
+    (new CustomerSource($apis))->list(new DataContext(null), new Criteria(orderBy: 'createdAt', cursor: 'after-10'));
 
     Http::assertSent(fn (Request $request): bool => $request['cursor'] === 'after-10'
         && $request['order_by'] === 'created_at'
@@ -183,16 +183,16 @@ it('can be a source of records that come from no API', function (): void {
     /** @extends Source<Group> */
     $source = new class extends Source
     {
-        public function list(Criteria $criteria): ModelCollection
+        public function list(DataContext $context, Criteria $criteria): ModelCollection
         {
-            return new ModelCollection([$this->find('1', $criteria)], null, []);
+            return new ModelCollection([$this->find($context, '1', $criteria)], null, []);
         }
 
-        public function find(string $id, Criteria $criteria): Group
+        public function find(DataContext $context, string $id, Criteria $criteria): Group
         {
             return new Group($id, 'Wholesale', new Meta(null, []));
         }
     };
 
-    expect($source->list(new Criteria)->items[0]->label)->toBe('Wholesale');
+    expect($source->list(new DataContext(null), new Criteria)->items[0]->label)->toBe('Wholesale');
 });

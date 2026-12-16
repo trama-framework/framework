@@ -12,6 +12,7 @@ use Trama\Data\Api\ApiException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\Criteria;
 use Trama\Data\CursorPagination;
+use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\ModelCollection;
 use Trama\Data\Pagination;
@@ -42,10 +43,11 @@ final readonly class SourceOptions
      * answers. Nothing is done to a select with a list written in the code.
      *
      * @param  Source<Model>  $source  the source the select names, built for whoever is there
+     * @param  DataContext<Model>  $context  the context of the page or of the block that shows the select
      * @param  string  $scope  what tells apart who asks: the same source answers each panel for its own person
      * @param  Request  $request  the request what was answered is kept with
      */
-    public function read(SelectField $select, Source $source, string $scope, Request $request): void
+    public function read(SelectField $select, Source $source, DataContext $context, string $scope, Request $request): void
     {
         $from = $select->optionsSource();
 
@@ -56,7 +58,7 @@ final readonly class SourceOptions
         try {
             // No size: the source asks with its own, or with none. Read once, failed once: the next select that asks the
             // same thing is not asked again in this request.
-            $answered = PerRequest::once($request, 'options.'.$scope.'|'.$from->sourceClass, static fn (): ModelCollection => $source->list(new Criteria));
+            $answered = PerRequest::once($request, 'options.'.$scope.'|'.$from->sourceClass, static fn (): ModelCollection => $source->list($context, new Criteria));
         } catch (UnauthenticatedException $refused) {
             throw $refused;
         } catch (ApiException) {

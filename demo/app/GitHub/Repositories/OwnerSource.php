@@ -8,6 +8,7 @@ use App\GitHub\GitHubApiContract;
 use LogicException;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
+use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\ModelCollection;
 use Trama\Data\Payload;
@@ -27,7 +28,7 @@ final class OwnerSource extends ApiSource
         return GitHubApiContract::class;
     }
 
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
         $person = $this->modelFrom($this->api->getOne('/user'));
         $organisations = $this->collectionFrom($this->api->getPaginated('/user/orgs', new Criteria(pageSize: $criteria->pageSize)));
@@ -35,7 +36,7 @@ final class OwnerSource extends ApiSource
         return new ModelCollection([$person, ...$organisations->items]);
     }
 
-    public function find(string $id, Criteria $criteria): Model
+    public function find(DataContext $context, string $id, Criteria $criteria): Model
     {
         throw new LogicException('An owner is not found one at a time: GitHub has no address for it.');
     }

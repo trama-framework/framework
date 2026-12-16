@@ -17,16 +17,21 @@ namespace Trama\Data;
 abstract class Source
 {
     /**
-     * A page of records, filtered and sorted as the criteria ask.
+     * A page of records, filtered and sorted as the criteria ask. The context
+     * is the one of the page or of the block that asks: who is signed in, the
+     * values of the address, and the parent when the records are nested.
      *
+     * @param  DataContext<Model>  $context
      * @return ModelCollection<T>
      */
-    abstract public function list(Criteria $criteria): ModelCollection;
+    abstract public function list(DataContext $context, Criteria $criteria): ModelCollection;
 
     /**
-     * One record. The criteria carry the parent, when the record is nested.
+     * One record. The context is the one of the page or of the block that
+     * asks, and carries the parent, when the record is nested.
      *
+     * @param  DataContext<Model>  $context
      * @return T
      */
-    abstract public function find(string $id, Criteria $criteria): Model;
+    abstract public function find(DataContext $context, string $id, Criteria $criteria): Model;
 }

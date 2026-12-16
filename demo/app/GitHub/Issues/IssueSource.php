@@ -61,7 +61,7 @@ final class IssueSource extends ApiSource
      * they are is said there by the login of a person, in "assignee",
      * "creator" or "mentioned". GitHub is then asked who the person is.
      */
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
         $filters = ['filter' => 'all', 'state' => 'all', ...$criteria->filters];
         $repository = $criteria->filter('repository');
@@ -83,7 +83,7 @@ final class IssueSource extends ApiSource
         $this->repository = isset($filters['repository']) && is_string($filters['repository']) ? $filters['repository'] : null;
 
         try {
-            return parent::list($criteria->withFilters($filters));
+            return parent::list($context, $criteria->withFilters($filters));
         } finally {
             $this->repository = null;
         }

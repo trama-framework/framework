@@ -53,7 +53,7 @@ abstract class ApiSource extends Source
      * $config->request->url->filtersInPath() can be read here with
      * $criteria?->filter('owner'); one record, read with find(), hands null.
      *
-     * @param  DataContext<Model>  $context
+     * @param  DataContext<Model>  $context  the context list() or find() was handed: the one of the page or of the block that asks
      * @param  ?Criteria  $criteria  the criteria of a list, as they were asked, or null when one record is read
      */
     protected function path(DataContext $context, ?Criteria $criteria): ?string
@@ -115,26 +115,32 @@ abstract class ApiSource extends Source
     }
 
     /**
-     * A page of records, filtered and sorted as the criteria ask.
+     * A page of records, filtered and sorted as the criteria ask. The context
+     * is the one of the page or of the block that asks, and path() is handed
+     * the same.
      *
+     * @param  DataContext<Model>  $context
      * @return ModelCollection<T>
      */
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
-        $path = $this->path($this->context($criteria), $criteria) ?? throw SourceException::hasNoPath(static::class, 'list');
+        $path = $this->path($context, $criteria) ?? throw SourceException::hasNoPath(static::class, 'list');
         $this->refuseAnEmptyPiece($path, 'list', $criteria);
 
         return $this->collectionFrom($this->api->getPaginated($path, $this->forTheApi($criteria)));
     }
 
     /**
-     * One record. The criteria carry the parent, when the record is nested.
+     * One record. The context is the one of the page or of the block that
+     * asks, and carries the parent, when the record is nested; path() is
+     * handed the same.
      *
+     * @param  DataContext<Model>  $context
      * @return T
      */
-    public function find(string $id, Criteria $criteria): Model
+    public function find(DataContext $context, string $id, Criteria $criteria): Model
     {
-        $path = $this->path($this->context($criteria), null) ?? throw SourceException::hasNoPath(static::class, 'find');
+        $path = $this->path($context, null) ?? throw SourceException::hasNoPath(static::class, 'find');
         $this->refuseAnEmptyPiece($path.'/'.rawurlencode($id), 'find', null);
 
         return $this->modelFrom($this->api->getOne($path.'/'.rawurlencode($id)));
@@ -194,14 +200,6 @@ abstract class ApiSource extends Source
     }
 
     /**
-     * @return DataContext<Model>
-     */
-    private function context(Criteria $criteria): DataContext
-    {
-        return new DataContext($this->apis->session, parentModel: $criteria->parentModel);
-    }
-
-    /**
      * The criteria as the API is asked them: the size and the order the
      * configuration gives when the criteria say none, the filters that go in
      * the address taken out of the query, and every name under the one the
@@ -231,7 +229,6 @@ abstract class ApiSource extends Source
             $orderDir,
             $criteria->page,
             $criteria->pageSize ?? $config->request->resolvedPageSize(),
-            $criteria->parentModel,
             $criteria->cursor,
         );
     }

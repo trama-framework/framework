@@ -7,6 +7,7 @@ namespace Trama\Screen\Gallery;
 use LogicException;
 use Trama\Data\Criteria;
 use Trama\Data\CursorPagination;
+use Trama\Data\DataContext;
 use Trama\Data\Meta;
 use Trama\Data\Model;
 use Trama\Data\ModelCollection;
@@ -38,7 +39,7 @@ final class GalleryRows extends Source
         private readonly bool $byCursor = false,
     ) {}
 
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
         $rows = $this->sorted($this->filtered($this->rows, $criteria), $criteria);
 
@@ -65,7 +66,7 @@ final class GalleryRows extends Source
         );
     }
 
-    public function find(string $id, Criteria $criteria): Model
+    public function find(DataContext $context, string $id, Criteria $criteria): Model
     {
         foreach ($this->rows as $row) {
             if (self::row($row)->id === $id) {

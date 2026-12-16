@@ -8,9 +8,9 @@ use App\GitHub\GitHubLogin;
 use App\GitHub\GitHubSearchApiContract;
 use LogicException;
 use Trama\Data\Api\ApiRecord;
-use Trama\Data\Api\Apis;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
+use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\ModelCollection;
 use Trama\Data\Payload;
@@ -26,20 +26,15 @@ use Trama\Data\Payload;
  */
 final class ActivitySource extends ApiSource
 {
-    /** The session of whoever is signed in, kept as the source is built: its username is the login the searches ask by. */
-    public function __construct(private readonly Apis $apisOfTheRequest)
-    {
-        parent::__construct($apisOfTheRequest);
-    }
-
     protected function apiContract(): string
     {
         return GitHubSearchApiContract::class;
     }
 
-    public function find(string $id, Criteria $criteria): Model
+    public function find(DataContext $context, string $id, Criteria $criteria): Model
     {
-        $login = GitHubLogin::of($this->apisOfTheRequest->session, self::class);
+        // The username the session keeps is the login the searches ask by.
+        $login = GitHubLogin::of($context->session, self::class);
         $since = now()->subDays(7)->format('Y-m-d');
 
         return $this->modelFrom(new ApiRecord([
@@ -50,7 +45,7 @@ final class ActivitySource extends ApiSource
         ]));
     }
 
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
         throw new LogicException('There is one activity: the one of whoever signed in. Ask for it with find().');
     }

@@ -8,7 +8,6 @@ use App\GitHub\GitHubLogin;
 use App\GitHub\GitHubSearchApiContract;
 use DateTimeZone;
 use Trama\Data\Api\ApiConfig;
-use Trama\Data\Api\Apis;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\DataContext;
@@ -25,21 +24,6 @@ use Trama\Data\SortDirection;
  */
 final class PullRequestSource extends ApiSource
 {
-    /**
-     * The session of whoever is signed in, kept as the source is built: the filters of a list are written before the
-     * call, and only path() is handed the context.
-     */
-    public function __construct(private readonly Apis $apisOfTheRequest)
-    {
-        parent::__construct($apisOfTheRequest);
-    }
-
-    /** The login of whoever is signed in, which the session keeps as the username. */
-    private function login(): string
-    {
-        return GitHubLogin::of($this->apisOfTheRequest->session, self::class);
-    }
-
     /** The qualifier of each state the table offers. */
     private const array STATES = ['open' => ['is' => 'open'], 'merged' => ['is' => 'merged'], 'closed' => ['is' => 'closed'], 'draft' => ['draft' => 'true']];
 
@@ -66,17 +50,17 @@ final class PullRequestSource extends ApiSource
     }
 
     /** The filters of the table, as qualifiers of the search, the role said by the login of whoever is signed in. */
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
         $state = $criteria->filter('state');
         $role = $criteria->filter('role');
 
-        return parent::list($criteria->withFilters([
+        return parent::list($context, $criteria->withFilters([
             'type' => 'pr',
             // No state chosen: the pull requests in every state.
             ...(is_string($state) ? self::STATES[$state] ?? [] : []),
-            // No role chosen: the ones the person opened.
-            (is_string($role) ? self::ROLES[$role] ?? 'author' : 'author') => $this->login(),
+            // No role chosen: the ones the person opened. The login is the username the session keeps.
+            (is_string($role) ? self::ROLES[$role] ?? 'author' : 'author') => GitHubLogin::of($context->session, self::class),
         ]));
     }
 

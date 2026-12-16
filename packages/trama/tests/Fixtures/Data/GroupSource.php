@@ -6,6 +6,7 @@ namespace Trama\Tests\Fixtures\Data;
 
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
+use Trama\Data\DataContext;
 use Trama\Data\ModelCollection;
 use Trama\Data\Payload;
 
@@ -16,7 +17,7 @@ use Trama\Data\Payload;
  */
 final class GroupSource extends ApiSource
 {
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
         return $this->collectionFrom($this->api->getCollection('/groups'));
     }

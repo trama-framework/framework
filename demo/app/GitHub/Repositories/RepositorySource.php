@@ -59,7 +59,7 @@ final class RepositorySource extends ApiSource
      * list with "affiliation=owner"; an organisation's are its list, whose
      * "visibility" is called "type" and is "all" when none is chosen.
      */
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
         $filters = $criteria->filters;
         $owner = $criteria->filter('owner');
@@ -77,7 +77,7 @@ final class RepositorySource extends ApiSource
             }
         }
 
-        return parent::list($criteria->withFilters($filters));
+        return parent::list($context, $criteria->withFilters($filters));
     }
 
     protected function toModel(Payload $payload): Repository

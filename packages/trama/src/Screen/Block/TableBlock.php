@@ -44,8 +44,8 @@ final readonly class TableBlock extends Block
     }
 
     /**
-     * The record the rows are of: the parent of the criteria its source is
-     * asked with, read by path() as $context->parentModel. It is read once for
+     * The record the rows are of: the parent of the context its source is
+     * asked with, read as $context->parentModel. It is read once for
      * every block that uses the same reference, and they load together.
      */
     public function parent(RecordReference $reference): self

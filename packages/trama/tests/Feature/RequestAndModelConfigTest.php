@@ -80,14 +80,14 @@ it('lets a source change the configuration its contract filled, and leaves the o
     });
     $other = new CustomerSource(apis());
 
-    expect(theQuerySent(fn () => $changed->list(new Criteria)))->toBe(['page' => '1', 'page_size' => '3'])
-        ->and(theQuerySent(fn () => $other->list(new Criteria)))->toBe(['page' => '1']);
+    expect(theQuerySent(fn () => $changed->list(new DataContext(null), new Criteria)))->toBe(['page' => '1', 'page_size' => '3'])
+        ->and(theQuerySent(fn () => $other->list(new DataContext(null), new Criteria)))->toBe(['page' => '1']);
 });
 
 it('sends no size when nobody says one, the size of the source when the list says none, and the size of the list over both', function (?int $source, ?int $list, ?string $sent): void {
     $configured = aConfiguredSource(fn (ApiConfig $config): ApiConfig => $source === null ? $config : tap($config, fn () => $config->request->pageSize($source)));
 
-    expect(theQuerySent(fn () => $configured->list(new Criteria(pageSize: $list)))['page_size'] ?? null)->toBe($sent);
+    expect(theQuerySent(fn () => $configured->list(new DataContext(null), new Criteria(pageSize: $list)))['page_size'] ?? null)->toBe($sent);
 })->with([
     'nobody' => [null, null, null],
     'the source' => [7, null, '7'],
@@ -98,8 +98,8 @@ it('sends no size when nobody says one, the size of the source when the list say
 it('starts a list in the order of its source when the list says none, and in its own order otherwise', function (): void {
     $sorted = aConfiguredSource(fn (ApiConfig $config): ApiConfig => tap($config, fn () => $config->request->sortBy('createdAt', SortDirection::Descending)));
 
-    expect(theQuerySent(fn () => $sorted->list(new Criteria)))->toMatchArray(['order_by' => 'created_at', 'order_dir' => 'desc'])
-        ->and(theQuerySent(fn () => $sorted->list(new Criteria(orderBy: 'name'))))->toMatchArray(['order_by' => 'name', 'order_dir' => 'asc']);
+    expect(theQuerySent(fn () => $sorted->list(new DataContext(null), new Criteria)))->toMatchArray(['order_by' => 'created_at', 'order_dir' => 'desc'])
+        ->and(theQuerySent(fn () => $sorted->list(new DataContext(null), new Criteria(orderBy: 'name'))))->toMatchArray(['order_by' => 'name', 'order_dir' => 'asc']);
 });
 
 it('sorts by the name sortableAs() gives a field, and converts any other field as any name is', function (): void {
@@ -110,9 +110,9 @@ it('sorts by the name sortableAs() gives a field, and converts any other field a
         return $config;
     });
 
-    expect(theQuerySent(fn () => $translated->list(new Criteria)))->toMatchArray(['order_by' => 'created', 'order_dir' => 'desc'])
-        ->and(theQuerySent(fn () => $translated->list(new Criteria(orderBy: 'createdAt'))))->toMatchArray(['order_by' => 'created'])
-        ->and(theQuerySent(fn () => $translated->list(new Criteria(orderBy: 'billingAddress.city'))))->toMatchArray(['order_by' => 'billing_address.city']);
+    expect(theQuerySent(fn () => $translated->list(new DataContext(null), new Criteria)))->toMatchArray(['order_by' => 'created', 'order_dir' => 'desc'])
+        ->and(theQuerySent(fn () => $translated->list(new DataContext(null), new Criteria(orderBy: 'createdAt'))))->toMatchArray(['order_by' => 'created'])
+        ->and(theQuerySent(fn () => $translated->list(new DataContext(null), new Criteria(orderBy: 'billingAddress.city'))))->toMatchArray(['order_by' => 'billing_address.city']);
 });
 
 it('leaves every name alone with withoutSnakeCase(), and still translates a sort sortableAs() names', function (): void {
@@ -122,17 +122,17 @@ it('leaves every name alone with withoutSnakeCase(), and still translates a sort
         return $config;
     });
 
-    expect(theQuerySent(fn () => $plain->list(new Criteria(filters: ['zipCode' => '1'], orderBy: 'createdAt'))))->toMatchArray(['zipCode' => '1', 'order_by' => 'created']);
+    expect(theQuerySent(fn () => $plain->list(new DataContext(null), new Criteria(filters: ['zipCode' => '1'], orderBy: 'createdAt'))))->toMatchArray(['zipCode' => '1', 'order_by' => 'created']);
 });
 
 it('keeps a filter named in filtersInPath() out of the query, and hands it to path() in the criteria of the list, and null to find()', function (): void {
     $source = aConfiguredSource(fn (ApiConfig $config): ApiConfig => tap($config, fn () => $config->request->url->filtersInPath('owner', 'notDeclaredByAnyTable')));
 
     // One record, from the demo API: path() receives no criteria.
-    expect($source->find('1', new Criteria)->name)->toBe('Ada Lovelace')
+    expect($source->find(new DataContext(null), '1', new Criteria)->name)->toBe('Ada Lovelace')
         ->and(config('source-paths'))->toBe([null]);
 
-    expect(theQuerySent(fn () => $source->list(new Criteria(filters: ['owner' => 'acme', 'name' => 'Ada']))))->toBe(['name' => 'Ada', 'page' => '1']);
+    expect(theQuerySent(fn () => $source->list(new DataContext(null), new Criteria(filters: ['owner' => 'acme', 'name' => 'Ada']))))->toBe(['name' => 'Ada', 'page' => '1']);
 
     $paths = config('source-paths');
 
@@ -148,17 +148,17 @@ it('refuses, before any call, a path built with an empty piece, naming the sourc
     expect(fn () => $ask($source))->toThrow(SourceException::class, ConfiguredCustomerSource::class." built the path [{$built}] for {$operation}(), and a value used to build it was empty: the path has an empty segment, or ends where a value was expected. Nothing was asked of the API.")
         ->and(Http::recorded()->all())->toBe([]);
 })->with([
-    'an empty segment' => ['/users//events', fn ($source) => $source->list(new Criteria), 'list', '/users//events'],
-    'an end where a value was expected' => ['/owners/', fn ($source) => $source->list(new Criteria), 'list', '/owners/'],
-    'an empty id to find' => ['/customers', fn ($source) => $source->find('', new Criteria), 'find', '/customers/'],
-    'an empty segment, to find' => ['/owners//customers', fn ($source) => $source->find('1', new Criteria), 'find', '/owners//customers/1'],
+    'an empty segment' => ['/users//events', fn ($source) => $source->list(new DataContext(null), new Criteria), 'list', '/users//events'],
+    'an end where a value was expected' => ['/owners/', fn ($source) => $source->list(new DataContext(null), new Criteria), 'list', '/owners/'],
+    'an empty id to find' => ['/customers', fn ($source) => $source->find(new DataContext(null), '', new Criteria), 'find', '/customers/'],
+    'an empty segment, to find' => ['/owners//customers', fn ($source) => $source->find(new DataContext(null), '1', new Criteria), 'find', '/owners//customers/1'],
 ]);
 
 it('refuses, before any call, a list whose filter that goes in the path is empty', function (mixed $owner): void {
     $source = aConfiguredSource(fn (ApiConfig $config): ApiConfig => tap($config, fn () => $config->request->url->filtersInPath('owner')));
     Http::fake();
 
-    expect(fn () => $source->list(new Criteria(filters: ['owner' => $owner])))
+    expect(fn () => $source->list(new DataContext(null), new Criteria(filters: ['owner' => $owner])))
         ->toThrow(SourceException::class, ConfiguredCustomerSource::class.' puts the filter [owner] in its path, and its value was empty when list() built [/customers]. Nothing was asked of the API.')
         ->and(Http::recorded()->all())->toBe([]);
 })->with([
@@ -204,7 +204,7 @@ it('refuses a choice of a source that makes no sense, naming the source, before 
     $source = aConfiguredSource(fn (ApiConfig $config): ApiConfig => tap($config, fn () => $config->request->pageSize(0)));
     Http::fake();
 
-    expect(fn () => $source->list(new Criteria))->toThrow(LogicException::class, 'The source ['.ConfiguredCustomerSource::class.'] wrote a choice that makes no sense in config(): A page asked of an API has at least 1 record, and it was given 0.');
+    expect(fn () => $source->list(new DataContext(null), new Criteria))->toThrow(LogicException::class, 'The source ['.ConfiguredCustomerSource::class.'] wrote a choice that makes no sense in config(): A page asked of an API has at least 1 record, and it was given 0.');
 
     Http::assertNothingSent();
 });

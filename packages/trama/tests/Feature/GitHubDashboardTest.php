@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\GitHub\Activity\ActivitySource;
+use App\GitHub\Commits\CommitSource;
 use App\GitHub\GitHubSearchApiContract;
+use App\GitHub\PullRequests\PullRequestSource;
 use App\GitHub\Repositories\PushedRepositorySource;
 use App\GitHub\SessionWithoutLogin;
 use App\Panels\GitHubPanel;
@@ -12,8 +15,10 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Trama\Data\Api\ApiResponse;
+use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\CursorPagination;
+use Trama\Data\DataContext;
 use Trama\Data\Session;
 use Trama\Data\SortDirection;
 use Trama\Data\Sources;
@@ -253,11 +258,29 @@ it('asks nothing of GitHub for the activity, the commits and the pull requests o
     'a user with an email and no username' => [fn () => session()->put(PanelSessions::key('github'), app(PanelSessions::class)->sealed(new Session('a-token-of-the-test', null, new User('9001', 'Ana of Acme', 'ana@acme.example'), ['repo'])))],
 ]);
 
+it('asks GitHub by the login of the session a source is handed, with no constructor of its own to keep it', function (string $class, Closure $ask, string $path, string $q): void {
+    recordings()->answer();
+    $session = new Session('a-token-of-the-test', null, new User('9001', 'Ana of Acme', username: 'acme-ana'), ['repo']);
+    $source = app(Sources::class)->of($class, $session, aRecording());
+
+    $ask($source, new DataContext($session));
+
+    // The session is read from the context: the source is built by the constructor of ApiSource, and keeps nothing.
+    expect(new ReflectionClass($class)->getConstructor()?->getDeclaringClass()->getName())->toBe(ApiSource::class)
+        ->and(array_map(static fn (ReflectionProperty $property): string => $property->getName(), array_filter(new ReflectionClass($class)->getProperties(), static fn (ReflectionProperty $property): bool => $property->getDeclaringClass()->getName() === $class)))->toBe([])
+        ->and(askedOfGitHub($path)[0]['q'])->toBe($q);
+})->with([
+    'the commits' => [CommitSource::class, fn (ApiSource $source, DataContext $context) => $source->list($context, new Criteria), '/search/commits', 'author:acme-ana'],
+    'the pull requests' => [PullRequestSource::class, fn (ApiSource $source, DataContext $context) => $source->list($context, new Criteria), '/search/issues', 'type:pr author:acme-ana'],
+    'the activity' => [ActivitySource::class, fn (ApiSource $source, DataContext $context) => $source->find($context, 'acme-ana', new Criteria), '/search/issues', 'type:pr is:open author:acme-ana'],
+]);
+
 it('refuses, before any call, the events of a person whose login is empty in their path', function (): void {
     recordings()->answer();
-    $source = app(Sources::class)->of(PushedRepositorySource::class, new Session('a-token-of-the-test', null, new User('9001', 'Ana of Acme', 'ana@acme.example'), ['repo']), aRecording());
+    $session = new Session('a-token-of-the-test', null, new User('9001', 'Ana of Acme', 'ana@acme.example'), ['repo']);
+    $source = app(Sources::class)->of(PushedRepositorySource::class, $session, aRecording());
 
-    expect(fn () => $source->list(new Criteria))->toThrow(SessionWithoutLogin::class)
+    expect(fn () => $source->list(new DataContext($session), new Criteria))->toThrow(SessionWithoutLogin::class)
         ->and(pathsAskedOfGitHub())->toBe([]);
 });
 

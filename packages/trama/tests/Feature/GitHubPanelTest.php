@@ -19,6 +19,7 @@ use Trama\Data\Api\NotFoundException;
 use Trama\Data\Api\UnauthenticatedException;
 use Trama\Data\Criteria;
 use Trama\Data\CursorPagination;
+use Trama\Data\DataContext;
 use Trama\Data\Session;
 use Trama\Data\SortDirection;
 use Trama\Data\Sources;
@@ -183,7 +184,7 @@ it('takes a source with a contract of its own to the query its API receives, and
     $recording = aRecording();
     $source = app(Sources::class)->of(RepositorySource::class, new Session('a-token-of-the-test', null, new User('9001', 'Ana of Acme', username: 'acme-ana'), ['repo']), $recording);
 
-    $repositories = $source->list(new Criteria(filters: ['visibility' => 'private'], orderBy: 'pushedAt', orderDir: SortDirection::Descending, pageSize: 30));
+    $repositories = $source->list(new DataContext(null), new Criteria(filters: ['visibility' => 'private'], orderBy: 'pushedAt', orderDir: SortDirection::Descending, pageSize: 30));
 
     // The API of this source, with the headers and the names of its contract, and no other.
     Http::assertSentCount(1);
@@ -225,7 +226,7 @@ it('lists the repositories of the person as models, with what they may do in eac
     recordings()->answer();
 
     $source = app(Sources::class)->of(RepositorySource::class, signedInOnGitHub(), aRecording());
-    $page = $source->list(new Criteria(pageSize: 2));
+    $page = $source->list(new DataContext(null), new Criteria(pageSize: 2));
 
     expect($page->pagination)->toEqual(new CursorPagination(next: '2', previous: null))
         ->and($page->items[0])->toBeInstanceOf(Repository::class)
@@ -238,8 +239,8 @@ it('lists the repositories of the person as models, with what they may do in eac
         ->and($page->items[0]->meta->can('admin'))->toBeFalse();
 
     // The page the answer gave is asked for as it came, and the sort by the words of GitHub.
-    $source->list(new Criteria(orderBy: 'fullName', pageSize: 2, cursor: '2'));
-    $source->list(new Criteria(orderBy: 'pushedAt', orderDir: SortDirection::Descending, pageSize: 2));
+    $source->list(new DataContext(null), new Criteria(orderBy: 'fullName', pageSize: 2, cursor: '2'));
+    $source->list(new DataContext(null), new Criteria(orderBy: 'pushedAt', orderDir: SortDirection::Descending, pageSize: 2));
 
     expect(askedOfGitHub('/user/repos'))->toBe([
         ['per_page' => '2'],
@@ -252,7 +253,7 @@ it('lists the issues of the person, says which of them is a pull request, and as
     recordings()->answer();
 
     $source = app(Sources::class)->of(IssueSource::class, signedInOnGitHub(), aRecording());
-    $open = $source->list(new Criteria(filters: ['state' => 'open'], pageSize: 30));
+    $open = $source->list(new DataContext(null), new Criteria(filters: ['state' => 'open'], pageSize: 30));
 
     expect($open->items)->toHaveCount(3)
         ->and($open->items[0])->toBeInstanceOf(Issue::class)
@@ -264,8 +265,8 @@ it('lists the issues of the person, says which of them is a pull request, and as
         ->and($open->pagination)->toEqual(new CursorPagination(next: '2', previous: null));
 
     // With GitHub, saying nothing is not asking for everything: a blank filter is sent as "all".
-    $source->list(new Criteria(pageSize: 30));
-    $source->list(new Criteria(filters: ['filter' => 'created', 'state' => 'closed'], orderBy: 'updatedAt', pageSize: 30));
+    $source->list(new DataContext(null), new Criteria(pageSize: 30));
+    $source->list(new DataContext(null), new Criteria(filters: ['filter' => 'created', 'state' => 'closed'], orderBy: 'updatedAt', pageSize: 30));
 
     expect(askedOfGitHub('/issues'))->toBe([
         ['filter' => 'all', 'state' => 'open', 'per_page' => '30'],
@@ -278,7 +279,7 @@ it('says the repository of each issue of one repository, which its list does not
     recordings()->answer();
 
     $source = app(Sources::class)->of(IssueSource::class, signedInOnGitHub(), aRecording());
-    $issues = $source->list(new Criteria(filters: ['repository' => 'acme/loom'], pageSize: 10));
+    $issues = $source->list(new DataContext(null), new Criteria(filters: ['repository' => 'acme/loom'], pageSize: 10));
 
     expect($issues->items)->not->toBe([])
         ->and(array_unique(array_map(static fn (Issue $issue): string => $issue->repository, $issues->items)))->toBe(['acme/loom']);
@@ -289,7 +290,7 @@ it('throws what each refusal of GitHub is, with the words of the contract', func
 
     $source = app(Sources::class)->of(RepositorySource::class, signedInOnGitHub(), $record = aRecording());
 
-    expect(fn () => $source->list(new Criteria(pageSize: 30)))->toThrow($exception, $message);
+    expect(fn () => $source->list(new DataContext(null), new Criteria(pageSize: 30)))->toThrow($exception, $message);
 
     $call = $record->record([])->apiCalls[0];
 

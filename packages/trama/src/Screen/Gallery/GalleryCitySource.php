@@ -6,6 +6,7 @@ namespace Trama\Screen\Gallery;
 
 use LogicException;
 use Trama\Data\Criteria;
+use Trama\Data\DataContext;
 use Trama\Data\Meta;
 use Trama\Data\Model;
 use Trama\Data\ModelCollection;
@@ -29,7 +30,7 @@ final class GalleryCitySource extends Source
     /** How many cities a page has: fewer than there are, as an API that cuts its list. */
     private const int PAGE = 6;
 
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
         $size = min(self::PAGE, $criteria->pageSize ?? self::PAGE);
         $cities = array_map(static fn (string $name): GalleryCity => new GalleryCity(strtolower(str_replace(' ', '-', $name)), $name, new Meta), array_slice(self::CITIES, 0, $size));
@@ -37,7 +38,7 @@ final class GalleryCitySource extends Source
         return new ModelCollection($cities, new Pagination(count(self::CITIES), 1, $size, (int) ceil(count(self::CITIES) / $size)));
     }
 
-    public function find(string $id, Criteria $criteria): Model
+    public function find(DataContext $context, string $id, Criteria $criteria): Model
     {
         foreach (self::CITIES as $name) {
             if (strtolower(str_replace(' ', '-', $name)) === $id) {

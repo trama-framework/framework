@@ -22,9 +22,9 @@ final class OrderItemSource extends ApiSource
         return "/orders/{$context->parentModel?->id}/items";
     }
 
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
-        return $this->collectionFrom($this->api->getCollection("/orders/{$criteria->parentModel?->id}/items"));
+        return $this->collectionFrom($this->api->getCollection("/orders/{$context->parentModel?->id}/items"));
     }
 
     protected function toModel(Payload $payload): OrderItem

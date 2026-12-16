@@ -8,6 +8,7 @@ use App\GitHub\GitHubApiContract;
 use LogicException;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
+use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\ModelCollection;
 use Trama\Data\Payload;
@@ -25,12 +26,12 @@ final class AccountSource extends ApiSource
         return GitHubApiContract::class;
     }
 
-    public function find(string $id, Criteria $criteria): Model
+    public function find(DataContext $context, string $id, Criteria $criteria): Model
     {
         return $this->modelFrom($this->api->getOne('/user'));
     }
 
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
         throw new LogicException('There is one account: the one of whoever signed in. Ask for it with find().');
     }

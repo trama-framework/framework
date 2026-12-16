@@ -346,7 +346,7 @@ abstract class BlockComponent extends Component
     final protected function recordOf(RecordReference $reference): Model
     {
         /** @var Model */
-        return PerRequest::once($this->request, $reference->readOnce(), fn (): Model => $this->ask(fn (?Session $session): Model => $reference->recordIn($this->source($reference->sourceClass, $session))));
+        return PerRequest::once($this->request, $reference->readOnce(), fn (): Model => $this->ask(fn (?Session $session): Model => $reference->recordIn($this->source($reference->sourceClass, $session), $this->context())));
     }
 
     /**
@@ -573,13 +573,16 @@ abstract class BlockComponent extends Component
 
     /**
      * The situation the block is in, for a method of a project that asks for
-     * it: who is signed in to the panel, or nobody.
+     * it, and for a source it asks: who is signed in to the panel, or nobody,
+     * and the values of the address of its page. It is the context its page
+     * was built with, written here once for everything the block calls.
      *
+     * @param  ?Model  $parentModel  the record the rows of a table are of, for the source of those rows
      * @return DataContext<Model>
      */
-    final protected function context(): DataContext
+    final protected function context(?Model $parentModel = null): DataContext
     {
-        return new DataContext($this->session, routeValues: $this->routeValues);
+        return new DataContext($this->session, parentModel: $parentModel, routeValues: $this->routeValues);
     }
 
     /**

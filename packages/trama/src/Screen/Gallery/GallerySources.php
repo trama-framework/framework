@@ -6,6 +6,7 @@ namespace Trama\Screen\Gallery;
 
 use Illuminate\Http\Request;
 use LogicException;
+use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Source;
 use Trama\Instantiator;
@@ -47,6 +48,19 @@ final readonly class GallerySources
     }
 
     /**
+     * The context every source of the gallery is asked with: nobody signed
+     * in, and an address with no value, since the address of the gallery
+     * names the story and no page of a panel.
+     *
+     * @param  ?Model  $parentModel  the record the rows of a table are of
+     * @return DataContext<Model>
+     */
+    public function context(?Model $parentModel = null): DataContext
+    {
+        return new DataContext(null, parentModel: $parentModel);
+    }
+
+    /**
      * Reads the options of a select whose options come from a source.
      *
      * @param  Request  $request  the request what was read is kept with
@@ -56,7 +70,7 @@ final readonly class GallerySources
         $from = $select->optionsSource();
 
         if ($from !== null) {
-            $this->options->read($select, $this->of($from->sourceClass), 'gallery', $request);
+            $this->options->read($select, $this->of($from->sourceClass), $this->context(), 'gallery', $request);
         }
     }
 
@@ -64,6 +78,6 @@ final readonly class GallerySources
     public function record(RecordReference $reference, Request $request): Model
     {
         /** @var Model */
-        return PerRequest::once($request, $reference->readOnce(), fn (): Model => $reference->recordIn($this->of($reference->sourceClass)));
+        return PerRequest::once($request, $reference->readOnce(), fn (): Model => $reference->recordIn($this->of($reference->sourceClass), $this->context()));
     }
 }

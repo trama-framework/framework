@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Block;
 
 use Trama\Data\Criteria;
+use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Source;
 
@@ -51,14 +52,15 @@ final readonly class RecordReference
     }
 
     /**
-     * The record, as its source finds it.
+     * The record, as its source finds it for whoever asks.
      *
      * @internal
      *
      * @param  Source<Model>  $source
+     * @param  DataContext<Model>  $context  the context of the page or of the block that asks
      */
-    public function recordIn(Source $source): Model
+    public function recordIn(Source $source, DataContext $context): Model
     {
-        return $source->find($this->id, new Criteria);
+        return $source->find($context, $this->id, new Criteria);
     }
 }

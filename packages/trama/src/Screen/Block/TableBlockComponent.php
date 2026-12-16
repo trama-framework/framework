@@ -135,11 +135,12 @@ final class TableBlockComponent extends BlockComponent
      * refuses is ignored, as any other value of the address: the list opens
      * on its first page.
      */
-    protected function listed(Table $table, Criteria $criteria): ModelCollection
+    protected function listed(Table $table, Criteria $criteria, ?Model $parent): ModelCollection
     {
         try {
             return $this->ask(
-                fn (?Session $session): ModelCollection => $this->source($table->source(), $session)->list($criteria),
+                // The context is built as the source is asked: the session is the one the block has by then.
+                fn (?Session $session): ModelCollection => $this->source($table->source(), $session)->list($this->context($parent), $criteria),
             );
         } catch (ApiException $refused) {
             if (! $this->isARefusedCursorOfTheAddress($refused)) {
@@ -162,7 +163,7 @@ final class TableBlockComponent extends BlockComponent
     protected function readOptions(SelectField $select, string $sourceClass): void
     {
         try {
-            $this->ask(fn (?Session $session) => $this->make(SourceOptions::class)->read($select, $this->source($sourceClass, $session), $this->panelClass, $this->request()));
+            $this->ask(fn (?Session $session) => $this->make(SourceOptions::class)->read($select, $this->source($sourceClass, $session), $this->context(), $this->panelClass, $this->request()));
         } catch (BlockStopped) {
             // Nothing to read for a block that runs nothing.
         }

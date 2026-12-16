@@ -8,7 +8,6 @@ use App\GitHub\GitHubLogin;
 use App\GitHub\GitHubSearchApiContract;
 use DateTimeZone;
 use Trama\Data\Api\ApiConfig;
-use Trama\Data\Api\Apis;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\DataContext;
@@ -25,21 +24,6 @@ use Trama\Data\SortDirection;
  */
 final class CommitSource extends ApiSource
 {
-    /**
-     * The session of whoever is signed in, kept as the source is built: the filters of a list are written before the
-     * call, and only path() is handed the context.
-     */
-    public function __construct(private readonly Apis $apisOfTheRequest)
-    {
-        parent::__construct($apisOfTheRequest);
-    }
-
-    /** The login of whoever is signed in, which the session keeps as the username. */
-    private function login(): string
-    {
-        return GitHubLogin::of($this->apisOfTheRequest->session, self::class);
-    }
-
     protected function apiContract(): string
     {
         return GitHubSearchApiContract::class;
@@ -60,10 +44,11 @@ final class CommitSource extends ApiSource
     }
 
     /** The filters of the table, as qualifiers of the search: the author is whoever is signed in. */
-    public function list(Criteria $criteria): ModelCollection
+    public function list(DataContext $context, Criteria $criteria): ModelCollection
     {
-        return parent::list($criteria->withFilters([
-            'author' => $this->login(),
+        return parent::list($context, $criteria->withFilters([
+            // The login of whoever is signed in, which the session keeps as the username.
+            'author' => GitHubLogin::of($context->session, self::class),
             'repo' => $criteria->filter('repository'),
         ]));
     }

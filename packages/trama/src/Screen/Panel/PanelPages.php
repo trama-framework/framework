@@ -24,7 +24,7 @@ final readonly class PanelPages
 
     /**
      * @param  class-string<Panel>  $panelClass
-     * @return array<class-string<Page>, string> the address of each page, by its class
+     * @return array<class-string<Page>, string> the address of each page whose address has no value to be written, by its class
      */
     public function urls(string $panelClass): array
     {
@@ -37,16 +37,20 @@ final readonly class PanelPages
                 continue;
             }
 
-            $urls[$pageClass] ??= $this->url->toRoute($route, [], true);
+            // A page whose route has a name between braces has no address until its values are written: see PageAddresses.
+            if ($route->parameterNames() !== []) {
+                continue;
+            }
+
+            $urls[$pageClass] = $this->url->toRoute($route, [], true);
         }
 
         return $urls;
     }
 
     /**
-     * The first route a panel registered for a page, or null when it
-     * registered none. A page can be on several routes of a panel, each with
-     * its own middleware: whoever knows which one it is on asks routeAt().
+     * The route a panel registered for a page, or null when it registered
+     * none. A page is registered in one route of a panel.
      *
      * @param  class-string<Panel>  $panelClass
      * @param  class-string<Page>  $pageClass

@@ -10,7 +10,6 @@ use Trama\Tests\Fixtures\Pages\CustomerListPage;
 use Trama\Tests\Fixtures\Pages\DeskPanel;
 use Trama\Tests\Fixtures\Pages\GroupListPage;
 use Trama\Tests\Fixtures\Pages\OfficePanel;
-use Trama\Tests\Fixtures\Pages\RecordResource;
 use Trama\Tests\Fixtures\Pages\ShopPanel;
 use Trama\Tests\Fixtures\Pages\WrongPanel;
 
@@ -164,21 +163,6 @@ it('keeps the gallery out of the menu, in debug mode too', function (): void {
 
     // The gallery is still at its address: the debug panel leads to it.
     $this->get('/shop/_trama/gallery/text-field')->assertOk();
-});
-
-it('refuses a page of the panel that asks for a record', function (string $path): void {
-    expect(refusal(new WrongPanel(pages: fn (RouteFactory $route): array => [$route->page($path, GroupListPage::class)])))
-        ->toContain("The route [{$path}] in pages()", 'Only a resource loads a record');
-})->with(['/groups/{id}', '/groups/{parentId}/members']);
-
-it('refuses a marker that is not one of the two', function (): void {
-    expect(refusal(new WrongPanel(pages: fn (RouteFactory $route): array => [$route->page('/groups/{group}', GroupListPage::class)])))
-        ->toContain('The only markers of a route are {id} and {parentId}');
-});
-
-it('refuses, for now, a page of a resource that asks for a record', function (): void {
-    expect(refusal(new WrongPanel(resources: [RecordResource::class])))
-        ->toContain('[/customers/{id}]', 'cannot be opened yet');
 });
 
 it('refuses a menu item that leads to a page the panel did not register', function (): void {

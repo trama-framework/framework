@@ -175,6 +175,15 @@ final class TableBlockComponent extends BlockComponent
         return $this->block()->parent === null ? null : $this->recordOf($this->block()->parent);
     }
 
+    protected function panelShown(): string
+    {
+        if (! is_subclass_of($this->panelClass, Panel::class)) {
+            throw new LogicException('A block was started without the panel it belongs to.');
+        }
+
+        return $this->panelClass;
+    }
+
     protected function titleShown(): ?TitleViewData
     {
         return $this->block()->title?->viewData();

@@ -105,8 +105,8 @@ abstract class BlockComponent extends Component
 
     /**
      * The route the block was drawn on, as the router writes it
-     * ("shop/customers"). A page can be on several routes of a panel, each
-     * with its own middleware, and the block is guarded by the one of its own.
+     * ("shop/customers"). The block is guarded by the middleware of that
+     * route, the one its page is registered in.
      */
     #[Locked]
     public string $pageRoute = '';
@@ -642,7 +642,7 @@ abstract class BlockComponent extends Component
         // What each one answered is worked out only when a plugin of the panel is there to read it.
         $this->hasItsOwnRecord = $this->hasItsOwnRecord || $this->recording === null;
 
-        $passage = $this->guard->pass($this->request, $this->panelClass, $this->pageClass, $this->pageRoute, $this->recording(), $this->panel()->plugins() !== []);
+        $passage = $this->guard->pass($this->request, $this->panelClass, $this->pageClass, $this->pageRoute, $this->recording(), $this->panel()->plugins() !== [], $this->routeValues);
 
         $this->session = $passage->session;
         $this->steps = $passage->middleware;

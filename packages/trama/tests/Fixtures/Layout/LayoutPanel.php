@@ -43,7 +43,7 @@ final class LayoutPanel extends Panel
             $route->page('/three', ThreeBlocksPage::class),
             $route->page('/any', ConfiguredLayoutPage::class),
             // The same page on a route of its own, with a middleware that refuses whoever may not delete.
-            $route->page('/guarded', ConfiguredLayoutPage::class)->middleware([OnlyWhoMayDelete::class]),
+            $route->page('/guarded', GuardedLayoutPage::class)->middleware([OnlyWhoMayDelete::class]),
         ];
     }
 }

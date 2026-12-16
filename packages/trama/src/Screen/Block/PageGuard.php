@@ -51,16 +51,17 @@ final readonly class PageGuard
      * @param  class-string<Panel>  $panelClass
      * @param  class-string<Page>  $pageClass
      * @param  Recording  $recording  the record of this update of the block, and of nothing else
-     * @param  string  $pageRoute  the route the block was drawn on, as the router writes it: a page can be on several, each with its own middleware
+     * @param  string  $pageRoute  the route the block was drawn on, as the router writes it
      * @param  bool  $traced  whether somebody reads what each middleware answered: a plugin of the panel. Only then is a marker put in front of each one
+     * @param  array<string, string>  $routeValues  the values of the address the page was opened at, by their names: the middleware runs for that address
      */
-    public function pass(Request $request, string $panelClass, string $pageClass, string $pageRoute, Recording $recording, bool $traced): Passage
+    public function pass(Request $request, string $panelClass, string $pageClass, string $pageRoute, Recording $recording, bool $traced, array $routeValues = []): Passage
     {
         $route = $this->pages->routeAt($panelClass, $pageClass, $pageRoute)
             ?? throw new LogicException("A block was started for the page [{$pageClass}] at [{$pageRoute}], and the panel [{$panelClass}] registered no such route for that page.");
 
         $page = Request::create(
-            $this->url->toRoute($route, [], true),
+            $this->url->toRoute($route, $routeValues, true),
             'GET',
             cookies: $request->cookies->all(),
             // The body of the update is not the body of a request to the page.

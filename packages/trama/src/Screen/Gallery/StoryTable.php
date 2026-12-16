@@ -8,6 +8,9 @@ use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\FieldFactory;
+use Trama\Screen\NextStep\DoNothing;
+use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInPage;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyState;
@@ -68,6 +71,12 @@ final class StoryTable extends Table
         }
 
         return $config;
+    }
+
+    /** @param  DataContext<Model>  $context */
+    public function onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage|DoNothing
+    {
+        return $this->case->onRowClick === null ? parent::onRowClick($context, $nextStep) : ($this->case->onRowClick)($context, $nextStep);
     }
 
     /** @param  DataContext<Model>  $context */

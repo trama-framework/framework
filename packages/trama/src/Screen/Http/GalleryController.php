@@ -84,6 +84,7 @@ final readonly class GalleryController
                 shell: $this->shell->data($panel, $this->instantiator->make($story)->title().' · Gallery', CurrentSession::from($request)),
                 sections: $sections,
                 story: $slug,
+                panelClass: $panelClass,
                 footer: $this->footers->ofPage($request, $panel),
             ),
         ]);

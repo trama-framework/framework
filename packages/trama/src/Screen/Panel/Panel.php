@@ -81,7 +81,9 @@ abstract class Panel
 
     /**
      * The pages that belong to no resource, such as a dashboard or a report.
-     * A route here cannot have {id} or {parentId}: only a resource loads a record.
+     * A route may have names between braces, as "/repositories/{owner}/{name}":
+     * the page reads each with $context->route(). A page is registered in
+     * one route of the panel.
      *
      * @return list<PageRoute>
      */

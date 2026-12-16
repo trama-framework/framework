@@ -622,11 +622,11 @@ describe('the welcome page', function (): void {
 });
 
 /*
- * A page can be on several routes of a panel, each with its own middleware.
- * A block is guarded by the route it was drawn on, and by nothing of another
- * route of the same page.
+ * The same block can be on several routes of a panel, each with a page of
+ * its own and its own middleware. A block is guarded by the route it was
+ * drawn on, and by nothing of another route.
  */
-describe('one page on several routes', function (): void {
+describe('the same block on several routes', function (): void {
     beforeEach(function (): void {
         Route::middleware('web')->group(TwinPanel::routes());
     });
@@ -638,8 +638,7 @@ describe('one page on several routes', function (): void {
         $kept = blocksOf('/twin/kept')[0];
 
         expect(json_decode($free, true)['data']['pageRoute'])->toBe('twin/free')
-            ->and(json_decode($kept, true)['data']['pageRoute'])->toBe('twin/kept')
-            ->and(json_decode($kept, true)['data']['pageClass'])->toBe(json_decode($free, true)['data']['pageClass']);
+            ->and(json_decode($kept, true)['data']['pageRoute'])->toBe('twin/kept');
 
         // Nobody is signed in any more. The open route still lets its block through, the other one does not.
         test()->withCredentials()->withCookie(session()->getName(), session()->getId())->post('/twin/logout')->assertRedirect();

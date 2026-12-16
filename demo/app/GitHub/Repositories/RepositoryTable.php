@@ -12,6 +12,8 @@ use Trama\Data\DataContext;
 use Trama\Data\SortDirection;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Icon\Icon;
+use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInPage;
 use Trama\Screen\Shape;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyState;
@@ -64,6 +66,12 @@ final class RepositoryTable extends Table
         $config->pagination->sizes([10, 25, 50, 100]);
 
         return $config;
+    }
+
+    /** A click on a row opens the page of its repository, whose address has its owner and its name. */
+    public function onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage
+    {
+        return $nextStep->openInPage(RepositoryPage::class, owner: $context->model->owner, name: $context->model->name);
     }
 
     public function emptyState(EmptyStateFactory $emptyState, DataContext $context): EmptyState

@@ -187,6 +187,72 @@ it('fits a narrow screen: the two lists, with their filters stacked', function (
     $page->assertNoJavaScriptErrors();
 })->with(['/github/repositories', '/github/issues']);
 
+it('opens the page of a repository when a row of the list is clicked anywhere, and shows its display loaded', function (string $scheme, int $width, int $cell): void {
+    $page = openOnGitHub('/github/repositories', $width, $scheme);
+
+    // The page was opened wide and then made narrow: the sidebar closes, and what dims the page behind it goes with it.
+    untilOnGitHub($page, '(() => { const overlay = document.querySelector(".fi-sidebar-close-overlay"); return overlay === null || overlay.getClientRects().length === 0 })()', 'the sidebar of a narrow screen closed');
+
+    // Each cell of the row is under a link to the page of its repository, from side to side and from top to bottom:
+    // what is under the pointer in the middle and in the corners of each cell is that link.
+    $under = $page->script('[...document.querySelectorAll(".fi-ta-table tbody tr:first-child td")].map((cell) => { cell.scrollIntoView({ block: "center", inline: "center" }); const box = cell.getBoundingClientRect(); return [[box.left + box.width / 2, box.top + box.height / 2], [box.left + 2, box.top + 2], [box.right - 2, box.bottom - 2]].map(([x, y]) => { const found = document.elementFromPoint(x, y); return found === null ? "nothing" : found.tagName + " " + found.getAttribute("href") }).join(", ") })');
+
+    expect($under)->toBe(array_fill(0, 6, 'A /github/repositories/acme/loom, A /github/repositories/acme/loom, A /github/repositories/acme/loom'));
+
+    // The row under the pointer says it answers: the pointer of a link.
+    expect($page->script('getComputedStyle(document.querySelector(".fi-ta-table tbody tr:first-child .trama-ta-row-link")).cursor'))->toBe('pointer');
+
+    $page->click(".fi-ta-table tbody tr:first-child td:nth-child({$cell})");
+
+    untilOnGitHub($page, 'window.location.pathname === "/github/repositories/acme/loom" && document.querySelector(".fi-header-heading")?.innerText.trim() === "acme/loom"', 'the page of the repository opened');
+    untilEveryPartLoaded($page);
+    untilOnGitHub($page, 'document.body.innerText.includes("The loom of Acme.")', 'the display of the repository loaded');
+
+    $page->assertSee('The loom of Acme.')
+        ->assertSee('Description')
+        ->assertSee('PHP')
+        ->assertSee('Public')
+        ->assertSee('Stars')
+        ->assertSee('14')
+        ->assertSee('Last push')
+        ->assertNoJavaScriptErrors();
+
+    // And it fits the screen it was opened on.
+    expect($page->script('document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
+})->with([
+    'in light, a click on the name' => ['light', 1280, 1],
+    'in dark, a click on the language' => ['dark', 1280, 4],
+    'on a phone, a click on the name' => ['light', 390, 1],
+    'on a phone in dark, a click on the owner' => ['dark', 390, 2],
+]);
+
+it('gives a row that opens a page one link for the keyboard and a screen reader, named by its first cell, and Enter on it opens the page', function (): void {
+    $page = openOnGitHub('/github/repositories');
+
+    $row = '.fi-ta-table tbody tr:first-child';
+
+    // A real link, with its address written when the table was drawn, and nothing of a script on it: a new tab opens it as any link.
+    expect($page->script('(() => { const links = [...document.querySelectorAll("'.$row.' a.trama-ta-row-link")]; return [links.length, links.filter((link) => link.tabIndex >= 0).length, links.filter((link) => link.getAttribute("aria-hidden") === "true").length, links.every((link) => link instanceof HTMLAnchorElement && link.getAttribute("href") === "/github/repositories/acme/loom" && link.target === "" && link.getAttributeNames().every((name) => ! name.startsWith("wire:") && ! name.startsWith("x-") && ! name.startsWith("@")))] })()'))
+        ->toBe([6, 1, 5, true])
+        // A screen reader reads the one link of the row with the name of what its first cell holds.
+        ->and($page->script('(() => { const link = document.querySelector("'.$row.' a.trama-ta-row-link:not([aria-hidden])"); return document.getElementById(link.getAttribute("aria-labelledby")).innerText.trim() })()'))->toBe('acme/loom');
+
+    // What a cell holds that can be pressed stands above the link of its row, and still answers the pointer.
+    expect($page->script('(() => { const cell = document.querySelector("'.$row.' td:nth-child(3) .fi-ta-col"); const button = document.createElement("button"); button.type = "button"; button.textContent = "Press"; cell.append(button); const box = button.getBoundingClientRect(); const found = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === button; button.remove(); return found })()'))->toBeTrue();
+
+    // The keyboard reaches the link, which shows it, and Enter opens the page.
+    $link = $row.' a.trama-ta-row-link:not([aria-hidden])';
+    $page->script('document.querySelector("'.$link.'").focus({ focusVisible: true })');
+
+    expect($page->script('document.activeElement === document.querySelector("'.$link.'")'))->toBeTrue();
+
+    $page->keys($link, 'Enter');
+
+    untilOnGitHub($page, 'window.location.pathname === "/github/repositories/acme/loom"', 'Enter on the link of the row opened the page');
+
+    $page->assertSeeIn('.fi-header-heading', 'acme/loom')->assertNoJavaScriptErrors();
+});
+
 /** Keeps a picture of the page for whoever reviews the step, when the folder for them is there. Nothing otherwise. */
 function keepPicture(mixed $page, string $name): void
 {
@@ -226,6 +292,8 @@ it('shows the dashboard on a wide screen: the account at the left as tall as the
 
     untilEveryPartLoaded($page);
     untilOnGitHub($page, 'document.body.innerText.includes("Ana of Acme") && document.body.innerText.includes("Public repositories")', 'the account loaded');
+    // The picture of the account has no file here, and the browser takes its time to say so: until then it is drawn waiting, with no initials.
+    untilOnGitHub($page, 'document.querySelector(".trama-avatar .trama-loading") === null', 'the picture of the account stopped waiting for its file');
 
     // The rows of the page: the account and the stack at its right, two to three; the repositories and the
     // organisations, three to two; the commits and the pull requests, half and half.

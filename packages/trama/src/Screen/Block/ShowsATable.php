@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
+use Closure;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Trama\Data\Api\ApiConfigs;
@@ -16,6 +17,10 @@ use Trama\Data\Pagination;
 use Trama\Data\SortDirection;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\TextField;
+use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInPage;
+use Trama\Screen\NextStep\PageAddresses;
+use Trama\Screen\Panel\Panel;
 use Trama\Screen\Part\TitleViewData;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnException;
@@ -145,6 +150,16 @@ trait ShowsATable
      * @param  array<string, mixed>  $query
      */
     abstract protected function writeTheAddress(array $query): void;
+
+    /**
+     * The panel the table is shown in: a row that opens a page finds the
+     * address of that page among the routes of this panel. Null for a table
+     * shown outside any panel, as a story of the gallery drawn by itself:
+     * there is no address to find, and its rows open nothing.
+     *
+     * @return ?class-string<Panel>
+     */
+    abstract protected function panelShown(): ?string;
 
     /**
      * The context of whoever shows the table, which its source is asked with.
@@ -418,11 +433,39 @@ trait ShowsATable
                 filters: $this->tableFilters()->viewData($this->declaredFilters(), $this->filters, $this->addressPrefix, 'applyFilters', [], $clear, $config->filters->appliesOnChange(), $config->filters->hasLabelsInside()),
                 verticalAlignment: $this->alignmentShown(),
                 title: $this->titleShown(),
+                rowAddress: $this->whereARowLeads($table),
             );
         } catch (ColumnException $refused) {
             // The column does not know its table: the table says its own name as it passes the refusal on.
             throw $refused->ofTheTable($table::class);
         }
+    }
+
+    /**
+     * What answers where a click on a row leads: the table is asked for each
+     * row, with the row as the record of its context, and a step that opens
+     * a page becomes the address of that page, written in the row when it is
+     * drawn. A row whose step does nothing has no address.
+     *
+     * @return Closure(array<string, mixed>|Model): ?string
+     */
+    private function whereARowLeads(Table $table): Closure
+    {
+        $context = $this->context($this->recordTheRowsAreOf());
+        $nextStep = new NextStepFactory;
+        // One for this drawing: the route of a page is looked for once, however many rows open it.
+        $addresses = $this->make(PageAddresses::class);
+        $panelClass = $this->panelShown();
+
+        return static function (array|Model $row) use ($table, $context, $nextStep, $addresses, $panelClass): ?string {
+            if (! $row instanceof Model || $panelClass === null) {
+                return null;
+            }
+
+            $step = $table->onRowClick(new DataContext($context->session, $row, $context->parentModel, $context->routeValues), $nextStep);
+
+            return $step instanceof OpenInPage ? $addresses->of($panelClass, $step, 'onRowClick() of ['.$table::class.']') : null;
+        };
     }
 
     /**

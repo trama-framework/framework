@@ -6,10 +6,15 @@ namespace Trama\Screen\Gallery;
 
 use Closure;
 use Trama\Data\Api\ApiException;
+use Trama\Data\DataContext;
+use Trama\Data\Model;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\TextField;
+use Trama\Screen\NextStep\DoNothing;
+use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInPage;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\EmptyState;
@@ -37,6 +42,7 @@ final readonly class StoryCase
      * @param  list<int>  $sizes  for a table cut in pages: the sizes of a page the person may choose, or none
      * @param  bool  $labelsInside  for a table with filters: whether their labels stand inside the boxes
      * @param  bool  $waiting  for a display: whether its pictures are kept waiting for their file, to show their skeleton
+     * @param  ?Closure(DataContext<Model>, NextStepFactory): (OpenInPage|DoNothing)  $onRowClick  for a table: where a click on a row leads, or null for a table that does not say
      */
     private function __construct(
         public string $name,
@@ -53,6 +59,7 @@ final readonly class StoryCase
         public array $sizes = [],
         public bool $labelsInside = false,
         public bool $waiting = false,
+        public ?Closure $onRowClick = null,
     ) {}
 
     /**
@@ -101,6 +108,19 @@ final readonly class StoryCase
     public static function filteredTable(string $name, Closure $filters, Closure $columns, array $rows, array $filterValues = [], bool $labelsInside = false, ?EmptyState $emptyState = null): self
     {
         return new self($name, StoryCaseKind::Table, $columns, $rows, $emptyState, filters: $filters, filterValues: $filterValues, labelsInside: $labelsInside);
+    }
+
+    /**
+     * A table whose rows open a page. The code shown under it is the one of
+     * where a click on a row leads, as a table writes it.
+     *
+     * @param  Closure(DataContext<Model>, NextStepFactory): (OpenInPage|DoNothing)  $onRowClick
+     * @param  Closure(): list<Column<object>>  $columns
+     * @param  list<array<string, mixed>>  $rows
+     */
+    public static function tableThatOpens(string $name, Closure $onRowClick, Closure $columns, array $rows): self
+    {
+        return new self($name, StoryCaseKind::Table, $columns, $rows, onRowClick: $onRowClick);
     }
 
     /**

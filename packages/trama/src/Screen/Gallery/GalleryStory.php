@@ -32,6 +32,7 @@ use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\PieceRenderer;
 use Trama\Screen\Page\SectionViewData;
+use Trama\Screen\Panel\Panel;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Table\EmptyState;
 use Trama\Texts;
@@ -49,6 +50,14 @@ final class GalleryStory extends Component
     /** The story to show, as it is named in the address. */
     #[Locked]
     public string $story = '';
+
+    /**
+     * The panel the gallery is opened in, which its tables are handed.
+     *
+     * @var class-string<Panel>|''
+     */
+    #[Locked]
+    public string $panelClass = '';
 
     /** @var array<string, mixed> */
     public array $formData = [];
@@ -104,8 +113,12 @@ final class GalleryStory extends Component
         $this->sources = $sources;
     }
 
-    public function mount(string $story): void
+    /**
+     * @param  string  $panelClass  the panel the gallery is opened in, or the empty text for a story shown outside one
+     */
+    public function mount(string $story, string $panelClass = ''): void
     {
+        $this->panelClass = is_subclass_of($panelClass, Panel::class) ? $panelClass : '';
         $this->story = $story;
         $this->formData = $this->resolveStory()->values();
     }
@@ -127,7 +140,7 @@ final class GalleryStory extends Component
 
             $component = match ($case->kind) {
                 StoryCaseKind::Field => $this->drawField(self::built($case->build, Field::class)),
-                StoryCaseKind::Table => $this->blocks([new BlockViewData(GalleryTable::NAME, ['story' => $this->story, 'case' => $position], "case-{$position}")]),
+                StoryCaseKind::Table => $this->blocks([new BlockViewData(GalleryTable::NAME, ['panelClass' => $this->panelClass, 'story' => $this->story, 'case' => $position], "case-{$position}")]),
                 StoryCaseKind::Layout => $this->drawLayout(self::built($case->build, Block::class), $position),
                 StoryCaseKind::EmptyBlock => $this->states->empty(self::built($case->build, EmptyState::class)),
                 // The code of a request, as a block shows it: always the same here, so the picture of the story stays the same.
@@ -141,7 +154,7 @@ final class GalleryStory extends Component
             $cases[] = new StoryCaseViewData(
                 name: $case->name,
                 component: $component,
-                code: $this->highlighter->highlight($this->code->of($case->filters ?? $case->build)),
+                code: $this->highlighter->highlight($this->code->of($case->onRowClick ?? $case->filters ?? $case->build)),
                 waiting: $case->waiting,
             );
         }
@@ -233,7 +246,7 @@ final class GalleryStory extends Component
 
         return $this->layout->organiser($block, $inside) ?? match (true) {
             $block instanceof Piece, $block instanceof PieceBlock => $this->pieces->render($block),
-            $block instanceof TableBlock => new BlockViewData(GalleryTable::NAME, ['story' => $this->story, 'case' => $position, 'leaf' => $at], "case-{$position}-{$at}"),
+            $block instanceof TableBlock => new BlockViewData(GalleryTable::NAME, ['panelClass' => $this->panelClass, 'story' => $this->story, 'case' => $position, 'leaf' => $at], "case-{$position}-{$at}"),
             // A display of a reference shows its record, read once for every display of it in the case.
             $block instanceof DisplayBlock => new HtmlString($this->displays->block($block, $block->reference === null ? null : $this->sources->record($block->reference, $this->request), self::class)->render()),
             default => throw new LogicException('A layout of the gallery holds tables, displays, grids, stacks and sections.'),

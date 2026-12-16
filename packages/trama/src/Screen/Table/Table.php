@@ -9,6 +9,9 @@ use Trama\Data\Model;
 use Trama\Data\Source;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\FieldFactory;
+use Trama\Screen\NextStep\DoNothing;
+use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInPage;
 use Trama\Texts;
 
 /**
@@ -56,6 +59,21 @@ abstract class Table
     public function config(TableConfig $config): TableConfig
     {
         return $config;
+    }
+
+    /**
+     * Where a click on a row leads. The row is $context->model. Answering
+     * $nextStep->openInPage() makes each row a link to that page, with the
+     * values of its address written by name:
+     * $nextStep->openInPage(CustomerPage::class, id: $context->model->id).
+     * It is asked once for each row drawn. Without this method, a click on
+     * a row does nothing.
+     *
+     * @param  DataContext<Model>  $context
+     */
+    public function onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage|DoNothing
+    {
+        return $nextStep->doNothing();
     }
 
     /**

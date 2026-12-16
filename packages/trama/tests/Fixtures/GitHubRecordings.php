@@ -69,6 +69,7 @@ final class GitHubRecordings
             $path === '/user/orgs' => 'user-orgs',
             $path === '/orgs/acme/repos' => 'orgs-acme-repos',
             $path === '/repos/acme/loom/issues' => 'repo-issues-loom',
+            $path === '/repos/acme/loom' => 'repos-acme-loom',
             // A search is answered by what it asks, its q, and not only by its path.
             $path === '/search/commits' => match (true) {
                 str_contains((string) ($query['q'] ?? ''), 'author-date:>') => 'search-commits-week',

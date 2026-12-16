@@ -6,13 +6,18 @@ namespace Trama\Screen\Gallery\Stories;
 
 use DateTimeImmutable;
 use Illuminate\Support\Str;
+use Trama\Data\DataContext;
+use Trama\Data\Model;
 use Trama\Data\Ref;
 use Trama\Screen\Color;
+use Trama\Screen\Gallery\GalleryCityPage;
 use Trama\Screen\Gallery\GalleryRow;
 use Trama\Screen\Gallery\Story;
 use Trama\Screen\Gallery\StoryCase;
 use Trama\Screen\HorizontalAlignment;
 use Trama\Screen\Icon\Icon;
+use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInPage;
 use Trama\Screen\Part\LabelStyle;
 use Trama\Screen\Part\TitleStyle;
 use Trama\Screen\Table\ColumnFactory;
@@ -169,7 +174,32 @@ final class TableStory extends Story
                     ['id' => 3, 'number' => null, 'total' => null, 'paid' => null, 'dueDate' => null, 'createdAt' => null, 'customer' => null],
                 ],
             ),
+            StoryCase::tableThatOpens(
+                'Rows that open a page: each row is a link, and a click anywhere on it opens the page of its city, with the value of its address written by name',
+                $this->onRowClick(...),
+                fn () => [
+                    $this->column->text('name')->label('City'),
+                    $this->column->text('country'),
+                    $this->column->number('looms'),
+                ],
+                rows: [
+                    ['id' => 'lisbon', 'name' => 'Lisbon', 'country' => 'Portugal', 'looms' => 12],
+                    ['id' => 'manchester', 'name' => 'Manchester', 'country' => 'United Kingdom', 'looms' => 31],
+                    ['id' => 'turin', 'name' => 'Turin', 'country' => 'Italy', 'looms' => 8],
+                ],
+            ),
         ];
+    }
+
+    /**
+     * Where a click on a row leads, as a table writes it: the page of the
+     * city of the row, whose route is "/cities/{city}".
+     *
+     * @param  DataContext<Model>  $context
+     */
+    public function onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage
+    {
+        return $nextStep->openInPage(GalleryCityPage::class, city: $context->model->id ?? '');
     }
 
     /**

@@ -81,6 +81,26 @@ function signedInOnGitHub(): Session
 }
 
 /**
+ * The paths GitHub was asked under /repos, in order.
+ *
+ * @return list<string>
+ */
+function pathsAskedOfGitHubForARepository(): array
+{
+    $paths = [];
+
+    foreach (Http::recorded() as [$request]) {
+        $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+        if (str_starts_with($path, '/repos/')) {
+            $paths[] = $path;
+        }
+    }
+
+    return $paths;
+}
+
+/**
  * The query of each call GitHub received at a path, in order.
  *
  * @return list<array<string, mixed>>
@@ -332,6 +352,47 @@ it('opens the repositories at their address, with the menu, the sorts, the filte
 
     expect($private)->toContain('acme-ana/notes', 'acme/warp')->not->toContain('acme/loom', 'goToCursor')
         ->and(askedOfGitHub('/user/repos')[2])->toBe(['visibility' => 'private', 'sort' => 'pushed', 'direction' => 'desc', 'per_page' => '10']);
+});
+
+it('makes each row of the repositories, and of the ones of the dashboard, a link to the page of its repository', function (): void {
+    recordings()->answer();
+    signedInOnGitHub();
+
+    expect(seen('/github/repositories'))
+        ->toContain('<a class="trama-ta-row-link" href="/github/repositories/acme/loom" aria-labelledby="trama-row-0"></a>')
+        ->toContain('<a class="trama-ta-row-link" href="/github/repositories/acme-ana/notes" aria-labelledby="trama-row-1"></a>')
+        ->and(seen('/github'))->toContain('<a class="trama-ta-row-link" href="/github/repositories/acme/loom" aria-labelledby="trama-row-0"></a>');
+});
+
+it('opens the page of a repository at the address of its owner and its name, its title read from the address and its display from GitHub, asked once', function (): void {
+    recordings()->answer();
+    signedInOnGitHub();
+
+    // The page draws at once: its title is its address, and GitHub was not asked for the repository yet.
+    $this->get('/github/repositories/acme/loom')
+        ->assertOk()
+        ->assertSee('<title>acme/loom - GitHub</title>', escape: false)
+        ->assertSee('<h1 class="fi-header-heading">acme/loom</h1>', escape: false)
+        ->assertSee('Last push');
+
+    expect(askedOfGitHub('/repos/acme/loom'))->toBe([]);
+
+    // Its display, once seen: what the list already brings of a repository.
+    $html = seen('/github/repositories/acme/loom');
+
+    expect($html)->toContain('Name', 'loom', 'Description', 'The loom of Acme.', 'Language', 'PHP', 'Visibility', 'Public', 'Stars', '14', 'Last push', 'Dec 1, 2026, 10:22')
+        ->and(askedOfGitHub('/repos/acme/loom'))->toBe([[]]);
+});
+
+it('finds one repository by its owner and its name, with GET /repos/{owner}/{name}', function (): void {
+    recordings()->answer();
+
+    $repository = app(Sources::class)->of(RepositorySource::class, signedInOnGitHub(), aRecording())->find(new DataContext(null), 'acme/loom', new Criteria);
+
+    expect($repository)->toBeInstanceOf(Repository::class)
+        ->and([$repository->id, $repository->fullName, $repository->name, $repository->description, $repository->stars, $repository->visibility])
+        ->toBe(['4101', 'acme/loom', 'loom', 'The loom of Acme.', 14, 'public'])
+        ->and(pathsAskedOfGitHubForARepository())->toBe(['/repos/acme/loom']);
 });
 
 it('opens the issues on the open ones, with the pull requests said to be so, and asks for all of them once cleared', function (): void {

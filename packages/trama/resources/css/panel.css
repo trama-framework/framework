@@ -2344,6 +2344,42 @@
     .fi-ta-cell > .fi-ta-col {
         text-align: inherit;
     }
+
+    /*
+     * A row that opens a page. Each of its cells holds a link laid over the
+     * whole cell, so the row answers the pointer from side to side and
+     * from top to bottom, whatever the height of its cells. The cell is
+     * what the link is placed in, not the row: a row of a table is not a
+     * place to position in for every browser. What a cell holds that can be
+     * pressed stands above the link of its row, and still answers.
+     */
+    .trama-ta-row-opens > .fi-ta-cell {
+        position: relative;
+    }
+
+    .trama-ta-row-link {
+        position: absolute;
+        inset: 0;
+    }
+
+    .trama-ta-row-link:focus-visible {
+        outline: 2px solid var(--primary-600);
+        outline-offset: -2px;
+    }
+
+    /* The row reached by the keyboard looks as the one under the pointer. */
+    .trama-ta-row-opens:has(.trama-ta-row-link:focus-visible) {
+        background-color: var(--gray-50);
+    }
+
+    :where(.dark) .trama-ta-row-opens:has(.trama-ta-row-link:focus-visible) {
+        background-color: color-mix(in oklab, white 5%, transparent);
+    }
+
+    .trama-ta-row-opens > .fi-ta-cell > .fi-ta-col :is(a, button, input, select, textarea, summary, [tabindex]) {
+        position: relative;
+        z-index: 1;
+    }
 }
 
 /*

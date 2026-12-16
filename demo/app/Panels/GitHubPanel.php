@@ -8,6 +8,7 @@ use App\GitHub\Dashboard\DashboardPage;
 use App\GitHub\GitHubAuthenticator;
 use App\GitHub\Issues\IssueListPage;
 use App\GitHub\Repositories\RepositoryListPage;
+use App\GitHub\Repositories\RepositoryPage;
 use Trama\Screen\Auth\RequireSession;
 use Trama\Screen\Debug\DebugPlugin;
 use Trama\Screen\Icon\Icon;
@@ -57,6 +58,7 @@ final class GitHubPanel extends Panel
         return [
             $route->page('/', DashboardPage::class),
             $route->page('/repositories', RepositoryListPage::class),
+            $route->page('/repositories/{owner}/{name}', RepositoryPage::class),
             $route->page('/issues', IssueListPage::class),
         ];
     }

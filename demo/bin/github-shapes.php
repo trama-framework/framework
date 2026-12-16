@@ -174,6 +174,15 @@ foreach ($lists as $name => [$path, $query]) {
     $compared += $was ? 1 : 0;
 }
 
+// One repository, the first the account sees: what the page of a repository reads.
+if ($repository !== null) {
+    [$status, , $body] = $ask("/repos/{$repository}", [], $token);
+    $faults = $status === 200 && is_array($body)
+        ? [...$faults, ...array_map(static fn (string $fault): string => "repos-acme-loom: {$fault}", $differences($recording('repos-acme-loom')['body'], $body, 'record'))]
+        : [...$faults, "repos-acme-loom: GET /repos/{$repository} answered {$status}"];
+    $compared++;
+}
+
 // The searches of the dashboard: their records are in "items". What the account finds may be nothing: then it is not compared.
 [$status, , $me] = $ask('/user', [], $token);
 $login = $status === 200 && is_array($me) && isset($me['login']) && is_string($me['login']) ? $me['login'] : null;

@@ -6,6 +6,7 @@ use App\Panels\GitHubPanel;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Trama\Data\Model;
 use Trama\Data\Pagination;
 use Trama\Data\Session;
 use Trama\Data\SortDirection;
@@ -55,7 +56,10 @@ function measure(Closure $draw): array
     return ['milliseconds' => round($times[intdiv(RUNS, 2)], 3), 'bytes' => strlen($html)];
 }
 
-function benchTable(int $rows): string
+/**
+ * @param  bool  $opens  whether each row opens a page: then each is a link, with its address
+ */
+function benchTable(int $rows, bool $opens = false): string
 {
     $column = new ColumnFactory;
     $records = [];
@@ -84,6 +88,8 @@ function benchTable(int $rows): string
         sortDirection: SortDirection::Ascending,
         sortMethod: 'sortBy',
         emptyState: new EmptyStateViewData(title: 'No customers yet', description: 'They will show up here.'),
+        // The address is written here, as text: what is measured is what the links of the rows add to the drawing.
+        rowAddress: $opens ? static fn (array|Model $row): string => '/shop/customers/'.(is_array($row) && is_int($row['id']) ? $row['id'] : 0) : null,
     )->render();
 }
 
@@ -246,6 +252,8 @@ it('draws within its budget', function (): void {
     /** @var array<string, array{draw: Closure, milliseconds: float, bytes: int}> $cases what is drawn, and the most it may take and weigh */
     $cases = [
         'Table, 50 rows and 5 columns' => ['draw' => fn (): string => benchTable(50), 'milliseconds' => 2.0, 'bytes' => 50_000],
+        // The same table when each row opens a page: a link over each cell, with its address.
+        'Table, 50 rows and 5 columns, each row a link to a page' => ['draw' => fn (): string => benchTable(50, opens: true), 'milliseconds' => 2.5, 'bytes' => 66_000],
         'Table, 100 rows and 5 columns' => ['draw' => fn (): string => benchTable(100), 'milliseconds' => 4.0, 'bytes' => 95_000],
         'Table, 25 rows and 3 columns, with its numbered pages' => ['draw' => fn (): string => benchTableInPages(25), 'milliseconds' => 2.0, 'bytes' => 22_000],
         'One text field' => ['draw' => fn (): string => benchTextFields(1), 'milliseconds' => 0.2, 'bytes' => 1_000],
@@ -292,6 +300,7 @@ it('draws within its budget', function (): void {
         'The debug plugin on an update, in debug mode' => ['with' => 'That update, in debug mode, the debug plugin named', 'without' => 'That update, in debug mode, no plugin', 'milliseconds' => 1.0],
         'The debug plugin named on a page, outside debug mode' => ['with' => 'That page, the debug plugin named, outside debug mode', 'without' => 'Request to a page with one table block, 25 rows and 3 columns', 'milliseconds' => 0.5],
         'The support code of the demo on a page' => ['with' => 'That page, with the support code of the demo', 'without' => 'Request to a page with one table block, 25 rows and 3 columns', 'milliseconds' => 0.5],
+        'The links of 50 rows of 5 columns, next to the same table without them' => ['with' => 'Table, 50 rows and 5 columns, each row a link to a page', 'without' => 'Table, 50 rows and 5 columns', 'milliseconds' => 0.5],
         'A page change, next to the same block only drawn again' => ['with' => 'A page change of that table block, one request', 'without' => 'Update of that table block, one request', 'milliseconds' => 0.5],
         'The debug plugin named on an update, outside debug mode' => ['with' => 'That update, the debug plugin named, outside debug mode', 'without' => 'Update of that table block, one request', 'milliseconds' => 0.5],
     ];
@@ -326,7 +335,7 @@ it('draws within its budget', function (): void {
         }
     }
 
-    $lines = [...$lines, '', 'What is added to the same thing without it: the debug plugin, and a page change next to a block that is only drawn again. Past its budget, the build fails.', '', '| What is added | Time | Budget |', '|---|---|---|'];
+    $lines = [...$lines, '', 'What is added to the same thing without it: the debug plugin, the links of the rows of a table, and a page change next to a block that is only drawn again. Past its budget, the build fails.', '', '| What is added | Time | Budget |', '|---|---|---|'];
 
     foreach ($differences as $name => $difference) {
         $added = $took[$difference['with']] - $took[$difference['without']];

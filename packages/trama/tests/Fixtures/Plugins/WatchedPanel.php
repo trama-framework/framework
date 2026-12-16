@@ -56,7 +56,7 @@ final class WatchedPanel extends Panel
             $route->page('/moved', EmptyPage::class)->middleware([SendsToTheOpenPage::class, Mark::class.':after']),
             // Written after the limit, run before it: what answered cannot be told.
             $route->page('/crowded', PickyPage::class)->middleware(['throttle:60,1', SendsAwayFirst::class]),
-            $route->page('/handed', EmptyPage::class)->middleware([SendsWithAToken::class]),
+            $route->page('/handed', HandedPage::class)->middleware([SendsWithAToken::class]),
             $route->page('/away', GroupListPage::class)->middleware([SendsToTheOpenPage::class, Mark::class.':after']),
         ];
     }

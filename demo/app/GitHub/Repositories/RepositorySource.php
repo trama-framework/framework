@@ -9,13 +9,15 @@ use Trama\Data\Api\ApiConfig;
 use Trama\Data\ApiSource;
 use Trama\Data\Criteria;
 use Trama\Data\DataContext;
+use Trama\Data\Model;
 use Trama\Data\ModelCollection;
 use Trama\Data\Payload;
 
 /**
  * The repositories of whoever is signed in: their own, the ones they
  * collaborate on, and the ones of their organisations. With an owner chosen,
- * the repositories of that owner only.
+ * the repositories of that owner only. And one repository, by its owner and
+ * its name.
  *
  * GitHub has no list of the repositories of any owner: the person's own are
  * GET /user/repos with "affiliation=owner", and an organisation's are
@@ -78,6 +80,18 @@ final class RepositorySource extends ApiSource
         }
 
         return parent::list($context, $criteria->withFilters($filters));
+    }
+
+    /**
+     * One repository: GET /repos/{owner}/{name}. Its id here is the two as
+     * its page reads them from its address, "acme/loom", and not the number
+     * GitHub gives it, which no address of GitHub takes.
+     */
+    public function find(DataContext $context, string $id, Criteria $criteria): Model
+    {
+        [$owner, $name] = [...explode('/', $id, 2), ''];
+
+        return $this->modelFrom($this->api->getOne('/repos/'.rawurlencode($owner).'/'.rawurlencode($name)));
     }
 
     protected function toModel(Payload $payload): Repository

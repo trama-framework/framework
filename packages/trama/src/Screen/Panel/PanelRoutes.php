@@ -16,6 +16,7 @@ use Trama\Instantiator;
 use Trama\Screen\Auth\RedirectAuthenticator;
 use Trama\Screen\Auth\RequireSession;
 use Trama\Screen\Debug\DebugSwitch;
+use Trama\Screen\Gallery\GalleryCityPage;
 use Trama\Screen\Http\FindsTheSession;
 use Trama\Screen\Http\GalleryController;
 use Trama\Screen\Http\LoginController;
@@ -98,12 +99,6 @@ final readonly class PanelRoutes
                     ->defaults(self::PANEL, $panelClass)
                     ->name(self::named($key, 'home'));
 
-                foreach ($pages as $path => $page) {
-                    $route = $path === '' ? $home : $this->router->get((string) $path, PageController::class)->defaults(self::PANEL, $panelClass);
-
-                    $this->guard($route->defaults(self::PAGE, $page['page']), $page['middleware'], $page['places'], $watched);
-                }
-
                 if ($panel->authenticator() !== null) {
                     $this->router
                         ->get('login', [LoginController::class, 'show'])
@@ -137,6 +132,17 @@ final readonly class PanelRoutes
 
                 // Every component in its states, for whoever builds a panel. Not for production.
                 if ($this->config->get('app.debug') === true) {
+                    // The page a row of a table of the gallery opens: a page as any other, with a value in its address.
+                    $this->guard(
+                        $this->router
+                            ->get('_trama/gallery/cities/{city}', PageController::class)
+                            ->defaults(self::PANEL, $panelClass)
+                            ->defaults(self::PAGE, GalleryCityPage::class),
+                        $panel->middleware(),
+                        array_fill(0, count($panel->middleware()), 'panel'),
+                        $watched,
+                    );
+
                     // What the panel says of every page holds for the screens Trama puts in it.
                     $this->guard(
                         $this->router
@@ -161,6 +167,14 @@ final readonly class PanelRoutes
                     ->whereIn('version', ['light', 'dark'])
                     ->defaults('themeClass', $panel->theme())
                     ->name(self::named($key, 'logo'));
+
+                // The pages come after the addresses of the panel itself: a route made of names between braces,
+                // as "/{owner}/{name}", takes what no address written before it took, and never one of those.
+                foreach ($pages as $path => $page) {
+                    $route = $path === '' ? $home : $this->router->get((string) $path, PageController::class)->defaults(self::PANEL, $panelClass);
+
+                    $this->guard($route->defaults(self::PAGE, $page['page']), $page['middleware'], $page['places'], $watched);
+                }
             });
     }
 
@@ -232,10 +246,6 @@ final readonly class PanelRoutes
             $resource = $this->instantiator->make($resourceClass);
 
             foreach ($resource->routes(new RouteFactory) as $route) {
-                if ($this->markers($route) !== []) {
-                    throw new LogicException("The route [{$route->path}] of [{$resourceClass}] has a marker. A page of one record cannot be opened yet: only pages without {id} and {parentId} can be registered.");
-                }
-
                 $pages = $this->with($pages, $route, $resourceClass, $panel, [...$panel->middleware(), ...$resource->middleware(), ...$route->middleware], [
                     ...array_fill(0, count($panel->middleware()), 'panel'),
                     ...array_fill(0, count($resource->middleware()), 'resource'),
@@ -245,10 +255,6 @@ final readonly class PanelRoutes
         }
 
         foreach ($panel->pages(new RouteFactory) as $route) {
-            if ($this->markers($route) !== []) {
-                throw new LogicException("The route [{$route->path}] in pages() of [{$panelClass}] has {id} or {parentId}. Only a resource loads a record: register this page in routes() of a resource.");
-            }
-
             $pages = $this->with($pages, $route, $panelClass, $panel, [...$panel->middleware(), ...$route->middleware], [
                 ...array_fill(0, count($panel->middleware()), 'panel'),
                 ...array_fill(0, count($route->middleware), 'route'),
@@ -256,25 +262,6 @@ final readonly class PanelRoutes
         }
 
         return $pages;
-    }
-
-    /**
-     * The markers of a route. There are only two, because a page has only a
-     * record and its parent.
-     *
-     * @return list<string>
-     */
-    private function markers(PageRoute $route): array
-    {
-        preg_match_all('/\{([^}]*)\}/', $route->path, $found);
-
-        foreach ($found[1] as $marker) {
-            if (! in_array($marker, ['id', 'parentId'], true)) {
-                throw new LogicException("The route [{$route->path}] has the marker {{$marker}}. The only markers of a route are {id} and {parentId}.");
-            }
-        }
-
-        return $found[1];
     }
 
     /**
@@ -294,6 +281,13 @@ final readonly class PanelRoutes
 
         if (isset($pages[$path])) {
             throw new LogicException("The pages [{$pages[$path]['page']}] and [{$route->pageClass}] have the same address [{$route->path}]. Every page needs its own.");
+        }
+
+        // A step that opens a page finds its address by the class of the page: two routes would leave it with no way to say which.
+        foreach ($pages as $other => $page) {
+            if ($page['page'] === $route->pageClass) {
+                throw new LogicException("The page [{$route->pageClass}] is registered in two routes of the panel [".$panel::class."]: [/{$other}] and [/{$path}]. A page is registered in one route: whatever opens it finds its address by its class. Write a page class for each address.");
+            }
         }
 
         // These are addresses of the panel itself. A page there would take their place without a word.
@@ -317,12 +311,17 @@ final readonly class PanelRoutes
      */
     private function refuseAMenuThatLeadsNowhere(string $panelClass, Panel $panel, array $pages): void
     {
-        $pages = array_column($pages, 'page');
+        $paths = array_flip(array_map(static fn (array $page): string => $page['page'], $pages));
 
         foreach ($panel->menu(new MenuFactory) as $entry) {
             foreach ($entry instanceof MenuGroup ? $entry->items : [$entry] as $item) {
-                if (! in_array($item->pageClass, $pages, true)) {
+                if (! isset($paths[$item->pageClass])) {
                     throw new LogicException("The item [{$item->label}] of the menu of [{$panelClass}] leads to [{$item->pageClass}], which the panel did not register. Add its route to a resource, or to pages() of the panel.");
+                }
+
+                // An item of the menu writes no value of an address: it leads to a page whose address is whole as it is.
+                if (str_contains((string) $paths[$item->pageClass], '{')) {
+                    throw new LogicException("The item [{$item->label}] of the menu of [{$panelClass}] leads to [{$item->pageClass}], whose route [/{$paths[$item->pageClass]}] has a name between braces. The menu has no value to give it: lead the item to a page whose route has none.");
                 }
             }
         }

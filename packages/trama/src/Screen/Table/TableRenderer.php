@@ -46,6 +46,7 @@ final readonly class TableRenderer
      * @param  ?TableFiltersViewData  $filters  the row of filters above the table, or null for a table with none
      * @param  ?PageSizesViewData  $sizes  the sizes of a page the person may choose, or null when they do not choose
      * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left, as the classes of each screen, the empty text at the top
+     * @param  ?Closure(array<string, mixed>|Model): ?string  $rowAddress  the address of the page a click on a row opens, or null for a row that opens nothing; null when no row opens anything
      */
     public function render(
         array $columns,
@@ -60,6 +61,7 @@ final readonly class TableRenderer
         ?PageSizesViewData $sizes = null,
         string $verticalAlignment = '',
         ?TitleViewData $title = null,
+        ?Closure $rowAddress = null,
     ): View {
         $headers = [];
 
@@ -95,7 +97,13 @@ final readonly class TableRenderer
 
             $id = $row instanceof Model ? $row->id : ($row['id'] ?? $position);
 
-            $drawn[] = new RowViewData(key: is_scalar($id) ? (string) $id : (string) $position, cells: $cells, alignments: $alignments);
+            $key = is_scalar($id) ? (string) $id : (string) $position;
+            $address = $rowAddress === null ? null : $rowAddress($row);
+
+            $drawn[] = $address === null
+                ? new RowViewData(key: $key, cells: $cells, alignments: $alignments)
+                // Named by its place, not by its id: an id of a record may hold what an id of HTML may not.
+                : $this->rowThatOpens($key, $cells, $alignments, $address, "trama-row-{$addressPrefix}{$position}");
         }
 
         /** @var view-string $view */
@@ -118,6 +126,37 @@ final readonly class TableRenderer
                 title: $title,
             ),
         ]);
+    }
+
+    /**
+     * A row that opens a page: a real link, with its address, laid over each
+     * of its cells, so the whole row answers the pointer as a link does, a
+     * new tab included. The link of the first cell is the link of the row:
+     * the keyboard reaches it, and a screen reader reads it with the name of
+     * what that cell holds. The others repeat it for the pointer alone, out
+     * of the way of both. Written here, as text already escaped, and not by
+     * a view: it is repeated for every cell of every row.
+     *
+     * @param  list<Htmlable>  $cells
+     * @param  list<string>  $alignments
+     */
+    private function rowThatOpens(string $key, array $cells, array $alignments, string $address, string $labelId): RowViewData
+    {
+        $href = e($address);
+        $labelId = e($labelId);
+        $forThePointer = "<a class=\"trama-ta-row-link\" href=\"{$href}\" tabindex=\"-1\" aria-hidden=\"true\"></a>";
+
+        return new RowViewData(
+            key: $key,
+            cells: $cells,
+            alignments: $alignments,
+            classes: ' fi-clickable trama-ta-row-opens',
+            label: " id=\"{$labelId}\"",
+            links: $cells === [] ? [] : [
+                "<a class=\"trama-ta-row-link\" href=\"{$href}\" aria-labelledby=\"{$labelId}\"></a>",
+                ...array_fill(0, count($cells) - 1, $forThePointer),
+            ],
+        );
     }
 
     /**

@@ -57,9 +57,12 @@
                         </thead>
 
                         <tbody>
-                            {{-- Written without indentation: this is repeated for every cell, and the spaces were most of what a table weighed. --}}
+                            {{-- Written without indentation: this is repeated for every cell, and the spaces were most of what a table weighed.
+                                A row that opens a page has a link laid over each of its cells, so the whole row answers the pointer as a
+                                link does, a new tab included. The one of its first cell is the link of the row, named by what that cell
+                                holds; the others repeat it for the pointer alone. A row that opens nothing has none, and is drawn as ever. --}}
 @foreach ($data->rows as $row)
-<tr class="fi-ta-row" wire:key="row-{{ $row->key }}">@foreach ($row->cells as $index => $cell)<td class="fi-ta-cell{{ ($row->alignments[$index] ?? '') === '' ? '' : ' '.$row->alignments[$index] }}"><div class="fi-ta-col">{{ $cell }}</div></td>@endforeach</tr>
+<tr class="fi-ta-row{{ $row->classes }}" wire:key="row-{{ $row->key }}">@foreach ($row->cells as $index => $cell)<td class="fi-ta-cell{{ ($row->alignments[$index] ?? '') === '' ? '' : ' '.$row->alignments[$index] }}"><div class="fi-ta-col"{!! $index === 0 ? $row->label : '' !!}>{{ $cell }}</div>{!! $row->links[$index] ?? '' !!}</td>@endforeach</tr>
 @endforeach
                         </tbody>
                     </table>

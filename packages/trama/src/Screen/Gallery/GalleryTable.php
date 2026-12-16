@@ -18,6 +18,7 @@ use Trama\Screen\Block\ShowsATable;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Page\PageLayout;
+use Trama\Screen\Panel\Panel;
 use Trama\Screen\Part\TitleViewData;
 use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Table\Table;
@@ -50,6 +51,14 @@ final class GalleryTable extends Component
     #[Locked]
     public ?int $leaf = null;
 
+    /**
+     * The panel the gallery is opened in: a row that opens a page finds its address there.
+     *
+     * @var class-string<Panel>|''
+     */
+    #[Locked]
+    public string $panelClass = '';
+
     private Instantiator $instantiator;
 
     private GalleryIndex $index;
@@ -71,8 +80,12 @@ final class GalleryTable extends Component
         $this->sources = $sources;
     }
 
-    public function mount(string $story, int $case, ?int $leaf = null): void
+    /**
+     * @param  string  $panelClass  the panel the gallery is opened in, or the empty text for a table shown outside one, whose rows open nothing
+     */
+    public function mount(string $story, int $case, ?int $leaf = null, string $panelClass = ''): void
     {
+        $this->panelClass = is_subclass_of($panelClass, Panel::class) ? $panelClass : '';
         $this->story = $story;
         $this->case = $case;
         $this->leaf = $leaf;
@@ -115,6 +128,11 @@ final class GalleryTable extends Component
         $parent = $this->block()?->parent;
 
         return $parent === null ? null : $this->sources->record($parent, $this->request);
+    }
+
+    protected function panelShown(): ?string
+    {
+        return is_subclass_of($this->panelClass, Panel::class) ? $this->panelClass : null;
     }
 
     protected function titleShown(): ?TitleViewData

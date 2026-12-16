@@ -16,6 +16,6 @@
     </x-slot:navigation>
 
     <div class="fi-page">
-        <livewire:trama-gallery-story :story="$data->story" :key="$data->story" />
+        <livewire:trama-gallery-story :story="$data->story" :panel-class="$data->panelClass" :key="$data->story" />
     </div>
 </x-trama::panel.shell>

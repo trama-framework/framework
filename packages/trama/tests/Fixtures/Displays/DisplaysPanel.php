@@ -43,7 +43,7 @@ final class DisplaysPanel extends Panel
             $route->page('/no-record', NoRecordPage::class),
             $route->page('/not-values', NotValuesPage::class),
             $route->page('/mixed', MixedPage::class),
-            $route->page('/guarded', CustomerCardPage::class)->middleware([OnlyWhoMayDelete::class]),
+            $route->page('/guarded', GuardedCardPage::class)->middleware([OnlyWhoMayDelete::class]),
         ];
     }
 }

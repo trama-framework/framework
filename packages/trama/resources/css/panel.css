@@ -3454,3 +3454,288 @@
         margin: 0;
     }
 }
+
+/*
+ * A text in Markdown, as the server drew it: its headings, paragraphs, lists,
+ * quotes, code, tables and lists of tasks at the measure of the text of the
+ * panel, in the light theme and in the dark one. A heading of the text is
+ * smaller than the title of the page around it. A long line of code and a
+ * wide table scroll inside their box.
+ */
+@layer components {
+    .trama-markdown {
+        max-width: 70ch;
+        font-size: var(--text-sm);
+        line-height: 1.6;
+        color: var(--gray-950);
+        overflow-wrap: break-word;
+    }
+
+    :where(.dark) .trama-markdown {
+        color: white;
+    }
+
+    .trama-markdown > :first-child {
+        margin-top: 0;
+    }
+
+    .trama-markdown > :last-child {
+        margin-bottom: 0;
+    }
+
+    .trama-markdown :is(p, ul, ol, blockquote, pre, table) {
+        margin-block: 0 calc(var(--spacing) * 3);
+    }
+
+    .trama-markdown :is(h1, h2, h3, h4, h5, h6) {
+        margin-block: calc(var(--spacing) * 5) calc(var(--spacing) * 2);
+        font-weight: var(--font-weight-semibold);
+        line-height: 1.3;
+    }
+
+    .trama-markdown h1 {
+        font-size: var(--text-xl);
+    }
+
+    .trama-markdown h2 {
+        padding-bottom: calc(var(--spacing) * 1);
+        border-bottom: 1px solid var(--gray-200);
+        font-size: var(--text-lg);
+    }
+
+    :where(.dark) .trama-markdown h2 {
+        border-bottom-color: rgb(255 255 255 / 0.1);
+    }
+
+    .trama-markdown h3 {
+        font-size: var(--text-base);
+    }
+
+    .trama-markdown :is(h4, h5, h6) {
+        font-size: var(--text-sm);
+    }
+
+    .trama-markdown :is(ul, ol) {
+        padding-inline-start: 1.5em;
+    }
+
+    .trama-markdown ul {
+        list-style: disc;
+    }
+
+    .trama-markdown ol {
+        list-style: decimal;
+    }
+
+    .trama-markdown li + li,
+    .trama-markdown li > :is(ul, ol) {
+        margin-top: calc(var(--spacing) * 1);
+    }
+
+    .trama-markdown li > :is(ul, ol) {
+        margin-bottom: 0;
+    }
+
+    /* A list of tasks: its boxes take the place of the bullets. */
+    .trama-markdown li:has(> input[type='checkbox']:first-child) {
+        list-style: none;
+        margin-inline-start: -1.25em;
+    }
+
+    .trama-markdown li > input[type='checkbox']:first-child {
+        margin-inline-end: 0.4em;
+        vertical-align: -0.1em;
+        accent-color: var(--primary-600);
+    }
+
+    .trama-markdown blockquote {
+        padding-inline-start: calc(var(--spacing) * 3);
+        border-inline-start: 3px solid var(--gray-300);
+        color: var(--gray-600);
+    }
+
+    :where(.dark) .trama-markdown blockquote {
+        border-inline-start-color: rgb(255 255 255 / 0.2);
+        color: var(--gray-400);
+    }
+
+    .trama-markdown code {
+        padding: 0.1em 0.35em;
+        border-radius: var(--radius-sm);
+        background: var(--gray-100);
+        font-family: var(--font-mono);
+        font-size: 0.9em;
+    }
+
+    :where(.dark) .trama-markdown code {
+        background: rgb(255 255 255 / 0.1);
+    }
+
+    .trama-markdown pre {
+        max-height: 20rem;
+        overflow: auto;
+        padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+        border-radius: var(--radius-lg);
+        background: var(--gray-50);
+        box-shadow: inset 0 0 0 1px rgb(3 7 18 / 0.05);
+        line-height: 1.6;
+        white-space: pre;
+        tab-size: 4;
+    }
+
+    :where(.dark) .trama-markdown pre {
+        background: rgb(255 255 255 / 0.05);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+    }
+
+    .trama-markdown pre code {
+        padding: 0;
+        background: none;
+        font-size: var(--text-sm);
+    }
+
+    .trama-markdown table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        border-collapse: collapse;
+    }
+
+    .trama-markdown :is(th, td) {
+        padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3);
+        border: 1px solid var(--gray-200);
+    }
+
+    :where(.dark) .trama-markdown :is(th, td) {
+        border-color: rgb(255 255 255 / 0.1);
+    }
+
+    .trama-markdown th {
+        background: var(--gray-50);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    :where(.dark) .trama-markdown th {
+        background: rgb(255 255 255 / 0.05);
+    }
+
+    .trama-markdown hr {
+        margin-block: calc(var(--spacing) * 4);
+        border: 0;
+        border-top: 1px solid var(--gray-200);
+    }
+
+    :where(.dark) .trama-markdown hr {
+        border-top-color: rgb(255 255 255 / 0.1);
+    }
+
+    .trama-markdown img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .trama-markdown a,
+    .trama-link {
+        color: var(--primary-600);
+        text-decoration: underline;
+        text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+        text-underline-offset: 0.2em;
+    }
+
+    .trama-markdown a:hover,
+    .trama-link:hover {
+        text-decoration-color: currentColor;
+    }
+
+    :where(.dark) :is(.trama-markdown a, .trama-link) {
+        color: var(--primary-400);
+    }
+
+    /* While its place loads: a few grey lines, the last one shorter. */
+    .trama-markdown-waiting {
+        display: grid;
+        gap: calc(var(--spacing) * 1.5);
+        max-width: 70ch;
+    }
+
+    .trama-markdown-waiting > .trama-skeleton-bar,
+    .trama-display .trama-markdown-waiting > .trama-skeleton-bar {
+        width: 100%;
+    }
+
+    .trama-markdown-waiting > .trama-skeleton-bar:last-child,
+    .trama-display .trama-markdown-waiting > .trama-skeleton-bar:last-child {
+        width: 60%;
+    }
+}
+
+/*
+ * Tabs: their list of tabs, as the tabs inherited draw them, over what the
+ * open one holds. A closed tab holds its content hidden: what is inside it
+ * is not seen, so a block there loads when its tab is opened.
+ */
+@layer components {
+    .trama-tabs {
+        display: grid;
+        gap: calc(var(--spacing) * 4);
+        min-width: 0;
+    }
+
+    .trama-tabs > .fi-tabs {
+        margin-inline: 0;
+        width: fit-content;
+        max-width: 100%;
+    }
+
+    .trama-tabs-item:focus-visible {
+        outline: 2px solid var(--primary-600);
+        outline-offset: -2px;
+    }
+
+    :where(.dark) .trama-tabs-item:focus-visible {
+        outline-color: var(--primary-400);
+    }
+
+    .trama-tabs-panel {
+        display: grid;
+        gap: calc(var(--spacing) * 6);
+        min-width: 0;
+    }
+
+    .trama-tabs-panel[hidden] {
+        display: none;
+    }
+
+    .trama-tabs-panel:focus-visible {
+        outline: 2px solid var(--primary-600);
+        outline-offset: 2px;
+        border-radius: var(--radius-lg);
+    }
+
+    /* In a field, the tabs lie flat, over the box of the field. */
+    .trama-tabs-in-field {
+        gap: calc(var(--spacing) * 2);
+    }
+
+    .trama-tabs-in-field > .fi-tabs:not(.fi-contained) {
+        padding: calc(var(--spacing) * 1);
+        box-shadow: none;
+        background: transparent;
+    }
+
+    .trama-markdown-preview {
+        min-height: calc(var(--spacing) * 24);
+        padding: calc(var(--spacing) * 3);
+        border-radius: var(--radius-lg);
+        box-shadow: inset 0 0 0 1px rgb(3 7 18 / 0.1);
+    }
+
+    :where(.dark) .trama-markdown-preview {
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+    }
+
+    .trama-markdown-preview-empty {
+        color: var(--gray-500);
+        font-size: var(--text-sm);
+    }
+}

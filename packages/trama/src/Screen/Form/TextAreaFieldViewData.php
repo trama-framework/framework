@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Trama\Screen\Form;
 
 /**
- * What the view of a text area receives.
+ * What the view of a text area receives. A field of Markdown receives it
+ * too, with its tabs.
  */
-final readonly class TextAreaFieldViewData
+readonly class TextAreaFieldViewData
 {
     /**
      * @param  int  $rows  how many lines it shows before its text scrolls

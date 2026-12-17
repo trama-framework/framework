@@ -7,6 +7,7 @@ use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Color;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Display\DisplayRenderer;
+use Trama\Screen\Piece\DatePiece;
 use Trama\Screen\Piece\DateText;
 use Trama\Screen\Piece\PieceFactory;
 use Trama\Screen\Piece\TextPiece;
@@ -81,8 +82,9 @@ it('gives the piece of each type what a text has: its label, its size and its co
 
     expect($display->number(12))->toBeInstanceOf(TextPiece::class)
         ->and($display->boolean(true))->toBeInstanceOf(TextPiece::class)
-        ->and($display->date(null))->toBeInstanceOf(TextPiece::class)
-        ->and($display->dateTime(null))->toBeInstanceOf(TextPiece::class)
+        // A date is drawn as a text is, and may be written relative to now.
+        ->and($display->date(null))->toBeInstanceOf(DatePiece::class)
+        ->and($display->dateTime(null))->toBeInstanceOf(DatePiece::class)
         ->and($display->ref(null))->toBeInstanceOf(TextPiece::class);
 
     $html = app(DisplayRenderer::class)->render([$display->number(1204)->size(Size::ExtraLarge)->color(Color::Warning)->label('Followers')])->render();

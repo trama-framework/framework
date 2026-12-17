@@ -24,6 +24,7 @@ use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Panel\Panel;
+use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Part\TitleViewData;
 use Trama\Screen\Service\StyleClasses;
 use Trama\Screen\Table\Table;
@@ -103,6 +104,9 @@ final class GalleryTable extends Component
 
     public function render(): View
     {
+        // Its update goes to the address of Livewire: a link to a page in a cell is for the panel the gallery is in.
+        $this->request->attributes->set(PanelRoutes::DRAWN_FOR, $this->panelClass);
+
         if ($this->storyCase()->skeleton) {
             return $this->tableSkeleton(GalleryStory::loading());
         }

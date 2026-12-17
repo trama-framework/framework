@@ -33,6 +33,7 @@ use Trama\Record\SentElsewhere;
 use Trama\Screen\Auth\CurrentSession;
 use Trama\Screen\Auth\SessionGuard;
 use Trama\Screen\Debug\DebugSwitch;
+use Trama\Screen\Form\PreviewsMarkdown;
 use Trama\Screen\Http\PerRequest;
 use Trama\Screen\Page\Page;
 use Trama\Screen\Page\PageLayout;
@@ -90,6 +91,8 @@ use Trama\Texts;
  */
 abstract class BlockComponent extends Component
 {
+    use PreviewsMarkdown;
+
     /** Marks, among what Livewire keeps about a component, a block that was sent elsewhere. */
     public const string STOPPED = 'trama.block-stopped';
 
@@ -317,6 +320,9 @@ abstract class BlockComponent extends Component
 
     final public function render(): View|string
     {
+        // The update of a block goes to the address of Livewire: what it draws, a link to a page among it, is for its panel.
+        $this->request->attributes->set(PanelRoutes::DRAWN_FOR, $this->panelClass);
+
         // Waiting for its reference: its skeleton, which, when it is seen, asks every block of the reference to load.
         if ($this->waiting) {
             $skeleton = Utils::insertAttributesIntoHtmlRoot($this->skeleton(['position' => $this->position, 'routeValues' => $this->routeValues], $this->text('loading'))->render(), [
@@ -439,6 +445,8 @@ abstract class BlockComponent extends Component
         $this->routeValues = self::valuesOfTheAddress(is_array($params['routeValues'] ?? null) ? $params['routeValues'] : []);
         $this->layer = ($params['layer'] ?? '') === self::OVER ? self::OVER : '';
         $this->opener = is_int($params['opener'] ?? null) ? $params['opener'] : -1;
+
+        $this->request->attributes->set(PanelRoutes::DRAWN_FOR, $panelClass);
 
         // The page is opening, and has passed its middleware: whoever it found is who the skeleton is drawn for.
         $this->session = $this->request->attributes->has(CurrentSession::FOUND) ? CurrentSession::from($this->request) : null;

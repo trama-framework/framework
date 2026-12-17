@@ -7,6 +7,8 @@ namespace Trama\Screen\Piece;
 use DateTimeImmutable;
 use Trama\Data\Ref;
 use Trama\Screen\Block\SectionBlock;
+use Trama\Screen\Block\Tab;
+use Trama\Screen\Block\TabsBlock;
 use Trama\Screen\Color;
 use Trama\Screen\Icon\IconSet;
 use Trama\Screen\Screen;
@@ -22,7 +24,8 @@ abstract readonly class PieceFactory
 {
     /**
      * A text, escaped. size(), color() and weight() change how it is drawn,
-     * label() names it. Null or the empty text is missing: a short dash.
+     * label() names it, link() makes it lead somewhere. Null or the empty
+     * text is missing: a short dash.
      */
     public function text(?string $text): TextPiece
     {
@@ -51,27 +54,28 @@ abstract readonly class PieceFactory
     }
 
     /**
-     * The day of a date, in a text piece, as the language of the application
+     * The day of a date, drawn as a text, as the language of the application
      * writes it, such as "Dec 14, 2026", or with the letters the variable
      * TRAMA_DATE_FORMAT of the environment says. Over a date with an hour,
-     * its day. Null is missing: a short dash.
+     * its day. relative() writes it from today: "yesterday". Null is
+     * missing: a short dash.
      */
-    public function date(?DateTimeImmutable $date): TextPiece
+    public function date(?DateTimeImmutable $date): DatePiece
     {
-        return new TextPiece($date === null ? null : DateText::ofTheApplication()->day($date));
+        return new DatePiece($date, withHour: false);
     }
 
     /**
-     * The day of a date and its hour, in a text piece, as the language of
+     * The day of a date and its hour, drawn as a text, as the language of
      * the application writes them, such as "Dec 14, 2026, 7:45 AM", or with
      * the letters the variable TRAMA_DATETIME_FORMAT of the environment
      * says. The hour is the one the date has: the readers of a payload
-     * answer it in the time zone of the application. Null is missing: a
-     * short dash.
+     * answer it in the time zone of the application. relative() writes it
+     * from now: "1 day ago". Null is missing: a short dash.
      */
-    public function dateTime(?DateTimeImmutable $date): TextPiece
+    public function dateTime(?DateTimeImmutable $date): DatePiece
     {
-        return new TextPiece($date === null ? null : DateText::ofTheApplication()->dayAndHour($date));
+        return new DatePiece($date, withHour: true);
     }
 
     /**
@@ -151,6 +155,19 @@ abstract readonly class PieceFactory
         return new KeyValuesPiece($entries, $shown);
     }
 
+    /**
+     * A text written in Markdown, drawn as HTML on the server: headings,
+     * lists, quotes, code, tables, lists of tasks and links, styled by the
+     * panel in both themes. HTML written inside the text is shown as text,
+     * and a link to an address that runs code, such as javascript:, loses
+     * its address; a link to another site opens in a new tab. Null or the
+     * empty text is missing: a short dash.
+     */
+    public function markdown(?string $text): MarkdownPiece
+    {
+        return new MarkdownPiece($text);
+    }
+
     /** The pieces after it start on a new line. */
     public function newLine(): NewLinePiece
     {
@@ -178,6 +195,32 @@ abstract readonly class PieceFactory
     public function section(array $items): SectionBlock
     {
         return new SectionBlock($items);
+    }
+
+    /**
+     * Tabs: what each tab holds shown one tab at a time, the first open, the
+     * others chosen by their labels, with the keys and the roles of the
+     * pattern of tabs of the web. They hold tabs only, each built with
+     * tab(). On a page a tab holds blocks, and a block in a closed tab
+     * loads when its tab is opened; in a display and in a cell it holds
+     * pieces.
+     *
+     * @param  list<mixed>  $tabs  built with tab()
+     */
+    public function tabs(array $tabs): TabsBlock
+    {
+        return new TabsBlock($tabs);
+    }
+
+    /**
+     * One tab of tabs(): its label, and what it holds, at least one item,
+     * one under the other, as a section holds them.
+     *
+     * @param  list<mixed>  $items
+     */
+    public function tab(string $label, array $items): Tab
+    {
+        return new Tab($label, $items);
     }
 
     /**

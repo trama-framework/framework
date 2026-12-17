@@ -17,7 +17,9 @@ use Trama\Screen\Block\ListBlock;
 use Trama\Screen\Block\PieceBlock;
 use Trama\Screen\Block\Placement;
 use Trama\Screen\Block\SectionBlock;
+use Trama\Screen\Block\Tab;
 use Trama\Screen\Block\TableBlock;
+use Trama\Screen\Block\TabsBlock;
 use Trama\Screen\ByScreen;
 use Trama\Screen\Piece\ContainerPiece;
 use Trama\Screen\Piece\NewLinePiece;
@@ -96,19 +98,24 @@ final readonly class PageLayout
 
     /**
      * An organiser as the view of the blocks draws it, on a page, in the
-     * gallery and inside a display: a grid, a row or a stack, a section, each
-     * with what it holds, drawn by $inside; a display has every one but the
-     * grid, refused before. Null for what organises nothing:
+     * gallery and inside a display: a grid, a row or a stack, a section, tabs,
+     * each with what it holds, drawn by $inside; a display has every one but
+     * the grid, refused before. Null for what organises nothing:
      * the place draws it.
      *
-     * @param  Closure(list<mixed>): list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $inside  draws what an organiser holds, each item in a place of its own
+     * @param  Closure(list<mixed>): list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|TabsViewData|Htmlable>  $inside  draws what an organiser holds, each item in a place of its own
      */
-    public function organiser(mixed $item, Closure $inside): GridViewData|SectionViewData|ContainerViewData|null
+    public function organiser(mixed $item, Closure $inside): GridViewData|SectionViewData|ContainerViewData|TabsViewData|null
     {
         return match (true) {
             $item instanceof GridBlock => $this->drawnGrid($item, $inside($item->items)),
             $item instanceof ContainerPiece => new ContainerViewData($item->classes(), $inside($item->items)),
             $item instanceof SectionBlock => $this->drawnSection($item, $inside($item->items)),
+            // Checked before, by the walk of the page or of the display: tabs only, each with something in it.
+            $item instanceof TabsBlock => TabsViewData::of($item->labels(), array_map(
+                static fn (mixed $tab): array => $tab instanceof Tab ? $inside($tab->items) : [],
+                $item->tabs,
+            )),
             default => null,
         };
     }
@@ -119,7 +126,7 @@ final readonly class PageLayout
      * its cell, with how many columns it takes and where it begins on every
      * screen and from each screen written.
      *
-     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $contents  what each item draws, in the order of the items
+     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|TabsViewData|Htmlable>  $contents  what each item draws, in the order of the items
      */
     public function drawnGrid(GridBlock $grid, array $contents): GridViewData
     {
@@ -130,7 +137,7 @@ final readonly class PageLayout
      * A section as the view of the blocks draws it: its box, its title, and
      * its body, which is a grid, of one column when the section says none.
      *
-     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $contents  what each item draws, in the order of the items
+     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|TabsViewData|Htmlable>  $contents  what each item draws, in the order of the items
      */
     public function drawnSection(SectionBlock $section, array $contents): SectionViewData
     {
@@ -149,7 +156,7 @@ final readonly class PageLayout
      * @param  list<string>  $classes  the classes of the box, before those of its columns
      * @param  ByScreen<?int>  $columns
      * @param  list<mixed>  $items
-     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $contents  what each item draws, in the order of the items
+     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|TabsViewData|Htmlable>  $contents  what each item draws, in the order of the items
      * @param  list<string>  $services  the classes of its text, its alignments and its gap, the empty text for none
      */
     private static function cells(array $classes, ByScreen $columns, array $items, array $contents, array $services): GridViewData
@@ -246,6 +253,19 @@ final readonly class PageLayout
                 $this->walk($item->items, $pageClass, $inDisplay, $withPage || $item->comesWithPage, $leaves);
 
                 continue;
+            }
+
+            // Tabs hold tabs, and each tab what its place holds: blocks and pieces on a page, pieces in a display.
+            if ($item instanceof TabsBlock) {
+                foreach ($item->checked($where, $factory, $inDisplay ? 'piece' : 'block or piece') as $tab) {
+                    $this->walk($tab->items, $pageClass, $inDisplay, $withPage || $item->comesWithPage, $leaves);
+                }
+
+                continue;
+            }
+
+            if ($item instanceof Tab) {
+                throw TabsBlock::tabOutside($item, $where, $factory);
             }
 
             // A row or a stack holds what its place holds: blocks and pieces on a page, pieces in a display.

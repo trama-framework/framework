@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Form;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
 use Trama\Screen\Action\CancelAction;
 use Trama\Screen\Action\SubmitAction;
+use Trama\Screen\Block\Tab;
+use Trama\Screen\Block\TabsBlock;
+use Trama\Screen\Page\TabsViewData;
 use Trama\Texts;
 
 /**
  * Draws a form: its fields, one under the other, each with its value and
- * its errors, and its buttons. The one drawing of a form, on a page and in
- * the gallery. Its skeleton is the same form with every field empty and
- * disabled, and its buttons disabled.
+ * its errors, the tabs that hold some of them, and its buttons. The one
+ * drawing of a form, on a page and in the gallery. Its skeleton is the same
+ * form with every field empty and disabled, and its buttons disabled.
  *
  * @internal
  */
@@ -28,7 +32,7 @@ final readonly class FormRenderer
     ) {}
 
     /**
-     * @param  list<Field<object>>  $fields
+     * @param  list<Field<object>|TabsBlock>  $fields  the fields, and the tabs that hold some of them, checked already
      * @param  list<SubmitAction|CancelAction>  $actions
      * @param  array<string, mixed>  $values  the values the form holds, nested as the names with a dot say
      * @param  array<string, list<string>>  $errors  the messages under each field, by its name
@@ -39,17 +43,7 @@ final readonly class FormRenderer
      */
     public function render(array $fields, array $actions, array $values, array $errors, string $key, string $path = 'formData', ?string $loading = null, string $home = ''): View
     {
-        $drawn = [];
-
-        foreach ($fields as $field) {
-            $drawn[] = new HtmlString($this->fields->render(
-                field: $loading === null ? $field : $field->disabled(),
-                value: Arr::get($values, $field->name),
-                errors: $errors[$field->name] ?? [],
-                path: "{$path}.{$field->name}",
-                id: $key.str_replace('.', '-', $field->name),
-            )->render());
-        }
+        $drawn = $this->drawn($fields, $values, $errors, $key, $path, $loading !== null);
 
         $buttons = [];
         $firstSubmit = null;
@@ -70,5 +64,59 @@ final readonly class FormRenderer
         $view = 'trama::form.index';
 
         return $this->view->make($view, ['data' => new FormViewData($drawn, $buttons, $firstSubmit ?? 0, $loading, $home)]);
+    }
+
+    /**
+     * Each field drawn, and tabs drawn with the fields of each tab. Tabs
+     * open on the tab that holds the first field marked, and are drawn anew
+     * when the fields marked change, so that tab opens after an answer.
+     *
+     * @param  list<Field<object>|TabsBlock>  $layout
+     * @param  array<string, mixed>  $values
+     * @param  array<string, list<string>>  $errors
+     * @return list<Htmlable>
+     */
+    private function drawn(array $layout, array $values, array $errors, string $key, string $path, bool $skeleton): array
+    {
+        $drawn = [];
+
+        foreach ($layout as $item) {
+            if ($item instanceof Field) {
+                $drawn[] = new HtmlString($this->fields->render(
+                    field: $skeleton ? $item->disabled() : $item,
+                    value: Arr::get($values, $item->name),
+                    errors: $errors[$item->name] ?? [],
+                    path: "{$path}.{$item->name}",
+                    id: $key.str_replace('.', '-', $item->name),
+                )->render());
+
+                continue;
+            }
+
+            $contents = [];
+            $open = null;
+
+            foreach ($item->tabs as $index => $tab) {
+                /** @var list<Field<object>|TabsBlock> $inside checked already */
+                $inside = $tab instanceof Tab ? $tab->items : [];
+                $contents[] = $this->drawn($inside, $values, $errors, $key, $path, $skeleton);
+                $marked = array_filter(FormContent::flat($inside), static fn (Field $field): bool => ($errors[$field->name] ?? []) !== []);
+                $open ??= $marked === [] ? null : $index;
+            }
+
+            $marked = array_keys(array_filter($errors, static fn (array $messages): bool => $messages !== []));
+
+            /** @var view-string $view */
+            $view = 'trama::page.tabs';
+
+            $drawn[] = new HtmlString($this->view->make($view, ['tabs' => TabsViewData::of(
+                $item->labels(),
+                $contents,
+                $open ?? 0,
+                key: $key.'tabs-'.md5(implode('|', $item->labels()).'#'.implode('|', $marked)),
+            )])->render());
+        }
+
+        return $drawn;
     }
 }

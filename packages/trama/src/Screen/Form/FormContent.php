@@ -13,6 +13,8 @@ use Trama\Screen\Action\ActionFactory;
 use Trama\Screen\Action\CancelAction;
 use Trama\Screen\Action\SubmitAction;
 use Trama\Screen\Block\FormBlock;
+use Trama\Screen\Block\Tab;
+use Trama\Screen\Block\TabsBlock;
 
 /**
  * Reads what a page wrote of a form, and refuses what makes no sense: its
@@ -26,11 +28,23 @@ use Trama\Screen\Block\FormBlock;
 final readonly class FormContent
 {
     /**
-     * The fields of the form, in the order they are drawn.
+     * The fields of the form, in the order they are drawn, the ones inside
+     * tabs too.
      *
      * @return list<Field<object>>
      */
     public function fields(FormBlock $block, string $pageClass): array
+    {
+        return self::flat($this->layout($block, $pageClass));
+    }
+
+    /**
+     * What the function of the form answered, checked: its fields, and the
+     * tabs that hold some of them, in the order they are drawn.
+     *
+     * @return list<Field<object>|TabsBlock>
+     */
+    public function layout(FormBlock $block, string $pageClass): array
     {
         $answered = ($block->fields)(new FieldFactory);
 
@@ -43,13 +57,10 @@ final readonly class FormContent
         }
 
         $fields = [];
+        $layout = $this->arranged($answered, $pageClass, $fields, null);
 
-        foreach ($answered as $field) {
-            if (! $field instanceof Field) {
-                throw new LogicException("A form of the page [{$pageClass}] holds a [".get_debug_type($field)."], which is not a field. A form holds the fields its function builds with the field factory: \$field->text('name').");
-            }
-
-            foreach ($fields as $other) {
+        foreach ($fields as $at => $field) {
+            foreach (array_slice($fields, 0, $at) as $other) {
                 if ($other->name === $field->name) {
                     throw new LogicException("A form of the page [{$pageClass}] has two fields named [{$field->name}]. A field is bound to the property of the record with its name, so a name is of one field.");
                 }
@@ -58,11 +69,82 @@ final readonly class FormContent
                     throw new LogicException("A form of the page [{$pageClass}] has the fields [{$other->name}] and [{$field->name}], and one is inside the other. A name with a dot reaches a nested object: a field is of the object or of what is inside it, not of both.");
                 }
             }
+        }
 
-            $fields[] = $field;
+        return $layout;
+    }
+
+    /**
+     * The fields of a layout of a form, in the order they are drawn.
+     *
+     * @param  list<Field<object>|TabsBlock>  $layout  checked already
+     * @return list<Field<object>>
+     */
+    public static function flat(array $layout): array
+    {
+        $fields = [];
+
+        foreach ($layout as $item) {
+            if ($item instanceof Field) {
+                $fields[] = $item;
+
+                continue;
+            }
+
+            foreach ($item->tabs as $tab) {
+                if ($tab instanceof Tab) {
+                    /** @var list<Field<object>|TabsBlock> $inside checked already */
+                    $inside = $tab->items;
+                    array_push($fields, ...self::flat($inside));
+                }
+            }
         }
 
         return $fields;
+    }
+
+    /**
+     * A list of a form checked: fields, and tabs of fields, at any depth.
+     *
+     * @param  array<array-key, mixed>  $items
+     * @param  list<Field<object>>  $fields  every field met, in order
+     * @param  ?string  $tab  the label of the tab the list is in, or null for the form itself
+     * @return list<Field<object>|TabsBlock>
+     *
+     * @param-out list<Field<object>>  $fields
+     */
+    private function arranged(array $items, string $pageClass, array &$fields, ?string $tab): array
+    {
+        $where = "A form of the page [{$pageClass}]";
+        $checked = [];
+
+        foreach ($items as $item) {
+            if ($item instanceof TabsBlock) {
+                foreach ($item->checked($where, '$field', 'field') as $inside) {
+                    $this->arranged($inside->items, $pageClass, $fields, $inside->label);
+                }
+
+                $checked[] = $item;
+
+                continue;
+            }
+
+            if ($item instanceof Tab) {
+                throw TabsBlock::tabOutside($item, $where, '$field');
+            }
+
+            if (! $item instanceof Field) {
+                $in = $tab === null ? '' : " in the tab [{$tab}]";
+
+                throw new LogicException("{$where} holds{$in} a [".get_debug_type($item)."], which is not a field. A form holds the fields its function builds with the field factory, \$field->text('name'), and the tabs that hold them, \$field->tabs([...]).");
+            }
+
+            /** @var Field<object> $item a field of a project is of the type its view data says */
+            $fields[] = $item;
+            $checked[] = $item;
+        }
+
+        return $checked;
     }
 
     /**

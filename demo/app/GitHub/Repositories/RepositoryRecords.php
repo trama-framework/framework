@@ -29,6 +29,7 @@ final readonly class RepositoryRecords
             stars: $payload->nullableInt('stargazersCount') ?? 0,
             pushedAt: $payload->nullableDateTime('pushedAt'),
             meta: $payload->meta(),
+            htmlUrl: $payload->nullableString('htmlUrl'),
         );
     }
 }

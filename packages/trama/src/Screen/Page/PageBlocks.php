@@ -59,7 +59,7 @@ final readonly class PageBlocks
      * @param  array<array-key, mixed>  $query  the query of the address, for a table that reads it; nothing on a page opened over another
      * @param  string  $layer  BlockComponent::OVER on a page opened over another, the empty text otherwise
      * @param  int  $opener  on a page opened over another, the place of the block under it that opened it
-     * @return list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>
+     * @return list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|TabsViewData|Htmlable>
      */
     public function of(array $placed, array $leaves, string $panelClass, string $pageClass, array $routeValues, string $drawnOn, array $query, string $layer = '', int $opener = -1): array
     {
@@ -88,7 +88,7 @@ final readonly class PageBlocks
      *
      * @param  array<array-key, mixed>  $placed  checked already, by the layout of the page
      * @param  list<BlockViewData>  $drawn  one a block that draws something, depth first; taken as they are placed
-     * @return list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>
+     * @return list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|TabsViewData|Htmlable>
      */
     private function placed(array $placed, array &$drawn): array
     {

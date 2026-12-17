@@ -5,15 +5,17 @@
     (flush), and it places what it holds at the top, in the middle or at the bottom of its height.
     A row holds its items side by side and a stack one under the other, with no box; a row written from a screen is a
     stack under it. Their items are blocks, pieces, grids and other rows and stacks.
+    Tabs show what each tab holds one tab at a time, drawn by the view of tabs.
     An organiser holds blocks and other organisers, drawn here again. The gallery hands blocks it drew itself.
 
-    $blocks  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>
+    $blocks  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|TabsViewData|Htmlable>
 --}}
 @php
     use Illuminate\Contracts\Support\Htmlable;
     use Trama\Screen\Page\GridViewData;
     use Trama\Screen\Page\SectionViewData;
     use Trama\Screen\Page\ContainerViewData;
+    use Trama\Screen\Page\TabsViewData;
 @endphp
 
 @foreach ($blocks as $block)
@@ -26,6 +28,8 @@
         <div class="{{ $block->classes }}">
             @include('trama::page.blocks', ['blocks' => $block->items])
         </div>
+    @elseif ($block instanceof TabsViewData)
+        @include('trama::page.tabs', ['tabs' => $block])
     @elseif ($block instanceof SectionViewData)
         <section @class(['fi-section', 'fi-section-has-header' => $block->title !== null, 'trama-section', 'trama-section-flush' => $block->flush, $block->verticalAlignment => $block->verticalAlignment !== ''])>
             @if ($block->title !== null)

@@ -75,12 +75,12 @@ final readonly class BlockFactory extends PieceFactory
     /**
      * A form: one set of values, sent together. The function receives the
      * field factory and returns the fields, in the order they are drawn,
-     * each bound by its name to the property of the record with that name.
-     * Its record is said with record(), and its buttons with actions(): a
-     * form draws none of its own, and at least one submits. With no record
-     * it starts empty.
+     * each bound by its name to the property of the record with that name,
+     * and the tabs that hold some of them. Its record is said with record(),
+     * and its buttons with actions(): a form draws none of its own, and at
+     * least one submits. With no record it starts empty.
      *
-     * @param  Closure(FieldFactory): list<Field<object>>  $fields
+     * @param  Closure(FieldFactory): list<Field<object>|TabsBlock>  $fields
      */
     public function form(Closure $fields): FormBlock
     {

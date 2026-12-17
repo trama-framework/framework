@@ -114,9 +114,9 @@ final class FormBlockComponent extends BlockComponent
     /** The form itself, every field empty and disabled, and its buttons disabled. */
     protected function skeleton(array $params, string $loading): View
     {
-        $fields = $this->fields();
+        $layout = $this->layout();
 
-        return $this->forms->render($fields, $this->actions(), $this->content->empty($fields), [], $this->key(), loading: $loading, home: $this->home());
+        return $this->forms->render($layout, $this->actions(), $this->content->empty(FormContent::flat($layout)), [], $this->key(), loading: $loading, home: $this->home());
     }
 
     /** Asked again, the form shows its record as it is now, and what was typed is gone. */
@@ -128,7 +128,8 @@ final class FormBlockComponent extends BlockComponent
 
     protected function draw(): View
     {
-        $fields = $this->fields();
+        $layout = $this->layout();
+        $fields = FormContent::flat($layout);
         $actions = $this->actions();
 
         if (! $this->filled) {
@@ -141,7 +142,7 @@ final class FormBlockComponent extends BlockComponent
             $this->filled = true;
         }
 
-        return $this->forms->render($fields, $actions, $this->content->checked($fields, $this->formData), $this->errorsOf($fields, $this->errorKey(...)), $this->key(), home: $this->home());
+        return $this->forms->render($layout, $actions, $this->content->checked($fields, $this->formData), $this->errorsOf($fields, $this->errorKey(...)), $this->key(), home: $this->home());
     }
 
     /**
@@ -215,6 +216,12 @@ final class FormBlockComponent extends BlockComponent
     private function fields(): array
     {
         return $this->content->fields($this->block(), $this->pageClass);
+    }
+
+    /** @return list<Field<object>|TabsBlock> the fields, and the tabs that hold some of them */
+    private function layout(): array
+    {
+        return $this->content->layout($this->block(), $this->pageClass);
     }
 
     /** @return list<SubmitAction|CancelAction> */

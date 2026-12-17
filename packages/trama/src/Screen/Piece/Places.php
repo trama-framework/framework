@@ -28,7 +28,7 @@ final class Places
         }
 
         $drawn = match (true) {
-            $waiting && $piece instanceof TextPiece => $piece->drawWaiting(),
+            $waiting && $piece instanceof DrawnWhileWaiting => $piece->drawWaiting(),
             // On a page, a piece with a label is drawn under the label the page draws around it.
             $place === Place::Page && $piece instanceof Labelled => $piece->drawn(),
             default => $piece->draw(),

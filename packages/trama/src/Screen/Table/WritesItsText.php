@@ -56,6 +56,7 @@ trait WritesItsText
             )->getMessage());
         }
 
-        return new TextPiece($text);
+        // The text the function wrote leads where the column leads.
+        return new TextPiece($text, link: $value->link);
     }
 }

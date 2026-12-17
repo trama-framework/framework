@@ -14,8 +14,10 @@ use Trama\Screen\Page\ContainerViewData;
 use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\SectionViewData;
+use Trama\Screen\Page\TabsViewData;
 use Trama\Screen\Part\Labelled;
 use Trama\Screen\Part\LabelledView;
+use Trama\Screen\Piece\MarkdownPiece;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Piece\Place;
 use Trama\Screen\Piece\Places;
@@ -88,7 +90,7 @@ final readonly class DisplayRenderer
      * stack with what it holds.
      *
      * @param  list<Piece>  $content
-     * @return list<GridViewData|SectionViewData|ContainerViewData|Htmlable>
+     * @return list<GridViewData|SectionViewData|ContainerViewData|TabsViewData|Htmlable>
      */
     private function placed(array $content, bool $skeleton): array
     {
@@ -109,8 +111,13 @@ final readonly class DisplayRenderer
     {
         $label = $piece instanceof Labelled ? $piece->labelPart() : null;
 
-        return $piece instanceof Labelled && $label !== null
-            ? LabelledView::draw($label, $skeleton ? '' : $piece->labelledContent(), $piece->labelledClasses(), $skeleton)
-            : Places::draw($piece, Place::Display, waiting: $skeleton);
+        if (! $piece instanceof Labelled || $label === null) {
+            return Places::draw($piece, Place::Display, waiting: $skeleton);
+        }
+
+        // A text in Markdown waits in a few lines, under its label too: one bar would not have its height.
+        return $skeleton && $piece instanceof MarkdownPiece
+            ? LabelledView::draw($label, $piece->drawWaiting(), '')
+            : LabelledView::draw($label, $skeleton ? '' : $piece->labelledContent(), $piece->labelledClasses(), $skeleton);
     }
 }

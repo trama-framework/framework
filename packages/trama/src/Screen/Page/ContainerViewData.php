@@ -17,7 +17,7 @@ final readonly class ContainerViewData
 {
     /**
      * @param  string  $classes  a row or a stack on each screen, its alignments and its gap
-     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $items
+     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|TabsViewData|Htmlable>  $items
      */
     public function __construct(
         public string $classes,

@@ -52,6 +52,9 @@ final readonly class PanelRoutes
     /** The name, in the action of a route, of where each of those was declared: "panel", "resource" or "route". */
     public const string PLACES = 'trama_middleware_places';
 
+    /** The name, among the attributes of a request that updates a block, of the panel the block is drawn for. */
+    public const string DRAWN_FOR = 'trama.drawn-for';
+
     /** The addresses a panel uses for itself, under its own. */
     private const array TAKEN = ['login', 'login/redirect', 'login/callback', 'logout'];
 
@@ -365,6 +368,20 @@ final readonly class PanelRoutes
         $panelClass = $request->route(self::PANEL);
 
         return is_string($panelClass) && is_subclass_of($panelClass, Panel::class) ? $panelClass : null;
+    }
+
+    /**
+     * The panel what a request draws is for: the one its route says, or, for
+     * the update of a block, which goes to the address of Livewire, the one
+     * the block noted under DRAWN_FOR. Null where nothing of a panel is drawn.
+     *
+     * @return ?class-string<Panel>
+     */
+    public static function panelClassDrawnFor(Request $request): ?string
+    {
+        $noted = $request->attributes->get(self::DRAWN_FOR);
+
+        return self::panelClassOf($request) ?? (is_string($noted) && is_subclass_of($noted, Panel::class) ? $noted : null);
     }
 
     /**

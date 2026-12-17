@@ -384,6 +384,35 @@ it('opens the page of a repository at the address of its owner and its name, its
         ->and(askedOfGitHub('/repos/acme/loom'))->toBe([[]]);
 });
 
+it('shows on the page of a repository its name leading to GitHub, its last push from now, and its README in Markdown', function (): void {
+    recordings()->answer();
+    signedInOnGitHub();
+
+    $html = seen('/github/repositories/acme/loom');
+
+    // The name leads to the page GitHub sends for the repository, another site: in a new tab.
+    expect($html)->toContain('<a class="trama-link" href="https://github.com/acme/loom" target="_blank" rel="noopener noreferrer">loom</a>')
+        // The last push, from now, the whole date in a time element.
+        ->and($html)->toMatch('#<time datetime="2026-12-01T\d\d:22:\d\d[+-]\d\d:\d\d" title="Dec 1, 2026, \d+:22[^"]*">[^<]+ ago<span class="fi-sr-only">#u')
+        // The README, drawn from its Markdown, the HTML written in it shown as text.
+        ->and($html)->toContain('README', '<h1>Loom</h1>', '<strong>wool</strong>', '<code class="language-sh">make loom', '<th align="right">Metres a day</th>', 'type="checkbox"', '&lt;b&gt;this stays text&lt;/b&gt;')
+        ->and($html)->not->toContain('<b>this stays text</b>')
+        // The description stays a text.
+        ->and($html)->toContain('The loom of Acme.')
+        ->and(askedOfGitHub('/repos/acme/loom/readme'))->toBe([[]]);
+});
+
+it('shows a dash for the README of a repository that has none, which GitHub answers with 404', function (): void {
+    recordings()->answer(instead: ['/repos/acme/loom/readme' => 'error-not-found']);
+    signedInOnGitHub();
+
+    $html = seen('/github/repositories/acme/loom');
+
+    expect($html)->toContain('README')
+        ->not->toContain('trama-block-failed')
+        ->and(askedOfGitHub('/repos/acme/loom/readme'))->toBe([[]]);
+});
+
 it('finds one repository by its owner and its name, with GET /repos/{owner}/{name}', function (): void {
     recordings()->answer();
 

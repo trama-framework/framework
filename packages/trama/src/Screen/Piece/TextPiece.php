@@ -24,9 +24,9 @@ use Trama\Screen\Weight;
 /**
  * A text, escaped, with its size, colour and weight. A text that is null or
  * empty is missing: a short dash, muted, takes its place, and a screen
- * reader says there is none.
+ * reader says there is none. With link(), the text leads somewhere.
  */
-final readonly class TextPiece implements DrawnInAPlace, Labelled
+final readonly class TextPiece implements DrawnInAPlace, DrawnWhileWaiting, Labelled
 {
     use AlignsAcross;
     use ClampsLines;
@@ -51,9 +51,15 @@ final readonly class TextPiece implements DrawnInAPlace, Labelled
     /** @var ByScreen<?int> the lines it is shown in at most, on every screen and from each screen written; null for no limit */
     public ByScreen $lines;
 
+    /**
+     * @param  ?TextLink  $link  where the text leads, or null for a text that leads nowhere
+     * @param  ?TextTime  $time  the moment the text tells, for a date written relative to now
+     */
     public function __construct(
         public ?string $text,
         public ?Label $label = null,
+        public ?TextLink $link = null,
+        public ?TextTime $time = null,
     ) {
         /** @var ByScreen<?HorizontalAlignment> $across */
         $across = new ByScreen(null);
@@ -70,6 +76,44 @@ final readonly class TextPiece implements DrawnInAPlace, Labelled
         $this->color = $color;
         $this->weight = $weight;
         $this->lines = $lines;
+    }
+
+    /**
+     * The text leads somewhere, as a link of HTML, and stays a text, with its
+     * size, colour and weight: ->link('https://acme.test/orders/12') to an
+     * address written whole, or ->link(OrderPage::class, id: $id) to a page
+     * of the panel, with the values of its address by name, checked when the
+     * text is drawn as openInPage() checks them. An address of another site
+     * opens in a new tab. An address that runs code, such as javascript:, is
+     * refused, and so is an empty one. A null address leads nowhere: the text
+     * is drawn with no link, as while a display loads, or when the API sends
+     * no address: ->link($repository?->htmlUrl). A text that is missing leads
+     * nowhere either: its dash is no link. In a row that opens a page, the
+     * link of the text wins over the one of the row.
+     *
+     * @param  ?string  $address  an address written whole, the class of a page of the panel, or null for nowhere
+     * @param  string  ...$values  for a page, the values of its address, each by its name
+     */
+    public function link(?string $address, string ...$values): self
+    {
+        return clone ($this, ['link' => TextLink::of($address, $values, TextLink::ofText($this->text))]);
+    }
+
+    /**
+     * The same text, with the size, colour, weight, alignment and lines of
+     * a date: a date is drawn as a text is.
+     *
+     * @internal
+     */
+    public function lookingAs(DatePiece $date): self
+    {
+        return clone ($this, [
+            'size' => $date->size,
+            'color' => $date->color,
+            'weight' => $date->weight,
+            'horizontalAlignment' => $date->horizontalAlignment,
+            'lines' => $date->lines,
+        ]);
     }
 
     /** Whether the text is missing: null or empty. */
@@ -113,7 +157,7 @@ final readonly class TextPiece implements DrawnInAPlace, Labelled
             [$clamp, $style] = StyleClasses::lineClamp($this->lines);
             $text = e((string) $this->text);
 
-            return '<span class="'.trim($clamp.' '.$classes).'" style="'.$style.'" title="'.$text.'">'.$text.'</span>';
+            return '<span class="'.trim($clamp.' '.$classes).'" style="'.$style.'" title="'.$text.'">'.$this->inner($text).'</span>';
         }
 
         $content = $this->labelledContent();
@@ -131,12 +175,20 @@ final readonly class TextPiece implements DrawnInAPlace, Labelled
         $text = e((string) $this->text);
 
         if ($this->lines->written() === []) {
-            return $text;
+            return $this->inner($text);
         }
 
         [$clamp, $style] = StyleClasses::lineClamp($this->lines);
 
-        return '<span class="'.$clamp.'" style="'.$style.'" title="'.$text.'">'.$text.'</span>';
+        return '<span class="'.$clamp.'" style="'.$style.'" title="'.$text.'">'.$this->inner($text).'</span>';
+    }
+
+    /** The text, escaped already, in its time element when it tells a moment, and in its link when it leads somewhere. */
+    private function inner(string $text): string
+    {
+        $inner = $this->time === null ? $text : $this->time->html($text);
+
+        return $this->link === null ? $inner : $this->link->html($inner);
     }
 
     /** @internal */

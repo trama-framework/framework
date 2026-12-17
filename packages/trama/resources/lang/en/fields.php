@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'hint' => 'About :label',
+    'markdown' => [
+        'write' => 'Write',
+        'preview' => 'Preview',
+        'nothing' => 'Nothing to preview.',
+    ],
     'select' => [
         'placeholder' => 'Select an option',
         'clear' => 'Clear selection',

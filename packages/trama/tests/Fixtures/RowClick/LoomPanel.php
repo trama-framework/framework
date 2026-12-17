@@ -22,6 +22,7 @@ final class LoomPanel extends Panel
             $route->page('/plain', PlainLoomListPage::class),
             $route->page('/wrong', WrongLoomListPage::class),
             $route->page('/about', AboutPage::class),
+            $route->page('/linked', LinkedLoomListPage::class),
             $route->page('/{workshop}/{loom}', LoomPage::class),
         ];
     }

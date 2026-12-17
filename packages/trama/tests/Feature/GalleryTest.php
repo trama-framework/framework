@@ -51,7 +51,7 @@ it('keeps the stories of each section in the alphabetical order of the names the
     }
 
     expect(array_keys($index->sections()))->toBe(['Page', 'Table', 'Display', 'Form'])
-        ->and(array_map($index->name(...), $index->sections()['Page']))->toBe(['A block that failed', 'Empty state', 'Grid', 'Loading apart', 'Page over another', 'Page pieces', 'Row and stack']);
+        ->and(array_map($index->name(...), $index->sections()['Page']))->toBe(['A block that failed', 'Empty state', 'Grid', 'Loading apart', 'Page over another', 'Page pieces', 'Row and stack', 'Tabs']);
 });
 
 it('gives every story its own address', function (): void {
@@ -60,7 +60,10 @@ it('gives every story its own address', function (): void {
     expect($slugs)->toBe(array_values(array_unique($slugs)));
 });
 
-it('shows every story working', function (string $story): void {
+it('shows every story working, in the panel it is opened in', function (string $story): void {
+    // The gallery is opened in a panel: a story may lead to a page of it.
+    config(['app.debug' => true]);
+    Route::middleware('web')->group(PlainPanel::routes());
     $instance = app(Instantiator::class)->make($story);
 
     expect($instance)->toBeInstanceOf(Story::class)
@@ -68,7 +71,7 @@ it('shows every story working', function (string $story): void {
         ->and($instance->description())->not->toBe('')
         ->and($instance->cases())->not->toBe([]);
 
-    Livewire::test(GalleryStory::class, ['story' => (new GalleryIndex)->slug($story)])
+    Livewire::test(GalleryStory::class, ['story' => (new GalleryIndex)->slug($story), 'panelClass' => PlainPanel::class])
         ->assertOk()
         ->assertSee($instance->title())
         ->assertSee($instance->description())

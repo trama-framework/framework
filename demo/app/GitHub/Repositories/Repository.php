@@ -23,6 +23,7 @@ final class Repository implements Model
      * @param  string  $visibility  as GitHub writes it: "public", "private" or "internal"
      * @param  ?DateTimeImmutable  $pushedAt  when it was last pushed to, or null for a repository nobody pushed to
      * @param  Meta  $meta  what the person may do in it, as GitHub wrote it in "permissions"
+     * @param  ?string  $htmlUrl  its page on GitHub, or null when GitHub sends none
      */
     public function __construct(
         public readonly string $id,
@@ -37,6 +38,7 @@ final class Repository implements Model
         public readonly int $stars,
         public readonly ?DateTimeImmutable $pushedAt,
         public readonly Meta $meta,
+        public readonly ?string $htmlUrl = null,
     ) {}
 
     /** What the person may do in it, in one word, the most they may first: "Admin", "Write" or "Read". */

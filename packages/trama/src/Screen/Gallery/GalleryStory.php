@@ -38,6 +38,7 @@ use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Form\FormContent;
 use Trama\Screen\Form\FormRenderer;
+use Trama\Screen\Form\PreviewsMarkdown;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\NextStep\NextStep;
 use Trama\Screen\NextStep\NextStepFactory;
@@ -50,7 +51,9 @@ use Trama\Screen\Page\GridViewData;
 use Trama\Screen\Page\PageLayout;
 use Trama\Screen\Page\PieceRenderer;
 use Trama\Screen\Page\SectionViewData;
+use Trama\Screen\Page\TabsViewData;
 use Trama\Screen\Panel\Panel;
+use Trama\Screen\Panel\PanelRoutes;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Table\EmptyState;
 use Trama\Texts;
@@ -65,6 +68,8 @@ use Trama\Texts;
  */
 final class GalleryStory extends Component
 {
+    use PreviewsMarkdown;
+
     /** The story to show, as it is named in the address. */
     #[Locked]
     public string $story = '';
@@ -158,6 +163,8 @@ final class GalleryStory extends Component
 
     public function render(): View
     {
+        // Its update goes to the address of Livewire: a link to a page in a story is for the panel the gallery is in.
+        $this->request->attributes->set(PanelRoutes::DRAWN_FOR, $this->panelClass);
         $story = $this->resolveStory();
 
         foreach ($story->errors() as $field => $message) {
@@ -240,7 +247,7 @@ final class GalleryStory extends Component
     /**
      * Blocks and organisers drawn with the view of the blocks of a page.
      *
-     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $blocks
+     * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|TabsViewData|Htmlable>  $blocks
      */
     private function blocks(array $blocks): View
     {
@@ -268,7 +275,7 @@ final class GalleryStory extends Component
      *
      * @param  int  $leaf  the place of the next table or display among those of the layout, counted as a page counts them
      */
-    private function placed(mixed $block, int $position, int &$leaf): GridViewData|SectionViewData|ContainerViewData|BlockViewData|Htmlable
+    private function placed(mixed $block, int $position, int &$leaf): GridViewData|SectionViewData|ContainerViewData|TabsViewData|BlockViewData|Htmlable
     {
         $inside = function (array $items) use ($position, &$leaf): array {
             $placed = [];
@@ -339,7 +346,7 @@ final class GalleryStory extends Component
         $page = $this->instantiator->make($step->pageClass);
         $context = new DataContext(null, routeValues: array_filter($step->values, is_string(...), ARRAY_FILTER_USE_KEY));
         $leaf = 0;
-        $blocks = array_map(fn (mixed $block): GridViewData|SectionViewData|ContainerViewData|BlockViewData|Htmlable => $this->placed($block, $position, $leaf), $page->blocks(new BlockFactory, $context));
+        $blocks = array_map(fn (mixed $block): GridViewData|SectionViewData|ContainerViewData|TabsViewData|BlockViewData|Htmlable => $this->placed($block, $position, $leaf), $page->blocks(new BlockFactory, $context));
 
         /** @var view-string $view The analyser does not see the views of a package. */
         $view = 'trama::page.over';
@@ -362,18 +369,19 @@ final class GalleryStory extends Component
      */
     private function drawForm(FormBlock $form, StoryCase $case, int $position): View
     {
-        $fields = $this->forms->fields($form, self::class);
+        $layout = $this->forms->layout($form, self::class);
+        $fields = FormContent::flat($layout);
         $actions = $this->forms->actions($form, self::class);
 
         if ($case->skeleton) {
-            return $this->formRenderer->render($fields, $actions, $this->forms->empty($fields), [], "case{$position}-", loading: self::loading());
+            return $this->formRenderer->render($layout, $actions, $this->forms->empty($fields), [], "case{$position}-", loading: self::loading());
         }
 
         $this->typed[$position] ??= $form->reference === null
             ? $this->forms->empty($fields)
             : $this->forms->of($fields, $this->sources->record($form->reference, $this->request), self::class);
 
-        return $this->formRenderer->render($fields, $actions, $this->forms->checked($fields, is_array($this->typed[$position]) ? $this->typed[$position] : []), $case->errors, "case{$position}-", "typed.{$position}");
+        return $this->formRenderer->render($layout, $actions, $this->forms->checked($fields, is_array($this->typed[$position]) ? $this->typed[$position] : []), $case->errors, "case{$position}-", "typed.{$position}");
     }
 
     /**

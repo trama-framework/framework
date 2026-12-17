@@ -7,6 +7,8 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('tramaTableFilters', tramaTableFilters)
     window.Alpine.data('tramaNotifications', tramaNotifications)
     window.Alpine.data('tramaDialog', tramaDialog)
+    window.Alpine.data('tramaTabs', tramaTabs)
+    window.Alpine.data('tramaMarkdownPreview', tramaMarkdownPreview)
 
     // The value of a field that the page keeps, and not the server: a filter
     // of a table. A control that is a component of its own, as a select is,
@@ -29,6 +31,101 @@ document.addEventListener('alpine:init', () => {
             return row.values[name]
         })(),
     )
+})
+
+// Tabs, as the pattern of tabs of the web has them: the arrows move the
+// focus between the tabs, and round from the last to the first; Home and End
+// go to the first and the last. A tab opens on a click, and on Enter or Space,
+// which a button turns into a click: not on focus alone, since opening a tab
+// may load the blocks it holds, or a preview.
+const tramaTabs = (open) => ({
+    open,
+
+    // Opens a tab, and tells what its panel holds, once the panel is in sight.
+    choose(index) {
+        this.open = index
+        const panel = this.$el.closest('.trama-tabs')?.querySelectorAll(':scope > [role=tabpanel]')[index]
+
+        this.$nextTick(() => window.dispatchEvent(new CustomEvent('trama-tab-opened', { detail: panel?.id })))
+    },
+
+    move(event) {
+        const tabs = [...event.currentTarget.querySelectorAll(':scope > [role=tab]')]
+        const at = tabs.indexOf(document.activeElement)
+
+        if (at === -1) {
+            return
+        }
+
+        const to = {
+            ArrowRight: (at + 1) % tabs.length,
+            ArrowLeft: (at - 1 + tabs.length) % tabs.length,
+            Home: 0,
+            End: tabs.length - 1,
+        }[event.key]
+
+        if (to === undefined) {
+            return
+        }
+
+        event.preventDefault()
+        tabs[to].focus()
+    },
+})
+
+// Livewire sends a call of a component once the first drawing of the page is
+// finished, a moment after it started: a call made before waits for another
+// request to leave with it.
+const livewireStarted = new Promise((resolve) => {
+    if (window.Livewire?.initialRenderIsFinished) {
+        resolve()
+
+        return
+    }
+
+    document.addEventListener('livewire:initialized', () => setTimeout(resolve), { once: true })
+})
+
+// The preview of a field of Markdown: the text as the panel will show it,
+// drawn by the server with the one rule of Markdown, each time the tab
+// Preview is opened. The text is the one in the field now, as written.
+// A field drawn open on Preview comes with the text it was drawn from and its
+// preview: nothing is asked for it.
+const tramaMarkdownPreview = (field, shown = null, html = '') => ({
+    html,
+    busy: false,
+    asked: 0,
+    shown,
+
+    async show() {
+        const text = document.getElementById(field)?.value ?? ''
+
+        // The same text is shown already: nothing to ask.
+        if (text === this.shown) {
+            return
+        }
+
+        const asking = ++this.asked
+        this.shown = text
+        this.busy = true
+
+        try {
+            await livewireStarted
+            const html = await this.$wire.markdownPreview(text)
+
+            if (asking === this.asked) {
+                this.html = typeof html === 'string' ? html : ''
+            }
+        } catch (failed) {
+            // Asked again the next time the tab is seen.
+            this.shown = null
+            throw failed
+        } finally {
+            if (asking === this.asked) {
+                this.busy = false
+            }
+        }
+    },
 })
 
 // The row of filters of a table. It keeps the value of each field on the

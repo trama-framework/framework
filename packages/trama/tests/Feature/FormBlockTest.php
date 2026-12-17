@@ -214,7 +214,7 @@ it('refuses, when the page opens, a form that makes no sense', function (Closure
     ],
     'something that is not a field' => [
         fn (BlockFactory $block): FormBlock => $block->form(fn (FieldFactory $field): array => ['name']),
-        'A form of the page ['.ConfiguredLayoutPage::class.'] holds a [string], which is not a field. A form holds the fields its function builds with the field factory: $field->text(\'name\').',
+        'A form of the page ['.ConfiguredLayoutPage::class.'] holds a [string], which is not a field. A form holds the fields its function builds with the field factory, $field->text(\'name\'), and the tabs that hold them, $field->tabs([...]).',
     ],
     'two fields of one name' => [
         fn (BlockFactory $block): FormBlock => $block->form(fn (FieldFactory $field): array => [$field->text('name'), $field->textarea('name')]),

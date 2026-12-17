@@ -6,6 +6,7 @@ namespace Trama\Screen\Gallery;
 
 use ReflectionClass;
 use Trama\Data\Names;
+use Trama\Screen\Gallery\Stories\ActionStory;
 use Trama\Screen\Gallery\Stories\AvatarStory;
 use Trama\Screen\Gallery\Stories\BadgeStory;
 use Trama\Screen\Gallery\Stories\CheckboxRadioStory;
@@ -21,6 +22,7 @@ use Trama\Screen\Gallery\Stories\IconStory;
 use Trama\Screen\Gallery\Stories\ImageStory;
 use Trama\Screen\Gallery\Stories\KeyValuesStory;
 use Trama\Screen\Gallery\Stories\LoadingApartStory;
+use Trama\Screen\Gallery\Stories\PageOverStory;
 use Trama\Screen\Gallery\Stories\PagePiecesStory;
 use Trama\Screen\Gallery\Stories\RawCellStory;
 use Trama\Screen\Gallery\Stories\RowAndStackStory;
@@ -52,10 +54,10 @@ final readonly class GalleryIndex
     public function sections(): array
     {
         return array_map(self::byName(...), [
-            'Page' => [GridStory::class, LoadingApartStory::class, FailedBlockStory::class, EmptyStateStory::class, PagePiecesStory::class, RowAndStackStory::class],
+            'Page' => [GridStory::class, LoadingApartStory::class, FailedBlockStory::class, EmptyStateStory::class, PagePiecesStory::class, RowAndStackStory::class, PageOverStory::class],
             'Table' => [RawCellStory::class, TableStory::class, TableFiltersStory::class, TableTitleStory::class],
             'Display' => [DisplayStory::class, AvatarStory::class, BadgeStory::class, IconStory::class, ColourStory::class, ImageStory::class, KeyValuesStory::class, CodeStory::class],
-            'Form' => [FormStory::class, TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class, CheckboxRadioStory::class, ToggleButtonsStory::class, ColorSliderStory::class],
+            'Form' => [ActionStory::class, FormStory::class, TextFieldStory::class, SelectStory::class, TextAreaStory::class, TextTypeStory::class, CheckboxRadioStory::class, ToggleButtonsStory::class, ColorSliderStory::class],
         ]);
     }
 

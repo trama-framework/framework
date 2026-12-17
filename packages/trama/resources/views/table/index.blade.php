@@ -84,4 +84,7 @@
             @endif
         </div>
     </div>
+
+    {{-- The modal of the action of a row being asked. --}}
+    {{ $data->modal }}
 </div>

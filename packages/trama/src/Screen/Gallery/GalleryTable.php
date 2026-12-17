@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Gallery;
 
+use Closure;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Livewire\Attributes\Locked;
@@ -14,6 +16,9 @@ use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\ModelCollection;
 use Trama\Instantiator;
+use Trama\Screen\Action\ActionButtons;
+use Trama\Screen\Action\ActionContent;
+use Trama\Screen\Action\ActionFactory;
 use Trama\Screen\Block\ShowsATable;
 use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Form\SelectField;
@@ -149,6 +154,54 @@ final class GalleryTable extends Component
 
     /** The address of the gallery names the story, and nothing of its tables. */
     protected function writeTheAddress(array $query): void {}
+
+    protected function keepsTheAddress(): bool
+    {
+        return true;
+    }
+
+    protected function idPrefix(): string
+    {
+        return '';
+    }
+
+    /** A page opened from a table of the gallery has nothing under it to reload. */
+    protected function openerOfAPageOver(): int
+    {
+        return -1;
+    }
+
+    /** The actions of a row, drawn as a table of a page draws them. In the gallery an action runs nothing. */
+    protected function rowActionsShown(Table $table): ?Closure
+    {
+        $panelClass = $this->panelShown();
+
+        if ($panelClass === null) {
+            return null;
+        }
+
+        $place = 'rowActions() of ['.$table::class.']';
+
+        return function (Model $row) use ($table, $panelClass, $place): ?Htmlable {
+            $context = new DataContext(null, $row, $this->recordTheRowsAreOf());
+            $actions = $this->make(ActionContent::class)->of($table->rowActions(new ActionFactory, $context), $place);
+
+            return $actions === [] ? null : $this->make(ActionButtons::class)->of($actions, $context, $row->id, $panelClass, $place);
+        };
+    }
+
+    protected function actionModalShown(): null
+    {
+        return null;
+    }
+
+    /**
+     * An action pressed in the gallery runs nothing: its modal and what it
+     * answers are cases of their own.
+     *
+     * @internal Called by Livewire.
+     */
+    public function startAction(): void {}
 
     protected function context(?Model $parentModel = null): DataContext
     {

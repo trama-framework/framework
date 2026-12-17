@@ -44,6 +44,12 @@ final readonly class Notification
         return new self($text);
     }
 
+    /** Something that went wrong, which the text says, with no code to quote. */
+    public static function wentWrong(string $text): self
+    {
+        return new self($text, true);
+    }
+
     /**
      * What a person is told of something a submit threw.
      *

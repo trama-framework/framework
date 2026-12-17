@@ -75,7 +75,11 @@ function tableBlocksOf(string $html): array
 {
     preg_match_all('/wire:snapshot="([^"]+)"/', $html, $found);
 
-    return array_map(static fn (string $snapshot): string => html_entity_decode($snapshot, ENT_QUOTES), $found[1]);
+    // The place of a page opened over this one is on every page, and is no table.
+    return array_values(array_filter(
+        array_map(static fn (string $snapshot): string => html_entity_decode($snapshot, ENT_QUOTES), $found[1]),
+        static fn (string $snapshot): bool => json_decode($snapshot, true)['memo']['name'] === 'trama-table-block',
+    ));
 }
 
 /**
@@ -702,10 +706,12 @@ it('keeps nothing of a record in its state after a page change and a sort', func
 
         // The filters are the one thing that is not a single value: the text of each, by its name. This table declares none.
         // The values of the address are text by name, and this page has none; a table of no reference waits for none.
-        expect($names)->toBe(['addressPrefix', 'cursor', 'cursorIsFromTheAddress', 'filters', 'page', 'pageClass', 'pageRoute', 'panelClass', 'position', 'reference', 'routeValues', 'size', 'sortedBy', 'sortedDescending', 'waiting'])
+        expect($names)->toBe(['acting', 'actionData', 'addressPrefix', 'cursor', 'cursorIsFromTheAddress', 'filters', 'layer', 'opener', 'page', 'pageClass', 'pageRoute', 'panelClass', 'position', 'reference', 'routeValues', 'size', 'sortedBy', 'sortedDescending', 'waiting'])
             ->and($state['filters'])->toBe([[], ['s' => 'arr']])
             ->and($state['routeValues'])->toBe([[], ['s' => 'arr']])
-            ->and(array_filter(array_diff_key($state, ['filters' => 0, 'routeValues' => 0]), static fn (mixed $value): bool => ! is_scalar($value) && $value !== null))->toBe([])
+            // Nothing was typed in the modal of an action: there is none.
+            ->and($state['actionData'])->toBe([[], ['s' => 'arr']])
+            ->and(array_filter(array_diff_key($state, ['filters' => 0, 'routeValues' => 0, 'actionData' => 0]), static fn (mixed $value): bool => ! is_scalar($value) && $value !== null))->toBe([])
             ->and($snapshot)->not->toContain('Lovelace', 'Dijkstra', '@example.com', 'Lisbon', 'Retail');
     }
 
@@ -725,6 +731,10 @@ it('keeps nothing of a record in its state after a page change and a sort', func
         'routeValues' => [[], ['s' => 'arr']],
         'reference' => '',
         'waiting' => false,
+        'layer' => '',
+        'opener' => -1,
+        'acting' => null,
+        'actionData' => [[], ['s' => 'arr']],
     ]);
 });
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Table;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Trama\Screen\Part\TitleViewData;
 
 /**
@@ -20,6 +21,7 @@ final readonly class TableViewData
      * @param  ?TableFiltersViewData  $filters  the row of filters above the table, or null for a table with none
      * @param  ?TitleViewData  $title  the title in the head of its frame, or null for none
      * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left, as the classes of each screen, the empty text at the top
+     * @param  ?Htmlable  $modal  the modal of the action being asked, or null
      */
     public function __construct(
         public array $columns,
@@ -30,5 +32,6 @@ final readonly class TableViewData
         public ?TableFiltersViewData $filters = null,
         public string $verticalAlignment = '',
         public ?TitleViewData $title = null,
+        public ?Htmlable $modal = null,
     ) {}
 }

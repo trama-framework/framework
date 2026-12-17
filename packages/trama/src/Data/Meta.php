@@ -23,6 +23,16 @@ final readonly class Meta
     ) {}
 
     /**
+     * The same, with another version: the one the person saw.
+     *
+     * @internal
+     */
+    public function withVersion(?string $version): self
+    {
+        return clone ($this, ['version' => $version]);
+    }
+
+    /**
      * Whether the API said the person may do this. What the API did not
      * mention is not allowed.
      */

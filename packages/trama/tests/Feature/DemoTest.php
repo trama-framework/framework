@@ -125,17 +125,17 @@ it('writes no support code for the update of a block', function (): void {
     expect(json_encode($response->json()))->not->toContain('demo-support-code');
 });
 
-it('opens the page of a customer of the demo from a row of the list: its display and its form, read once', function (): void {
+it('opens the page of a customer of the demo from a row of the list: its display, its actions and its form, read once', function (): void {
     $this->post('/admin/login', ['email' => 'ana@example.com', 'password' => 'trama-demo'])->assertRedirect();
 
-    // Each row of the list is a link to the page of its customer.
-    expect(seen('/admin/customers'))->toContain('href="/admin/customers/1"', 'href="/admin/customers/2"');
+    // Each row of the list is a link to the page of its customer, which a plain click opens over the list.
+    expect(seen('/admin/customers'))->toContain('href="/admin/customers/1"', 'href="/admin/customers/2"', 'data-trama-over="');
 
     Http::fake(['*/nothing-is-faked' => Http::response()]);
 
     $page = seen('/admin/customers/1');
     $read = array_filter(Http::recorded()->all(), static fn (array $call): bool => str_ends_with($call[0]->url(), '/customers/1'));
 
-    expect($page)->toContain('Customer 1', 'Ada Lovelace', 'ada.lovelace@example.com', 'Retail', 'Edit', 'class="trama-form"', 'id="form1-name"', 'id="form1-email"', 'Save', 'Cancel')
+    expect($page)->toContain('Customer 1', 'Ada Lovelace', 'ada.lovelace@example.com', 'Retail', 'Active', 'Block', 'Edit', 'class="trama-form"', 'id="form2-name"', 'id="form2-email"', 'Save', 'Cancel')
         ->and($read)->toHaveCount(1);
 });

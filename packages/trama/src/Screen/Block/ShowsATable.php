@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Trama\Screen\Block;
 
 use Closure;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Trama\Data\Api\ApiConfigs;
@@ -18,8 +19,11 @@ use Trama\Data\SortDirection;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\TextField;
 use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInModal;
 use Trama\Screen\NextStep\OpenInPage;
+use Trama\Screen\NextStep\OpenInSlideOver;
 use Trama\Screen\NextStep\PageAddresses;
+use Trama\Screen\Page\PageOver;
 use Trama\Screen\Panel\Panel;
 use Trama\Screen\Part\TitleViewData;
 use Trama\Screen\Table\Column;
@@ -28,6 +32,7 @@ use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateFactory;
 use Trama\Screen\Table\EmptyStateViewData;
 use Trama\Screen\Table\PageSizesViewData;
+use Trama\Screen\Table\RowLeads;
 use Trama\Screen\Table\ServerCall;
 use Trama\Screen\Table\Table;
 use Trama\Screen\Table\TableAddress;
@@ -160,6 +165,28 @@ trait ShowsATable
      * @return ?class-string<Panel>
      */
     abstract protected function panelShown(): ?string;
+
+    /**
+     * What draws the actions of a row, or null for a table that draws none.
+     *
+     * @return ?Closure(Model): ?Htmlable
+     */
+    abstract protected function rowActionsShown(Table $table): ?Closure;
+
+    /** The modal of the action of a row being asked, or null. */
+    abstract protected function actionModalShown(): ?Htmlable;
+
+    /**
+     * The block a page opened over the list reloads with what it does: the
+     * place of this table on its page, or -1 for a table shown outside a page.
+     */
+    abstract protected function openerOfAPageOver(): int;
+
+    /** What comes before the ids of the table: a table of a page opened over another has ids of its own. */
+    abstract protected function idPrefix(): string;
+
+    /** Whether the table keeps its page, its sort and its filters in the address of the page. */
+    abstract protected function keepsTheAddress(): bool;
 
     /**
      * The context of whoever shows the table, which its source is asked with.
@@ -406,7 +433,7 @@ trait ShowsATable
         }
 
         if ($this->filtersWereSet) {
-            $this->dispatch(TableFilters::EVENT, key: $this->addressPrefix, values: $this->filters);
+            $this->dispatch(TableFilters::EVENT, key: $this->idPrefix().$this->addressPrefix, values: $this->filters);
         }
 
         $clear = new ServerCall('clearFilters');
@@ -428,12 +455,15 @@ trait ShowsATable
                     default => $this->emptyState($table),
                 },
                 pagination: $config->pagination->hasControls() ? $records->pagination : null,
-                sizes: $config->pagination->resolvedSizes() === [] ? null : new PageSizesViewData($config->pagination->resolvedSizes(), $this->pageSize(), 'changeSize', $this->addressPrefix.'size'),
-                addressPrefix: $this->addressPrefix,
-                filters: $this->tableFilters()->viewData($this->declaredFilters(), $this->filters, $this->addressPrefix, 'applyFilters', [], $clear, $config->filters->appliesOnChange(), $config->filters->hasLabelsInside()),
+                sizes: $config->pagination->resolvedSizes() === [] ? null : new PageSizesViewData($config->pagination->resolvedSizes(), $this->pageSize(), 'changeSize', $this->idPrefix().$this->addressPrefix.'size'),
+                addressPrefix: $this->keepsTheAddress() ? $this->addressPrefix : null,
+                filters: $this->tableFilters()->viewData($this->declaredFilters(), $this->filters, $this->idPrefix().$this->addressPrefix, 'applyFilters', [], $clear, $config->filters->appliesOnChange(), $config->filters->hasLabelsInside()),
                 verticalAlignment: $this->alignmentShown(),
                 title: $this->titleShown(),
                 rowAddress: $this->whereARowLeads($table),
+                rowActions: $this->rowActionsOf($table),
+                modal: $this->actionModalShown(),
+                idPrefix: $this->idPrefix(),
             );
         } catch (ColumnException $refused) {
             // The column does not know its table: the table says its own name as it passes the refusal on.
@@ -443,11 +473,13 @@ trait ShowsATable
 
     /**
      * What answers where a click on a row leads: the table is asked for each
-     * row, with the row as the record of its context, and a step that opens
-     * a page becomes the address of that page, written in the row when it is
-     * drawn. A row whose step does nothing has no address.
+     * row, with the row as the record of its context. A step that opens a
+     * page becomes the address of that page, written in the row when it is
+     * drawn; a step that opens a page over the list becomes that address and
+     * what the server signed to open it. A row whose step does nothing has no
+     * address.
      *
-     * @return Closure(array<string, mixed>|Model): ?string
+     * @return Closure(array<string, mixed>|Model): ?RowLeads
      */
     private function whereARowLeads(Table $table): Closure
     {
@@ -455,17 +487,40 @@ trait ShowsATable
         $nextStep = new NextStepFactory;
         // One for this drawing: the route of a page is looked for once, however many rows open it.
         $addresses = $this->make(PageAddresses::class);
+        $over = $this->make(PageOver::class);
         $panelClass = $this->panelShown();
+        $opener = $this->openerOfAPageOver();
 
-        return static function (array|Model $row) use ($table, $context, $nextStep, $addresses, $panelClass): ?string {
+        return static function (array|Model $row) use ($table, $context, $nextStep, $addresses, $over, $panelClass, $opener): ?RowLeads {
             if (! $row instanceof Model || $panelClass === null) {
                 return null;
             }
 
             $step = $table->onRowClick(new DataContext($context->session, $row, $context->parentModel, $context->routeValues), $nextStep);
+            $where = 'onRowClick() of ['.$table::class.']';
 
-            return $step instanceof OpenInPage ? $addresses->of($panelClass, $step, 'onRowClick() of ['.$table::class.']') : null;
+            return match (true) {
+                $step instanceof OpenInPage => new RowLeads($addresses->of($panelClass, $step, $where)),
+                $step instanceof OpenInModal, $step instanceof OpenInSlideOver => new RowLeads(
+                    $addresses->of($panelClass, new OpenInPage($step->pageClass, $step->values), $where),
+                    $over->sign($panelClass, $step, $opener, $where, $addresses),
+                ),
+                default => null,
+            };
         };
+    }
+
+    /**
+     * What draws the actions of a row: the ones its table answers for it, or
+     * nothing for a table that has none.
+     *
+     * @return ?Closure(array<string, mixed>|Model): ?Htmlable
+     */
+    private function rowActionsOf(Table $table): ?Closure
+    {
+        $shown = $this->rowActionsShown($table);
+
+        return $shown === null ? null : static fn (array|Model $row): ?Htmlable => $row instanceof Model ? $shown($row) : null;
     }
 
     /**

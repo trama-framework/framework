@@ -86,7 +86,7 @@ function waitingBlocksOf(string $html): array
     foreach ($roots[0] as $root) {
         $decoded = html_entity_decode($root, ENT_QUOTES);
 
-        if (preg_match('/wire:snapshot="([^"]+)"/', $root, $snapshot) && preg_match('/Livewire\.dispatch\(\'(trama-reference\.[a-z0-9]+)\'\)/', $decoded, $event)) {
+        if (preg_match('/wire:snapshot="([^"]+)"/', $root, $snapshot) && preg_match('/Livewire\.dispatch\(\'(trama-reference\.[a-z0-9.]+)\'\)/', $decoded, $event)) {
             $waiting[] = ['snapshot' => html_entity_decode($snapshot[1], ENT_QUOTES), 'event' => $event[1]];
         }
     }

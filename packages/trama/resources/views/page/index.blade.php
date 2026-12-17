@@ -21,4 +21,11 @@
             </div>
         </div>
     </div>
+
+    @if ($data->panelClass !== '')
+        {{-- Where a page opened over this one stands. --}}
+        <x-slot:over>
+            @livewire(\Trama\Screen\Page\PageOverHost::NAME, ['panelClass' => $data->panelClass], key('page-over'))
+        </x-slot:over>
+    @endif
 </x-trama::panel.shell>

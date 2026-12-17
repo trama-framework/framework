@@ -11,8 +11,9 @@
     $sidebarFooter  optional, Htmlable: what the plugins of the panel show at the foot of the sidebar. It is
                  written with the sidebar, which is also after the page and its blocks did their work. A
                  screen with no sidebar never draws it.
+    $over        optional slot: where a page opened over this one stands, outside the place of the page.
 --}}
-@props(['data', 'menu' => null, 'navigation' => null, 'footer' => null, 'sidebarFooter' => null])
+@props(['data', 'menu' => null, 'navigation' => null, 'footer' => null, 'sidebarFooter' => null, 'over' => null])
 
 @php
     $hasNavigation = $navigation !== null || $menu !== null;
@@ -63,6 +64,8 @@
     </div>
 
     <x-trama::panel.notifications />
+
+    {{ $over }}
 
     @if ($footer !== null)
         {{-- A root of Alpine, so that what arrives later for the update of a block comes alive where it is put. --}}

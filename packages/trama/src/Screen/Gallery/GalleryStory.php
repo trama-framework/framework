@@ -14,9 +14,18 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 use LogicException;
 use Trama\Data\Api\ApiException;
+use Trama\Data\DataContext;
+use Trama\Data\Meta;
 use Trama\Data\Model;
 use Trama\Instantiator;
+use Trama\Screen\Action\ActionButtons;
+use Trama\Screen\Action\ActionContent;
+use Trama\Screen\Action\ActionFactory;
+use Trama\Screen\Action\ActionRenderer;
+use Trama\Screen\Action\Confirmation;
+use Trama\Screen\Action\ConfirmationFactory;
 use Trama\Screen\Block\Block;
+use Trama\Screen\Block\BlockFactory;
 use Trama\Screen\Block\BlockState;
 use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Block\FormBlock;
@@ -25,11 +34,15 @@ use Trama\Screen\Block\TableBlock;
 use Trama\Screen\Display\DisplayContent;
 use Trama\Screen\Display\DisplayRenderer;
 use Trama\Screen\Form\Field;
+use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Form\FormContent;
 use Trama\Screen\Form\FormRenderer;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\NextStep\NextStep;
+use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInSlideOver;
+use Trama\Screen\NextStep\PageAddresses;
 use Trama\Screen\Notification\Notification;
 use Trama\Screen\Page\BlockViewData;
 use Trama\Screen\Page\ContainerViewData;
@@ -167,6 +180,9 @@ final class GalleryStory extends Component
                 StoryCaseKind::FailedBlock => $this->states->failed(self::built($case->build, ApiException::class), self::CODE),
                 StoryCaseKind::Form => $this->drawForm(self::built($case->build, FormBlock::class), $case, $position),
                 StoryCaseKind::Notification => $this->drawNotification($case->build),
+                StoryCaseKind::ActionModal => $this->drawActionModal($case, $position),
+                StoryCaseKind::ActionsBlock => $this->drawActionsBlock($case),
+                StoryCaseKind::PageOver => $this->drawPageOver($case, $position),
                 // A skeleton is drawn as a page draws it: the function of a display is called with no record.
                 StoryCaseKind::Display => $case->skeleton
                     ? $this->displays->skeleton($this->content($case->build, null), self::loading())
@@ -176,7 +192,7 @@ final class GalleryStory extends Component
             $cases[] = new StoryCaseViewData(
                 name: $case->name,
                 component: $component,
-                code: $this->highlighter->highlight($this->code->of($case->onRowClick ?? $case->filters ?? $case->build)),
+                code: $this->highlighter->highlight($this->code->of($case->rowActions ?? $case->onRowClick ?? $case->filters ?? $case->build)),
                 waiting: $case->waiting,
             );
         }
@@ -276,6 +292,68 @@ final class GalleryStory extends Component
     }
 
     /**
+     * The modal of an action, drawn by the renderer a panel draws it with,
+     * from what the case asks: its confirmation and its fields.
+     */
+    private function drawActionModal(StoryCase $case, int $position): Htmlable
+    {
+        $asked = ($case->build)(new ConfirmationFactory, new FieldFactory);
+        $confirmation = $asked['confirmation'];
+        $fields = $asked['fields'];
+        $label = is_string($case->rows[0]['label'] ?? null) ? $case->rows[0]['label'] : '';
+        $values = is_array($case->rows[0]['values'] ?? null) ? $case->rows[0]['values'] : [];
+
+        return $this->instantiator->make(ActionRenderer::class)->modal(
+            heading: $confirmation->title ?? $label,
+            message: $confirmation?->message,
+            fields: $fields,
+            values: $this->forms->checked($fields, $values),
+            errors: $case->errors,
+            confirm: $label,
+            id: "story-action{$position}",
+        );
+    }
+
+    /**
+     * A block of actions, drawn as a page draws it, for a city of the
+     * gallery that is open. In the gallery an action runs nothing.
+     */
+    private function drawActionsBlock(StoryCase $case): Htmlable
+    {
+        $place = 'a block of actions of the gallery';
+        $record = new GalleryRow('lisbon', new Meta, ['id' => 'lisbon', 'name' => 'Lisbon', 'closed' => false]);
+        $actions = $this->instantiator->make(ActionContent::class)->of(($case->build)(new ActionFactory), $place);
+
+        return $this->instantiator->make(ActionButtons::class)->of($actions, new DataContext(null, $record), $record->id, is_subclass_of($this->panelClass, Panel::class) ? $this->panelClass : null, $place) ?? new HtmlString('');
+    }
+
+    /**
+     * A page opened over another, drawn in its place, open: its title, its
+     * head with the link to the page itself, and its blocks, drawn as the
+     * gallery draws a layout.
+     */
+    private function drawPageOver(StoryCase $case, int $position): Htmlable
+    {
+        $step = ($case->build)(new NextStepFactory);
+
+        $page = $this->instantiator->make($step->pageClass);
+        $context = new DataContext(null, routeValues: array_filter($step->values, is_string(...), ARRAY_FILTER_USE_KEY));
+        $leaf = 0;
+        $blocks = array_map(fn (mixed $block): GridViewData|SectionViewData|ContainerViewData|BlockViewData|Htmlable => $this->placed($block, $position, $leaf), $page->blocks(new BlockFactory, $context));
+
+        /** @var view-string $view The analyser does not see the views of a package. */
+        $view = 'trama::page.over';
+
+        return new HtmlString(view($view, [
+            'title' => $page->title($context),
+            'slideOver' => $step instanceof OpenInSlideOver,
+            // Drawn outside a panel, the page has no address to link to.
+            'address' => is_subclass_of($this->panelClass, Panel::class) ? $this->instantiator->make(PageAddresses::class)->of($this->panelClass, $step, 'a page over another of the gallery') : '#',
+            'blocks' => $blocks,
+        ])->render());
+    }
+
+    /**
      * A form as a page draws it, with the same reader and the same
      * renderer: its fields empty, or with the values of its record, and the
      * messages the case wrote under them. Its skeleton is drawn as a block
@@ -326,6 +404,22 @@ final class GalleryStory extends Component
      * @internal Called by Livewire.
      */
     public function submit(mixed $index = 0): void {}
+
+    /**
+     * The buttons of the modal of an action, which in the gallery run
+     * nothing.
+     *
+     * @internal Called by Livewire.
+     */
+    public function confirmAction(): void {}
+
+    /**
+     * The button that cancels the modal of an action, and Escape: in the
+     * gallery the modal stays, to be looked at.
+     *
+     * @internal Called by Livewire.
+     */
+    public function closeAction(): void {}
 
     /** What a screen reader hears while a skeleton of the gallery loads, as a block says it. */
     public static function loading(): string

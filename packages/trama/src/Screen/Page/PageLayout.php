@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Contracts\Support\Htmlable;
 use LogicException;
 use Trama\Data\Names;
+use Trama\Screen\Block\ActionsBlock;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Block\DisplayBlock;
 use Trama\Screen\Block\FormBlock;
@@ -45,7 +46,7 @@ final readonly class PageLayout
      * its page, when it says so or an organiser around it does.
      *
      * @param  array<array-key, mixed>  $placed  what blocks() of the page answered
-     * @return list<TableBlock|DisplayBlock|FormBlock>
+     * @return list<TableBlock|DisplayBlock|FormBlock|ActionsBlock>
      */
     public function leaves(array $placed, string $pageClass): array
     {
@@ -210,7 +211,7 @@ final readonly class PageLayout
      * grid is refused.
      *
      * @param  array<array-key, mixed>  $items
-     * @param  list<TableBlock|DisplayBlock|FormBlock>  $leaves
+     * @param  list<TableBlock|DisplayBlock|FormBlock|ActionsBlock>  $leaves
      */
     private function walk(array $items, string $pageClass, bool $inDisplay, bool $withPage, array &$leaves): void
     {
@@ -282,7 +283,7 @@ final readonly class PageLayout
                 throw self::notAPieceOfADisplay($pageClass, $item);
             }
 
-            if ($item instanceof TableBlock || $item instanceof DisplayBlock || $item instanceof FormBlock) {
+            if ($item instanceof TableBlock || $item instanceof DisplayBlock || $item instanceof FormBlock || $item instanceof ActionsBlock) {
                 $leaves[] = $withPage ? $item->withPage() : $item;
 
                 continue;
@@ -310,10 +311,11 @@ final readonly class PageLayout
             return new LogicException("A display of the page [{$pageClass}] holds a {$kind}, a piece of a page. Inside a display, sections, rows and stacks hold the pieces of the display: place the {$kind} on the page, beside the display.");
         }
 
-        if ($item instanceof TableBlock || $item instanceof DisplayBlock || $item instanceof FormBlock) {
+        if ($item instanceof TableBlock || $item instanceof DisplayBlock || $item instanceof FormBlock || $item instanceof ActionsBlock) {
             $kind = match (true) {
                 $item instanceof TableBlock => 'table',
                 $item instanceof DisplayBlock => 'display',
+                $item instanceof ActionsBlock => 'block of actions',
                 default => 'form',
             };
 

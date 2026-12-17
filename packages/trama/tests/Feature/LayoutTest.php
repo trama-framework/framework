@@ -45,6 +45,9 @@ function namesOfTheBlocks(string $html): array
 {
     preg_match_all('/wire:snapshot="([^"]+)"/', $html, $found);
 
+    // The place of a page opened over this one is on every page, and is no block.
+    $found[1] = array_values(array_filter($found[1], static fn (string $snapshot): bool => ! str_contains(html_entity_decode($snapshot, ENT_QUOTES), '"name":"trama-page-over-host"')));
+
     return array_map(static function (string $snapshot): array {
         $state = json_decode(html_entity_decode($snapshot, ENT_QUOTES), true, flags: JSON_THROW_ON_ERROR);
 

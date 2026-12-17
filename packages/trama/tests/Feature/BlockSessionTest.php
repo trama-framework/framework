@@ -13,6 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Trama\Data\Session;
 use Trama\Screen\Auth\PanelSessions;
+use Trama\Screen\Page\PageOverHost;
 use Trama\Tests\Fixtures\Data\DemoApi;
 use Trama\Tests\Fixtures\Pages\CountingBlock;
 use Trama\Tests\Fixtures\Pages\CustomerListPage;
@@ -55,7 +56,10 @@ function snapshotsOf(string $html): array
 {
     preg_match_all('/wire:snapshot="([^"]+)"/', $html, $found);
 
-    return array_map(static fn (string $snapshot): string => html_entity_decode($snapshot, ENT_QUOTES), $found[1]);
+    $snapshots = array_map(static fn (string $snapshot): string => html_entity_decode($snapshot, ENT_QUOTES), $found[1]);
+
+    // The place of a page opened over this one is on every page, and is no block.
+    return array_values(array_filter($snapshots, static fn (string $snapshot): bool => json_decode($snapshot, true)['memo']['name'] !== PageOverHost::NAME));
 }
 
 /**
@@ -237,6 +241,12 @@ it('keeps in the state of a table block the panel, the page, its route, the tabl
         'routeValues' => [[], ['s' => 'arr']],
         'reference' => '',
         'waiting' => false,
+        // On the page the address opened, opened by no block under it.
+        'layer' => '',
+        'opener' => -1,
+        // No action is being asked, and nothing was typed for one.
+        'acting' => null,
+        'actionData' => [[], ['s' => 'arr']],
     ])->and($snapshot)->not->toContain('Ada Lovelace', 'ada.lovelace@example.com', 'Lisbon');
 
     // And after an update, which is when a block would be tempted to keep what it read.

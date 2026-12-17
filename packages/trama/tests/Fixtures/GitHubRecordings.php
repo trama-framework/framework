@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Tests\Fixtures;
 
+use Closure;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use LogicException;
@@ -47,10 +48,24 @@ final class GitHubRecordings
      * fails the test.
      *
      * @param  array<string, string>  $instead  a path of the API => the recording that answers it, whatever the query: to make a call fail
+     * @param  array<string, int>  $slow  a path of the API => how many milliseconds its answer waits before it leaves: an API that answers slowly
+     * @param  ?Closure(string, float): void  $answered  told the path of each call, and the moment its answer left, in milliseconds since 1970
      */
-    public function answer(array $instead = []): void
+    public function answer(array $instead = [], array $slow = [], ?Closure $answered = null): void
     {
-        Http::fake(fn (Request $request) => $this->response($request, $instead));
+        Http::fake(function (Request $request) use ($instead, $slow, $answered) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+            // The server of the browser tests answers in this one process: the wait holds it, as a slow API holds a block.
+            if (isset($slow[$path])) {
+                usleep($slow[$path] * 1000);
+            }
+
+            $response = $this->response($request, $instead);
+            $answered?->__invoke($path, microtime(true) * 1000);
+
+            return $response;
+        });
     }
 
     /**

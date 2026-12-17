@@ -171,7 +171,7 @@ it('draws the other blocks when one fails, and draws that one when the person tr
         ->assertSee('Alan Turing');
 
     // The button does something once Livewire took the three blocks in hand.
-    until($page, 'window.Livewire !== undefined && window.Livewire.all().length === 3', 'Livewire took the blocks in hand');
+    until($page, 'window.Livewire !== undefined && window.Livewire.all().filter((component) => component.name !== "trama-page-over-host").length === 3', 'Livewire took the blocks in hand');
 
     $page->click('.trama-block-failed-retry');
 
@@ -283,7 +283,7 @@ it('says a table is busy while a slow answer is on its way, that table alone, an
     ]);
 
     $page = openTheLayout('/layout/any');
-    until($page, 'window.Livewire !== undefined && window.Livewire.all().length === 2', 'Livewire took the blocks in hand');
+    until($page, 'window.Livewire !== undefined && window.Livewire.all().filter((component) => component.name !== "trama-page-over-host").length === 2', 'Livewire took the blocks in hand');
     watchBusy($page);
 
     $page->click('.fi-pagination-next-btn');
@@ -310,7 +310,7 @@ it('shows nothing busy for a quick answer', function (): void {
     config()->set('layout-blocks', static fn ($block): array => [$block->table(EventTable::class)->withPage()]);
 
     $page = openTheLayout('/layout/any');
-    until($page, 'window.Livewire !== undefined && window.Livewire.all().length === 1', 'Livewire took the block in hand');
+    until($page, 'window.Livewire !== undefined && window.Livewire.all().filter((component) => component.name !== "trama-page-over-host").length === 1', 'Livewire took the block in hand');
     watchBusy($page);
 
     // How long each request of the block took, from the moment it left to the moment its answer was drawn.

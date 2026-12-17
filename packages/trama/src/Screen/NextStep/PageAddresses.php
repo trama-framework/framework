@@ -36,7 +36,7 @@ final class PageAddresses
      * @param  class-string<Panel>  $panelClass
      * @param  string  $writtenIn  where the step was written, as a refusal says it: "onRowClick() of [App\CustomerTable]"
      */
-    public function of(string $panelClass, OpenInPage $step, string $writtenIn): string
+    public function of(string $panelClass, OpenInPage|OpenInModal|OpenInSlideOver $step, string $writtenIn): string
     {
         $pageClass = $step->pageClass;
         $route = $this->routes[$panelClass.'|'.$pageClass] ??= $this->pages->route($panelClass, $pageClass);

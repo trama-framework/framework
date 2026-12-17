@@ -21,6 +21,7 @@ final readonly class PageViewData
      * @param  list<BlockViewData|GridViewData|SectionViewData|ContainerViewData|Htmlable>  $blocks  the blocks, and the organisers that place them, in the order written; a simple piece comes drawn
      * @param  ?Htmlable  $footer  what the plugins of the panel show at the foot of the page, drawn when the shell gets there
      * @param  ?Htmlable  $sidebarFooter  what the plugins of the panel show at the foot of the sidebar, drawn when the shell gets there
+     * @param  string  $panelClass  the panel of the page, where a page opened over it stands; the empty text for a page with nothing that opens one
      */
     public function __construct(
         public PanelShellData $shell,
@@ -29,5 +30,6 @@ final readonly class PageViewData
         public array $blocks,
         public ?Htmlable $footer = null,
         public ?Htmlable $sidebarFooter = null,
+        public string $panelClass = '',
     ) {}
 }

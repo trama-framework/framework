@@ -46,7 +46,10 @@ final readonly class TableRenderer
      * @param  ?TableFiltersViewData  $filters  the row of filters above the table, or null for a table with none
      * @param  ?PageSizesViewData  $sizes  the sizes of a page the person may choose, or null when they do not choose
      * @param  string  $verticalAlignment  where what the table holds stands in the height its frame has left, as the classes of each screen, the empty text at the top
-     * @param  ?Closure(array<string, mixed>|Model): ?string  $rowAddress  the address of the page a click on a row opens, or null for a row that opens nothing; null when no row opens anything
+     * @param  ?Closure(array<string, mixed>|Model): ?RowLeads  $rowAddress  where a click on a row leads, or null for a row that opens nothing; null when no row opens anything
+     * @param  ?Closure(array<string, mixed>|Model): ?Htmlable  $rowActions  the buttons of the actions of a row, or null for none; null for a table with no actions
+     * @param  ?Htmlable  $modal  the modal of the action being asked, or null
+     * @param  string  $idPrefix  what comes before the ids of the table, so two tables of the same name on two layers do not share them
      */
     public function render(
         array $columns,
@@ -62,6 +65,9 @@ final readonly class TableRenderer
         string $verticalAlignment = '',
         ?TitleViewData $title = null,
         ?Closure $rowAddress = null,
+        ?Closure $rowActions = null,
+        ?Htmlable $modal = null,
+        string $idPrefix = '',
     ): View {
         $headers = [];
 
@@ -73,6 +79,14 @@ final readonly class TableRenderer
                 sorted: $sortedBy === $column->name ? $sortDirection : null,
                 sort: $column->isSortable() && $sortMethod !== null ? new ServerCall($sortMethod, $column->name) : null,
             );
+        }
+
+        // The actions of each row, drawn first: the table has a column for them when a row has one.
+        $actions = $rowActions === null ? [] : array_map($rowActions, $rows);
+        $hasActions = array_filter($actions) !== [];
+
+        if ($hasActions) {
+            $headers[] = new ColumnHeaderViewData('', new HtmlString('<span class="fi-sr-only">'.e($this->translator->get('trama::action.column')).'</span>'), 'trama-ta-actions-header', null, null);
         }
 
         $drawn = [];
@@ -95,15 +109,21 @@ final readonly class TableRenderer
                 $alignments[] = $column instanceof ValueColumn || $column instanceof RawColumn ? $column->cellClasses() : '';
             }
 
+            // The actions stand at the end of the row, above its link.
+            if ($hasActions) {
+                $cells[] = $actions[$position] ?? new HtmlString('');
+                $alignments[] = 'trama-ta-actions-cell';
+            }
+
             $id = $row instanceof Model ? $row->id : ($row['id'] ?? $position);
 
             $key = is_scalar($id) ? (string) $id : (string) $position;
-            $address = $rowAddress === null ? null : $rowAddress($row);
+            $leads = $rowAddress === null ? null : $rowAddress($row);
 
-            $drawn[] = $address === null
+            $drawn[] = $leads === null
                 ? new RowViewData(key: $key, cells: $cells, alignments: $alignments)
                 // Named by its place, not by its id: an id of a record may hold what an id of HTML may not.
-                : $this->rowThatOpens($key, $cells, $alignments, $address, "trama-row-{$addressPrefix}{$position}");
+                : $this->rowThatOpens($key, $cells, $alignments, $leads, "trama-row-{$idPrefix}{$addressPrefix}{$position}");
         }
 
         /** @var view-string $view */
@@ -124,6 +144,7 @@ final readonly class TableRenderer
                 filters: $filters,
                 verticalAlignment: $verticalAlignment,
                 title: $title,
+                modal: $modal,
             ),
         ]);
     }
@@ -134,16 +155,20 @@ final readonly class TableRenderer
      * new tab included. The link of the first cell is the link of the row:
      * the keyboard reaches it, and a screen reader reads it with the name of
      * what that cell holds. The others repeat it for the pointer alone, out
-     * of the way of both. Written here, as text already escaped, and not by
-     * a view: it is repeated for every cell of every row.
+     * of the way of both. A row that opens a page over the list says so on
+     * the link of the row, with what the server signed for it: a plain click
+     * opens the page over the list, and a new tab opens the page. Written
+     * here, as text already escaped, and not by a view: it is repeated for
+     * every cell of every row.
      *
      * @param  list<Htmlable>  $cells
      * @param  list<string>  $alignments
      */
-    private function rowThatOpens(string $key, array $cells, array $alignments, string $address, string $labelId): RowViewData
+    private function rowThatOpens(string $key, array $cells, array $alignments, RowLeads $leads, string $labelId): RowViewData
     {
-        $href = e($address);
+        $href = e($leads->href);
         $labelId = e($labelId);
+        $over = $leads->over === null ? '' : ' data-trama-over="'.e($leads->over).'"';
         $forThePointer = "<a class=\"trama-ta-row-link\" href=\"{$href}\" tabindex=\"-1\" aria-hidden=\"true\"></a>";
 
         return new RowViewData(
@@ -153,7 +178,7 @@ final readonly class TableRenderer
             classes: ' fi-clickable trama-ta-row-opens',
             label: " id=\"{$labelId}\"",
             links: $cells === [] ? [] : [
-                "<a class=\"trama-ta-row-link\" href=\"{$href}\" aria-labelledby=\"{$labelId}\"></a>",
+                "<a class=\"trama-ta-row-link\" href=\"{$href}\" aria-labelledby=\"{$labelId}\"{$over}></a>",
                 ...array_fill(0, count($cells) - 1, $forThePointer),
             ],
         );

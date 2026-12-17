@@ -6,11 +6,14 @@ namespace Trama\Screen\Gallery;
 
 use Trama\Data\DataContext;
 use Trama\Data\Model;
+use Trama\Screen\Action\ActionFactory;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\NextStep\DoNothing;
 use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInModal;
 use Trama\Screen\NextStep\OpenInPage;
+use Trama\Screen\NextStep\OpenInSlideOver;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyState;
@@ -74,9 +77,14 @@ final class StoryTable extends Table
     }
 
     /** @param  DataContext<Model>  $context */
-    public function onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage|DoNothing
+    public function onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage|OpenInModal|OpenInSlideOver|DoNothing
     {
         return $this->case->onRowClick === null ? parent::onRowClick($context, $nextStep) : ($this->case->onRowClick)($context, $nextStep);
+    }
+
+    public function rowActions(ActionFactory $action, DataContext $context): array
+    {
+        return $this->case->rowActions === null ? [] : ($this->case->rowActions)($action, $context);
     }
 
     /** @param  DataContext<Model>  $context */

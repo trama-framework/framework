@@ -16,6 +16,7 @@ use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\FieldRenderer;
 use Trama\Screen\Table\ColumnFactory;
 use Trama\Screen\Table\EmptyStateViewData;
+use Trama\Screen\Table\RowLeads;
 use Trama\Screen\Table\TableRenderer;
 use Trama\Tests\Fixtures\GitHubRecordings;
 use Trama\Tests\Fixtures\Pages\ShopPanel;
@@ -89,7 +90,7 @@ function benchTable(int $rows, bool $opens = false): string
         sortMethod: 'sortBy',
         emptyState: new EmptyStateViewData(title: 'No customers yet', description: 'They will show up here.'),
         // The address is written here, as text: what is measured is what the links of the rows add to the drawing.
-        rowAddress: $opens ? static fn (array|Model $row): string => '/shop/customers/'.(is_array($row) && is_int($row['id']) ? $row['id'] : 0) : null,
+        rowAddress: $opens ? static fn (array|Model $row): RowLeads => new RowLeads('/shop/customers/'.(is_array($row) && is_int($row['id']) ? $row['id'] : 0)) : null,
     )->render();
 }
 

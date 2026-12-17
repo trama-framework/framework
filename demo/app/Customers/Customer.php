@@ -14,6 +14,7 @@ final readonly class Customer implements Model
         public string $id,
         public string $name,
         public string $email,
+        public bool $blocked,
         public ?Ref $group,
         public Meta $meta,
     ) {}

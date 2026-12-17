@@ -14,6 +14,7 @@
 
     <form
         class="trama-form"
+        data-trama-home="{{ $data->home }}"
         @if ($data->loading === null)
             x-data
             x-on:submit.prevent="$wire.submit(Number($event.submitter?.value ?? {{ $data->firstSubmit }})).then(() => $nextTick(() => $el.querySelector('[aria-invalid=true]')?.focus()))"
@@ -32,7 +33,7 @@
                 @if ($action->submits)
                     <x-trama-inherited::button type="submit" :value="$action->index" :color="$action->first ? 'primary' : 'gray'" :disabled="$data->loading !== null" class="trama-form-submit">{{ $action->label }}</x-trama-inherited::button>
                 @else
-                    <x-trama-inherited::button type="button" color="gray" :disabled="$data->loading !== null" x-on:click="$dispatch('trama-leave', { back: true })" class="trama-form-cancel">{{ $action->label }}</x-trama-inherited::button>
+                    <x-trama-inherited::button type="button" color="gray" :disabled="$data->loading !== null" x-on:click="$dispatch('trama-leave', { back: true, home: $el.closest('form').dataset.tramaHome })" class="trama-form-cancel">{{ $action->label }}</x-trama-inherited::button>
                 @endif
             @endforeach
         </div>

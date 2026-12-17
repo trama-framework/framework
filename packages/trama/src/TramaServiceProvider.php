@@ -18,15 +18,18 @@ use Livewire\Mechanisms\DataStore;
 use Trama\Data\Environment;
 use Trama\Inherited\Support\SupportServiceProvider;
 use Trama\Screen\Assets\AssetFiles;
+use Trama\Screen\Block\ActionsBlockComponent;
 use Trama\Screen\Block\BlockComponent;
 use Trama\Screen\Block\DisplayBlockComponent;
 use Trama\Screen\Block\FormBlockComponent;
+use Trama\Screen\Block\PageOverComponent;
 use Trama\Screen\Block\TableBlockComponent;
 use Trama\Screen\Block\WhatWasAsked;
 use Trama\Screen\Gallery\GalleryStory;
 use Trama\Screen\Gallery\GalleryTable;
 use Trama\Screen\Http\AssetController;
 use Trama\Screen\Http\FindsTheSession;
+use Trama\Screen\Page\PageOverHost;
 
 use function Livewire\on;
 
@@ -81,6 +84,9 @@ final class TramaServiceProvider extends ServiceProvider
         Livewire::component(TableBlockComponent::NAME, TableBlockComponent::class);
         Livewire::component(DisplayBlockComponent::NAME, DisplayBlockComponent::class);
         Livewire::component(FormBlockComponent::NAME, FormBlockComponent::class);
+        Livewire::component(ActionsBlockComponent::NAME, ActionsBlockComponent::class);
+        Livewire::component(PageOverComponent::NAME, PageOverComponent::class);
+        Livewire::component(PageOverHost::NAME, PageOverHost::class);
 
         // A block that a middleware of its page sent elsewhere runs nothing the browser asked for.
         // The store is asked for when a call arrives, from the application that serves that request.

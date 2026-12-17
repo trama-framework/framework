@@ -7,11 +7,16 @@ namespace Trama\Screen\Table;
 use Trama\Data\DataContext;
 use Trama\Data\Model;
 use Trama\Data\Source;
+use Trama\Screen\Action\ActionFactory;
+use Trama\Screen\Action\LinkAction;
+use Trama\Screen\Action\UsedAction;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\NextStep\DoNothing;
 use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInModal;
 use Trama\Screen\NextStep\OpenInPage;
+use Trama\Screen\NextStep\OpenInSlideOver;
 use Trama\Texts;
 
 /**
@@ -66,14 +71,32 @@ abstract class Table
      * $nextStep->openInPage() makes each row a link to that page, with the
      * values of its address written by name:
      * $nextStep->openInPage(CustomerPage::class, id: $context->model->id).
-     * It is asked once for each row drawn. Without this method, a click on
-     * a row does nothing.
+     * Answering openInModal() or openInSlideOver() opens the same page over
+     * the list; the row is still a link to the page, for a new tab. It is
+     * asked once for each row drawn. Without this method, a click on a row
+     * does nothing.
      *
      * @param  DataContext<Model>  $context
      */
-    public function onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage|DoNothing
+    public function onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage|OpenInModal|OpenInSlideOver|DoNothing
     {
         return $nextStep->doNothing();
+    }
+
+    /**
+     * The actions of a row, drawn at its end, in the order written:
+     * $action->use(BlockCustomerAction::class), $action->link(...). The row
+     * is $context->model, and the method is asked once for each row drawn,
+     * so the list may differ from one row to another; an action is there
+     * when its visible() says so, for that row, and again when it runs.
+     * After an action that stays, the table reloads. The default is none.
+     *
+     * @param  DataContext<Model>  $context
+     * @return list<UsedAction|LinkAction>
+     */
+    public function rowActions(ActionFactory $action, DataContext $context): array
+    {
+        return [];
     }
 
     /**

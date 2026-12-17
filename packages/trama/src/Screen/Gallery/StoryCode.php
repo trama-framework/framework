@@ -31,8 +31,9 @@ final readonly class StoryCode
         $lines = array_slice((array) file($file, FILE_IGNORE_NEW_LINES), $start - 1, $end - $start + 1);
         $code = implode("\n", array_map(strval(...), $lines));
 
-        // Everything before the body of the arrow function goes away, with the record a skeleton is called with.
-        $code = (string) preg_replace('/^.*?fn \((?:\?[\\\\\w]+ \$\w+)?\)(?:: [\\\\\w|<>]+)? => /s', '', $code);
+        // Everything before the body of the arrow function goes away, with what it is called with: the record a
+        // skeleton is called with, the factories of an action.
+        $code = (string) preg_replace('/^.*?fn \([^)]*\)(?:: [\\\\\w|<>]+)? => /s', '', $code);
 
         return $this->indentFromZero($this->dropWhatClosesTheCase(
             str_replace(['$this->field', '$this->column', '$this->display', '$this->block', '$this->emptyState', '$this->nextStep'], ['$field', '$column', '$display', '$block', '$emptyState', '$nextStep'], $code)

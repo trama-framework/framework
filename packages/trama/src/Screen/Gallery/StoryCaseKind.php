@@ -20,4 +20,7 @@ enum StoryCaseKind
     case FailedBlock;
     case Form;
     case Notification;
+    case ActionModal;
+    case ActionsBlock;
+    case PageOver;
 }

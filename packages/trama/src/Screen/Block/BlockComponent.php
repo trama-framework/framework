@@ -136,6 +136,25 @@ abstract class BlockComponent extends Component
     public bool $waiting = false;
 
     /**
+     * Where the page of the block is: the empty text on the page the address
+     * opened, OVER on a page opened over it. The events of one never reach
+     * the blocks of the other.
+     */
+    #[Locked]
+    public string $layer = '';
+
+    /**
+     * On a page opened over another, the place of the block of the page
+     * under it that opened it, which reloads with what this block does; -1
+     * for none.
+     */
+    #[Locked]
+    public int $opener = -1;
+
+    /** The layer of the blocks of a page opened over another. */
+    public const string OVER = 'over';
+
+    /**
      * Its place among the blocks of its page that draw something, counted
      * depth first, the first being 0. The block is asked of its page by it,
      * in every request: what the page wrote of it, a function among it, is
@@ -150,7 +169,7 @@ abstract class BlockComponent extends Component
     /**
      * The blocks of the page that draw something, asked of the page once in this request.
      *
-     * @var ?list<TableBlock|DisplayBlock|FormBlock>
+     * @var ?list<TableBlock|DisplayBlock|FormBlock|ActionsBlock>
      */
     private ?array $leaves = null;
 
@@ -225,17 +244,23 @@ abstract class BlockComponent extends Component
     protected function getListeners(): array
     {
         return [
-            ...($this->reference === '' ? [] : [self::referenceEvent($this->reference) => 'loadWithItsReference']),
-            // After a submit, the blocks it names reload, or every block of the page.
-            self::reloadEvent($this->position) => 'reload',
-            self::RELOAD_EVENT => 'reload',
+            ...($this->reference === '' ? [] : [self::referenceEvent($this->reference, $this->layer) => 'loadWithItsReference']),
+            // After a submit or an action, the blocks it names reload, or every block of the page.
+            self::reloadEvent($this->position, $this->layer) => 'reload',
+            self::pageReloadEvent($this->layer) => 'reload',
         ];
     }
 
-    /** The event that reloads the block at one place of its page. */
-    final public static function reloadEvent(int $position): string
+    /** The event that reloads the block at one place of its page, on the page the address opened or on the one over it. */
+    final public static function reloadEvent(int $position, string $layer = ''): string
     {
-        return self::RELOAD_EVENT.'.'.$position;
+        return self::pageReloadEvent($layer).'.'.$position;
+    }
+
+    /** The event that reloads every block of a page, the one the address opened or the one over it. */
+    final public static function pageReloadEvent(string $layer = ''): string
+    {
+        return $layer === '' ? self::RELOAD_EVENT : self::RELOAD_EVENT.'-'.$layer;
     }
 
     /**
@@ -274,9 +299,9 @@ abstract class BlockComponent extends Component
     }
 
     /** The event a block of the reference sends when it is seen, or its "Try again" is pressed. */
-    public static function referenceEvent(string $reference): string
+    public static function referenceEvent(string $reference, string $layer = ''): string
     {
-        return 'trama-reference.'.$reference;
+        return 'trama-reference.'.($layer === '' ? '' : $layer.'.').$reference;
     }
 
     /**
@@ -295,7 +320,7 @@ abstract class BlockComponent extends Component
         // Waiting for its reference: its skeleton, which, when it is seen, asks every block of the reference to load.
         if ($this->waiting) {
             $skeleton = Utils::insertAttributesIntoHtmlRoot($this->skeleton(['position' => $this->position, 'routeValues' => $this->routeValues], $this->text('loading'))->render(), [
-                'x-intersect.once' => 'Livewire.dispatch('.Js::from(self::referenceEvent($this->reference)).')',
+                'x-intersect.once' => 'Livewire.dispatch('.Js::from(self::referenceEvent($this->reference, $this->layer)).')',
             ]);
 
             return is_string($skeleton) ? $skeleton : '<div></div>';
@@ -370,7 +395,7 @@ abstract class BlockComponent extends Component
     /** The API failed: the block says so in its own place, with a button that asks again for this block alone. */
     private function failure(ApiException $failed): View
     {
-        return $this->make(BlockState::class)->failed($failed, $this->recording()->traceId, $this->reference === '' ? null : self::referenceEvent($this->reference));
+        return $this->make(BlockState::class)->failed($failed, $this->recording()->traceId, $this->reference === '' ? null : self::referenceEvent($this->reference, $this->layer));
     }
 
     /**
@@ -412,6 +437,8 @@ abstract class BlockComponent extends Component
         $position = $params['position'] ?? null;
         $this->position = is_int($position) ? $position : 0;
         $this->routeValues = self::valuesOfTheAddress(is_array($params['routeValues'] ?? null) ? $params['routeValues'] : []);
+        $this->layer = ($params['layer'] ?? '') === self::OVER ? self::OVER : '';
+        $this->opener = is_int($params['opener'] ?? null) ? $params['opener'] : -1;
 
         // The page is opening, and has passed its middleware: whoever it found is who the skeleton is drawn for.
         $this->session = $this->request->attributes->has(CurrentSession::FOUND) ? CurrentSession::from($this->request) : null;
@@ -432,7 +459,7 @@ abstract class BlockComponent extends Component
      * The block of the page this component draws, at its place: asked of the
      * page, with the values of the address, once in this request.
      */
-    final protected function blockOfThePage(): TableBlock|DisplayBlock|FormBlock
+    final protected function blockOfThePage(): TableBlock|DisplayBlock|FormBlock|ActionsBlock
     {
         return $this->blocksOfThePage()[$this->position]
             ?? throw new LogicException("The page [{$this->pageClass}] has no block at the place [{$this->position}] of its blocks any more.");
@@ -443,7 +470,7 @@ abstract class BlockComponent extends Component
      * asked of the page, with the values of the address, once in this
      * request.
      *
-     * @return list<TableBlock|DisplayBlock|FormBlock>
+     * @return list<TableBlock|DisplayBlock|FormBlock|ActionsBlock>
      */
     final protected function blocksOfThePage(): array
     {
@@ -485,10 +512,14 @@ abstract class BlockComponent extends Component
      * @param  array<array-key, mixed>  $routeValues  the values of the address of the page, by their names
      * @param  string  $reference  the key of the reference it shares with other blocks, or the empty text
      * @param  bool  $waiting  whether it waits, as its skeleton, for its reference to be seen
+     * @param  string  $layer  OVER for a block of a page opened over another, the empty text otherwise
+     * @param  int  $opener  on a page opened over another, the place of the block under it that opened it; -1 for none
      */
-    final protected function enter(string $panelClass, string $pageClass, int $position = 0, string $pageRoute = '', array $routeValues = [], string $reference = '', bool $waiting = false): void
+    final protected function enter(string $panelClass, string $pageClass, int $position = 0, string $pageRoute = '', array $routeValues = [], string $reference = '', bool $waiting = false, string $layer = '', int $opener = -1): void
     {
         $this->position = $position;
+        $this->layer = $layer === self::OVER ? self::OVER : '';
+        $this->opener = $opener;
         $this->routeValues = self::valuesOfTheAddress($routeValues);
         $this->reference = $reference;
         $this->waiting = $waiting;
@@ -649,11 +680,12 @@ abstract class BlockComponent extends Component
      * acts on, and the one context that hands a source, built for whoever is
      * signed in to the panel.
      *
+     * @param  ?Model  $parentModel  the record the record acted on is of, for a row of a table of a record
      * @return DataContext<Model>
      */
-    final protected function contextThatActs(?Model $model, ?FormData $formData): DataContext
+    final protected function contextThatActs(?Model $model, ?FormData $formData, ?Model $parentModel = null): DataContext
     {
-        return new DataContext($this->session, $model, null, $this->routeValues, $formData, function (string $class): Source {
+        return new DataContext($this->session, $model, $parentModel, $this->routeValues, $formData, function (string $class): Source {
             if ($this->session === null && is_subclass_of($class, ApiSource::class)) {
                 throw new LogicException("The page [{$this->pageClass}] asks \$context->source() for [{$class}], which talks to an API, and nobody is signed in there. Add RequireSession to the middleware of the route of the page, of its resource or of its panel.");
             }
@@ -694,6 +726,18 @@ abstract class BlockComponent extends Component
     final protected function context(?Model $parentModel = null): DataContext
     {
         return new DataContext($this->session, parentModel: $parentModel, routeValues: $this->routeValues);
+    }
+
+    /**
+     * The situation of one record of the block, a row or the record of a
+     * block of actions, for a method of a project that reads it, as
+     * visible() of an action. It hands no source.
+     *
+     * @return DataContext<Model>
+     */
+    final protected function contextOf(Model $model, ?Model $parentModel = null): DataContext
+    {
+        return new DataContext($this->session, $model, $parentModel, $this->routeValues);
     }
 
     /**

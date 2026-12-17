@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Gallery;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;
 
@@ -18,7 +19,7 @@ final readonly class StoryCaseViewData
 {
     public function __construct(
         public string $name,
-        public View $component,
+        public View|Htmlable $component,
         public HtmlString $code,
         public bool $waiting = false,
     ) {}

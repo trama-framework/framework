@@ -8,15 +8,23 @@ use Closure;
 use Trama\Data\Api\ApiException;
 use Trama\Data\DataContext;
 use Trama\Data\Model;
+use Trama\Screen\Action\ActionFactory;
+use Trama\Screen\Action\Confirmation;
+use Trama\Screen\Action\ConfirmationFactory;
+use Trama\Screen\Action\LinkAction;
+use Trama\Screen\Action\UsedAction;
 use Trama\Screen\Block\Block;
 use Trama\Screen\Block\FormBlock;
 use Trama\Screen\Form\Field;
+use Trama\Screen\Form\FieldFactory;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\TextField;
 use Trama\Screen\NextStep\DoNothing;
 use Trama\Screen\NextStep\NextStep;
 use Trama\Screen\NextStep\NextStepFactory;
+use Trama\Screen\NextStep\OpenInModal;
 use Trama\Screen\NextStep\OpenInPage;
+use Trama\Screen\NextStep\OpenInSlideOver;
 use Trama\Screen\Piece\Piece;
 use Trama\Screen\Table\Column;
 use Trama\Screen\Table\EmptyState;
@@ -32,7 +40,7 @@ use Trama\Screen\Table\EmptyState;
 final readonly class StoryCase
 {
     /**
-     * @param  Closure(): (Field<object>|list<Column<object>>|list<Piece>|Block|ApiException|EmptyState|NextStep)|Closure(?GalleryCity): list<Piece>  $build
+     * @param  Closure(): (Field<object>|list<Column<object>>|list<Piece>|Block|ApiException|EmptyState|NextStep)|Closure(?GalleryCity): list<Piece>|Closure(ConfirmationFactory, FieldFactory): array{confirmation: ?Confirmation, fields: list<Field<object>>}|Closure(ActionFactory): list<UsedAction|LinkAction>|Closure(NextStepFactory): (OpenInModal|OpenInSlideOver)  $build
      * @param  list<array<string, mixed>>  $rows  for a table: its rows, each with an "id"
      * @param  ?EmptyState  $emptyState  for a table: what it shows with no rows, or null for what a table shows when it says nothing
      * @param  ?int  $pageSize  for a table: how many rows a page has, or null when the rows are not cut in pages
@@ -44,7 +52,8 @@ final readonly class StoryCase
      * @param  list<int>  $sizes  for a table cut in pages: the sizes of a page the person may choose, or none
      * @param  bool  $labelsInside  for a table with filters: whether their labels stand inside the boxes
      * @param  bool  $waiting  for a display: whether its pictures are kept waiting for their file, to show their skeleton
-     * @param  ?Closure(DataContext<Model>, NextStepFactory): (OpenInPage|DoNothing)  $onRowClick  for a table: where a click on a row leads, or null for a table that does not say
+     * @param  ?Closure(DataContext<Model>, NextStepFactory): (OpenInPage|OpenInModal|OpenInSlideOver|DoNothing)  $onRowClick  for a table: where a click on a row leads, or null for a table that does not say
+     * @param  ?Closure(ActionFactory, DataContext<Model>): list<UsedAction|LinkAction>  $rowActions  for a table: the actions of each row, or null for none
      * @param  array<string, list<string>>  $errors  for a form: the messages under its fields, by the name of each, as an API wrote them
      */
     private function __construct(
@@ -64,6 +73,7 @@ final readonly class StoryCase
         public bool $waiting = false,
         public ?Closure $onRowClick = null,
         public array $errors = [],
+        public ?Closure $rowActions = null,
     ) {}
 
     /**
@@ -125,6 +135,54 @@ final readonly class StoryCase
     public static function tableThatOpens(string $name, Closure $onRowClick, Closure $columns, array $rows): self
     {
         return new self($name, StoryCaseKind::Table, $columns, $rows, onRowClick: $onRowClick);
+    }
+
+    /**
+     * A table whose rows have actions, drawn at their end. In the gallery an
+     * action runs nothing.
+     *
+     * @param  Closure(ActionFactory, DataContext<Model>): list<UsedAction|LinkAction>  $rowActions
+     * @param  list<array<string, mixed>>  $rows
+     */
+    public static function tableWithActions(string $name, Closure $rowActions, Closure $columns, array $rows, ?Closure $onRowClick = null): self
+    {
+        return new self($name, StoryCaseKind::Table, $columns, $rows, onRowClick: $onRowClick, rowActions: $rowActions);
+    }
+
+    /**
+     * The modal of an action, shown in its place, open: what the action asks,
+     * its confirmation and its fields, with what was typed and the messages
+     * under each field.
+     *
+     * @param  Closure(ConfirmationFactory, FieldFactory): array{confirmation: ?Confirmation, fields: list<Field<object>>}  $build
+     * @param  string  $label  the label of the action: the button that runs it
+     * @param  array<string, mixed>  $values  what was typed, by the name of each field
+     * @param  array<string, list<string>>  $errors  the messages under each field, by its name
+     */
+    public static function actionModal(string $name, string $label, Closure $build, array $values = [], array $errors = []): self
+    {
+        return new self($name, StoryCaseKind::ActionModal, $build, rows: [['label' => $label, 'values' => $values]], errors: $errors);
+    }
+
+    /**
+     * A block of actions of a page, for a city of the gallery.
+     *
+     * @param  Closure(ActionFactory): list<UsedAction|LinkAction>  $build
+     */
+    public static function actionsBlock(string $name, Closure $build): self
+    {
+        return new self($name, StoryCaseKind::ActionsBlock, $build);
+    }
+
+    /**
+     * A page opened over another, shown in its place, open: its title, its
+     * head and its blocks.
+     *
+     * @param  Closure(NextStepFactory): (OpenInModal|OpenInSlideOver)  $build
+     */
+    public static function pageOver(string $name, Closure $build): self
+    {
+        return new self($name, StoryCaseKind::PageOver, $build);
     }
 
     /**

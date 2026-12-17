@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Trama\Screen\Block;
 
+use Closure;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
 use LogicException;
 use Trama\Data\Api\ApiException;
@@ -14,6 +16,8 @@ use Trama\Data\Model;
 use Trama\Data\ModelCollection;
 use Trama\Data\Session;
 use Trama\Data\Source;
+use Trama\Screen\Action\ActionContent;
+use Trama\Screen\Action\ActionFactory;
 use Trama\Screen\Form\SelectField;
 use Trama\Screen\Form\SourceOptions;
 use Trama\Screen\Page\Page;
@@ -51,6 +55,7 @@ use Trama\Screen\Table\Table;
  */
 final class TableBlockComponent extends BlockComponent
 {
+    use RunsActions;
     use ShowsATable;
 
     public const string NAME = 'trama-table-block';
@@ -67,12 +72,14 @@ final class TableBlockComponent extends BlockComponent
      * @param  array<array-key, mixed>  $routeValues  the values of the address of the page, by their names
      * @param  string  $reference  the key of the reference it shares with other blocks, or the empty text
      * @param  bool  $waiting  whether it waits, as its skeleton, for its reference to be seen
+     * @param  string  $layer  OVER on a page opened over another, the empty text otherwise
+     * @param  int  $opener  on a page opened over another, the place of the block under it that opened it
      */
-    public function mount(string $panelClass, string $pageClass, int $position, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, array $routeValues = [], string $reference = '', bool $waiting = false): void
+    public function mount(string $panelClass, string $pageClass, int $position, string $addressPrefix = '', string $pageRoute = '', ?array $query = null, array $routeValues = [], string $reference = '', bool $waiting = false, string $layer = '', int $opener = -1): void
     {
         $this->addressPrefix = $addressPrefix;
 
-        $this->enter($panelClass, $pageClass, $position, $pageRoute, $routeValues, $reference, $waiting);
+        $this->enter($panelClass, $pageClass, $position, $pageRoute, $routeValues, $reference, $waiting, $layer, $opener);
 
         $this->show($this->address()->of($query ?? $this->queryOfThePage(), $addressPrefix));
     }
@@ -194,10 +201,74 @@ final class TableBlockComponent extends BlockComponent
         return StyleClasses::verticalAlignment($this->block()->verticalAlignment);
     }
 
-    /** The browser writes it in the address of the page, so that a reload, the back button and a link land on the same page of the list. */
+    /**
+     * The browser writes it in the address of the page, so that a reload, the
+     * back button and a link land on the same page of the list. A table of a
+     * page opened over another writes nothing: the address is the one of the
+     * page under it.
+     */
     protected function writeTheAddress(array $query): void
     {
-        $this->dispatch(self::ADDRESS_EVENT, query: $query);
+        if ($this->keepsTheAddress()) {
+            $this->dispatch(self::ADDRESS_EVENT, query: $query);
+        }
+    }
+
+    protected function keepsTheAddress(): bool
+    {
+        return $this->layer === '';
+    }
+
+    protected function idPrefix(): string
+    {
+        return $this->layer === '' ? '' : "{$this->layer}-";
+    }
+
+    protected function openerOfAPageOver(): int
+    {
+        return $this->layer === '' ? $this->position : $this->opener;
+    }
+
+    protected function rowActionsShown(Table $table): Closure
+    {
+        return $this->actionButtons(...);
+    }
+
+    protected function actionModalShown(): ?Htmlable
+    {
+        return $this->actionModal();
+    }
+
+    /** The actions its table answers for a row, checked. */
+    protected function actionsFor(Model $record): array
+    {
+        $table = $this->tableShown();
+
+        return $this->make(ActionContent::class)->of($table->rowActions(new ActionFactory, $this->contextOf($record, $this->recordTheRowsAreOf())), $this->actionPlace());
+    }
+
+    /** The row, read again from the source of the table, with the context of the table. */
+    protected function recordToActOn(string $id, ?Session $session): Model
+    {
+        $table = $this->tableShown();
+
+        return $this->source($table->source(), $session)->find($this->context($this->recordTheRowsAreOf()), $id, new Criteria);
+    }
+
+    protected function parentOfTheRecords(): ?Model
+    {
+        return $this->recordTheRowsAreOf();
+    }
+
+    protected function actionPlace(): string
+    {
+        return 'the rows of ['.$this->block()->tableClass.'], in rowActions(),';
+    }
+
+    /** It draws again with the answer of the action, and reads its rows again to do so. */
+    protected function reloadsItselfAfterAnAction(): bool
+    {
+        return true;
     }
 
     /**

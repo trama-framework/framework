@@ -344,6 +344,77 @@ it('saves through the source the method names, with the version of the record, a
         ->and(callsTo('/customers/2') - $read)->toBe(1);
 });
 
+it('sends the version of the record the person saw, and not the one the record has when the form is sent', function (): void {
+    aPageThatEdits(savesTheCustomer());
+    $loaded = theLoadedForm();
+
+    expect(json_decode($loaded['form'], true)['data']['seenVersion'])->toBe('1');
+
+    // Another person changes the customer while the form is open.
+    $other = DemoApi::signIn(DemoApi::EVERYTHING);
+    Http::withToken($other->token)->withHeaders(['If-Match' => '"1"'])->put(DemoApi::url().'/customers/2', ['name' => 'Changed by another person'])->throw();
+
+    $answer = submitted($loaded['form'], ['formData.name' => 'Typed over a change'], 1)->assertOk();
+    $put = array_values(array_filter(Http::recorded()->all(), static fn (array $call): bool => $call[0]->method() === 'PUT' && str_ends_with($call[0]->url(), '/customers/2') && $call[0]->header('Authorization') !== ['Bearer '.$other->token]));
+
+    // The API refuses it with its own message, and what was typed is kept.
+    expect($put[0][0]->header('If-Match'))->toBe(['"1"'])
+        ->and(told($answer))->toBe(['trama-notify' => [['text' => 'This customer was changed by someone else. Reload it and try again.', 'kind' => 'error', 'code' => null, 'help' => null, 'details' => []]]])
+        ->and(formDataOf($answer)['name'])->toBe('Typed over a change')
+        ->and(json_decode($answer->json('components.0.snapshot'), true)['data']['seenVersion'])->toBe('1');
+});
+
+it('holds the new version after a save that succeeds and stays, and the next save writes over it', function (): void {
+    aPageThatEdits(savesTheCustomer());
+    $loaded = theLoadedForm();
+
+    $answer = submitted($loaded['form'], ['formData.name' => 'First save'], 1)->assertOk();
+
+    $reloaded = test()->withCredentials()->withCookie(session()->getName(), session()->getId())->postJson(app('livewire')->getUpdateUri(), [
+        'components' => [['snapshot' => $answer->json('components.0.snapshot'), 'updates' => (object) [], 'calls' => [['method' => '__dispatch', 'params' => ['trama-reload.1', []]]]]],
+    ], ['X-Livewire' => '1'])->assertOk();
+
+    expect(json_decode($reloaded->json('components.0.snapshot'), true)['data']['seenVersion'])->toBe('2');
+
+    $second = submitted($reloaded->json('components.0.snapshot'), ['formData.name' => 'Second save'], 1)->assertOk();
+    $puts = array_values(array_filter(Http::recorded()->all(), static fn (array $call): bool => $call[0]->method() === 'PUT'));
+
+    expect(array_map(static fn (array $call): array => $call[0]->header('If-Match'), $puts))->toBe([['"1"'], ['"2"']])
+        ->and(told($second)['trama-notify'][0]['text'])->toBe('Customer saved.');
+});
+
+it('refuses a version of the record sent by the browser', function (): void {
+    aPageThatEdits(savesTheCustomer());
+    $loaded = theLoadedForm();
+
+    $answer = test()->withCredentials()->withCookie(session()->getName(), session()->getId())->postJson(app('livewire')->getUpdateUri(), [
+        'components' => [['snapshot' => $loaded['form'], 'updates' => ['seenVersion' => '7'], 'calls' => [['method' => 'submit', 'params' => [1]]]]],
+    ], ['X-Livewire' => '1']);
+
+    expect($answer->status())->not->toBe(200)
+        ->and(array_filter(Http::recorded()->all(), static fn (array $call): bool => $call[0]->method() === 'PUT'))->toBe([]);
+});
+
+it('hands the method of a submit the record as it is now with the version the person saw, and changes nothing of the record read', function (): void {
+    $seen = null;
+    aPageThatEdits(function (DataContext $context, NextStepFactory $nextStep) use (&$seen) {
+        $seen = $context->model;
+
+        return $nextStep->doNothing();
+    });
+    $loaded = theLoadedForm();
+
+    $other = DemoApi::signIn(DemoApi::EVERYTHING);
+    Http::withToken($other->token)->put(DemoApi::url().'/customers/2', ['name' => 'Changed by another person'])->throw();
+
+    submitted($loaded['form'], [], 1)->assertOk();
+
+    expect($seen)->toBeInstanceOf(Customer::class)
+        ->and($seen->name)->toBe('Changed by another person')
+        ->and($seen->meta->version)->toBe('1')
+        ->and($seen->meta->can('update'))->toBeTrue();
+});
+
 it('reloads only the form the submit came from when the step says nothing, and every block with reloadPage()', function (): void {
     aPageThatEdits(fn (DataContext $context, NextStepFactory $nextStep) => $nextStep->doNothing());
 
@@ -454,7 +525,7 @@ it('lets the method react to an error with a plain try and catch', function (): 
 
     Http::fake(fn (Request $request) => $request->method() === 'PUT' ? Http::response(['detail' => 'Changed meanwhile.'], 409) : null);
 
-    expect(told(submitted($form, [], 1)->assertOk()))->toBe(['trama-leave' => [['back' => true, 'notification' => 'Someone else changed this customer.']]]);
+    expect(told(submitted($form, [], 1)->assertOk()))->toBe(['trama-leave' => [['back' => true, 'home' => '/layout', 'notification' => 'Someone else changed this customer.']]]);
 });
 
 it('leaves to a page of the panel with the notification the next page shows', function (): void {

@@ -6,6 +6,7 @@ document.addEventListener('alpine:init', () => {
     window.Alpine.data('tramaDebugBar', tramaDebugBar)
     window.Alpine.data('tramaTableFilters', tramaTableFilters)
     window.Alpine.data('tramaNotifications', tramaNotifications)
+    window.Alpine.data('tramaDialog', tramaDialog)
 
     // The value of a field that the page keeps, and not the server: a filter
     // of a table. A control that is a component of its own, as a select is,
@@ -364,12 +365,32 @@ const timers = new Map()
 
 // A step that leaves the page: back, as the back button of the browser, or
 // to an address of the panel. The notification it carries is kept for the
-// page it leads to. "Back" with nowhere to go back to stays where it is.
+// page it leads to. "Back" goes back only to a page of this site: in a tab
+// opened straight on the page, or that came from another site, it goes to
+// the home of the panel instead, and never out of the panel.
+const cameFromThisSite = () => {
+    try {
+        return window.history.length > 1 && document.referrer !== '' && new URL(document.referrer).origin === window.location.origin
+    } catch {
+        return false
+    }
+}
+
 window.addEventListener('trama-leave', (event) => {
-    const { url, back, notification } = event.detail ?? {}
+    const { back, home, notification } = event.detail ?? {}
+
+    // Back from a page opened over another is the page under it: the one over it closes.
+    if (back === true && event.target instanceof Element && event.target.closest('.trama-over') !== null) {
+        window.Livewire?.dispatch('trama-close-over')
+
+        return
+    }
+
+    const goesBack = back === true && cameFromThisSite()
+    const url = back === true ? (goesBack ? null : home) : event.detail?.url
     const leaves = typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')
 
-    if (!leaves && (back !== true || window.history.length <= 1)) {
+    if (!leaves && !goesBack) {
         return
     }
 
@@ -658,3 +679,61 @@ const tooltip = (() => {
         window.Livewire.hook('commit', ({ succeed }) => succeed(() => queueMicrotask(ask)))
     })
 })()
+
+// A dialog of Trama: the modal of an action, and a page opened over another.
+// It opens as a modal when it is drawn, so the page under it is out of reach
+// and the focus stays inside, and Escape asks it to close. The server draws it
+// while it is open and takes it away when it closes: the focus then goes back
+// to what opened it. A case of the gallery shows it in its place, open.
+const tramaDialog = () => ({
+    opener: null,
+
+    init() {
+        this.opener = tramaOpenedBy ?? document.activeElement
+        tramaOpenedBy = null
+
+        // Open where it stands, with no focus taken: the page around it is still the one being read.
+        if (this.$el.closest('[data-trama-in-place]') !== null) {
+            this.$el.setAttribute('open', '')
+
+            return
+        }
+
+        this.$el.showModal()
+    },
+
+    destroy() {
+        const opener = this.opener
+
+        // Once the answer that took it away is drawn: what opened it may have been drawn again too.
+        setTimeout(() => {
+            if (opener instanceof HTMLElement && opener.isConnected) {
+                opener.focus({ preventScroll: true })
+            }
+        })
+    },
+})
+
+// What opened the page over this one, when it was a row: the dialog gives it the focus back.
+let tramaOpenedBy = null
+
+// A row that opens a page over the list: a plain click opens it there, with
+// what the server signed for it on the link of the row. A click with a key
+// held, or the middle button, is the link's: the page, in another tab.
+document.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a.trama-ta-row-link') : null
+
+    if (link === null || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return
+    }
+
+    const over = link.dataset.tramaOver ?? link.closest('tr')?.querySelector('a.trama-ta-row-link[data-trama-over]')?.dataset.tramaOver
+
+    if (typeof over !== 'string' || over === '') {
+        return
+    }
+
+    event.preventDefault()
+    tramaOpenedBy = link.closest('tr')?.querySelector('a.trama-ta-row-link[data-trama-over]') ?? link
+    window.Livewire?.dispatch('trama-open-over', { over })
+})

@@ -7,6 +7,9 @@ namespace Trama\Screen\Block;
 use Closure;
 use Trama\Data\Model;
 use Trama\Data\Source;
+use Trama\Screen\Action\ActionFactory;
+use Trama\Screen\Action\LinkAction;
+use Trama\Screen\Action\UsedAction;
 use Trama\Screen\Display\DisplayFactory;
 use Trama\Screen\Form\Field;
 use Trama\Screen\Form\FieldFactory;
@@ -82,6 +85,21 @@ final readonly class BlockFactory extends PieceFactory
     public function form(Closure $fields): FormBlock
     {
         return new FormBlock($fields);
+    }
+
+    /**
+     * A block of buttons: the function receives the action factory and
+     * returns the buttons, in the order they are drawn,
+     * $action->use(BlockCustomerAction::class) and $action->link(...). Its
+     * record is said with record(): every action acts on it, and is there
+     * when its visible() says so. After an action that stays, the block
+     * draws again.
+     *
+     * @param  Closure(ActionFactory): list<UsedAction|LinkAction>  $actions
+     */
+    public function actions(Closure $actions): ActionsBlock
+    {
+        return new ActionsBlock($actions);
     }
 
     /**

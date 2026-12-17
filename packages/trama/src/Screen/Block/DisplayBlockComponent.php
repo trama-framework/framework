@@ -46,10 +46,12 @@ final class DisplayBlockComponent extends BlockComponent
      * @param  array<array-key, mixed>  $routeValues  the values of the address of the page, by their names
      * @param  string  $reference  the key of the reference it shares with other blocks, or the empty text
      * @param  bool  $waiting  whether it waits, as its skeleton, for its reference to be seen
+     * @param  string  $layer  OVER on a page opened over another, the empty text otherwise
+     * @param  int  $opener  on a page opened over another, the place of the block under it that opened it
      */
-    public function mount(string $panelClass, string $pageClass, int $position, string $pageRoute = '', array $routeValues = [], string $reference = '', bool $waiting = false): void
+    public function mount(string $panelClass, string $pageClass, int $position, string $pageRoute = '', array $routeValues = [], string $reference = '', bool $waiting = false, string $layer = '', int $opener = -1): void
     {
-        $this->enter($panelClass, $pageClass, $position, $pageRoute, $routeValues, $reference, $waiting);
+        $this->enter($panelClass, $pageClass, $position, $pageRoute, $routeValues, $reference, $waiting, $layer, $opener);
     }
 
     /**
